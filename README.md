@@ -23,7 +23,13 @@ No signup is needed. The website is open-source, built with HTML, CSS and JavaSc
 
 ## Motion Studio
 
-GearEx uses responsive view and card entrances, subtle button feedback, actual memory-change accents in the Code Visualizer, quiz feedback and certificate reveals. The motion layer preserves learning data, accessibility preferences, and the existing appearance system. [Motion design and verification](docs/MOTION.md).
+GearEx uses responsive view and card entrances, subtle button feedback, actual memory-change accents in the Code Visualizer, quiz feedback and certificate reveals. The motion layer preserves learning data and the existing appearance system.
+
+- **Learn through motion:** the visualizer highlights real changes in memory, active source lines and output without changing execution speed or trace results.
+- **Accessible by design:** the system's reduced-motion preference disables decorative animation; the original controls and layout remain usable. Print and page visibility protections are included.
+- **Lightweight implementation:** native CSS and browser animation APIs, without additional animation libraries or dependencies.
+
+For implementation details and verification, see [Motion design and verification](docs/MOTION.md).
 
 ## Optional accounts and personal learning space
 
@@ -199,6 +205,8 @@ gearex/
 │   ├── studio.css                # Programming-studio UI
 │   ├── navigation-shell.css      # Light/dark switch, palettes, view transitions
 │   ├── studio-motion.js          # View animation and staggered cards
+│   ├── motion-studio.css         # Motion design tokens and accessible transitions
+│   ├── motion-studio.js          # State-aware learning interaction feedback
 │   ├── app.js                    # Hash routing, lessons, compiler UI, progress
 │   ├── compiler-config.js        # Public browser widget key (configured by site owner)
 │   ├── compiler-service.js       # Prewarmed WebSocket, cold-start budget, execution guard
@@ -231,6 +239,7 @@ node scripts/check-content.cjs
 node --test scripts/test-tracer.cjs
 node --test scripts/test-compiler.cjs
 node --test scripts/test-accounts.cjs
+node --test scripts/test-motion.cjs
 ```
 
 Local browser checks for guest profiles, code saving and responsive layout are available through `scripts/test-account-browser.cjs` and the dedicated GitHub Actions browser workflow (Playwright required).
