@@ -26,6 +26,7 @@ jobs:
           node --check assets/gearex-engine.js
           node --check assets/gearex-trace-ui.js
           node --check assets/studio-motion.js
+          node --check assets/motion-studio.js
           node --check assets/gearex-features.js
           node --check assets/supabase-config.js
           node --check assets/gearex-account-data.js
@@ -42,3 +43,5 @@ jobs:
         run: node --test scripts/test-compiler.cjs
       - name: Account migration and privacy regression tests
         run: node --test scripts/test-accounts.cjs
+      - name: Motion Studio regression tests
+        run: node --test scripts/test-motion.cjs

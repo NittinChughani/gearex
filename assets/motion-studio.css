@@ -1,0 +1,60 @@
+/* GearEx Motion Studio — educational motion, no new UI layout or brand colors. */
+:root{--gx-motion-quick:150ms;--gx-motion-mid:280ms;--gx-motion-ease:cubic-bezier(.22,1,.36,1)}
+@media screen and (prefers-reduced-motion:no-preference){
+ /* Replace competing entrance animations with short, visible-first motion. */
+ body[data-theme] .hero-copy,body[data-theme] .hero-simulator{animation:none}
+ main > [data-view][data-active]{animation:gx-view 290ms var(--gx-motion-ease)}
+ main > .section[data-active] .section-heading{animation:gx-view 320ms var(--gx-motion-ease)}
+ main > .section[data-active] .lesson-grid > .lesson-card{animation:gx-card calc(300ms + min(var(--card-idx,0),5)*35ms) var(--gx-motion-ease)}
+ #home[data-active] .hero-index{animation:gx-view 320ms var(--gx-motion-ease)}
+ #home[data-active] .hero-kicker,#home[data-active] h1{animation:gx-copy 470ms var(--gx-motion-ease)}
+ #home[data-active] .hero-intro,#home[data-active] .actions{animation:gx-copy 540ms var(--gx-motion-ease)}
+ #home[data-active] .hero-meta,#home[data-active] .stats{animation:gx-view 580ms var(--gx-motion-ease)}
+ #home[data-active] .hero-simulator{animation:gx-simulator 650ms var(--gx-motion-ease)}
+ #home[data-active] .sim-editor{animation:gx-card 620ms var(--gx-motion-ease)}
+ #home[data-active] .sim-stack{animation:gx-memory 760ms var(--gx-motion-ease)}
+ #home[data-active] .sim-heap{animation:gx-memory 850ms var(--gx-motion-ease)}
+ #home[data-active] .sim-cells .sim-added{animation:gx-arrive 900ms var(--gx-motion-ease)}
+ #home[data-active] .sim-line.sim-exec{animation:gx-view 690ms var(--gx-motion-ease)}
+ .sim-slot strong{animation:gx-reference 800ms var(--gx-motion-ease)}
+ body[data-theme] .button,body[data-theme] .tabs button,body[data-theme] .back-button,.option,.array-cell,.trace-mode-option,.text-button{
+   transition:scale var(--gx-motion-quick) var(--gx-motion-ease),background-color var(--gx-motion-quick) ease,color var(--gx-motion-quick) ease,border-color var(--gx-motion-quick) ease!important
+ }
+ .button:not(:disabled):active,.tabs button:not(:disabled):active,.back-button:active,.option:not(:disabled):active,.array-cell:active,.trace-mode-option:active,.text-button:not(:disabled):active{scale:.975 .95}
+ .button span[aria-hidden="true"],.sim-bottom a span{display:inline-block;transition:translate var(--gx-motion-mid) var(--gx-motion-ease)}
+ @media(hover:hover) and (pointer:fine){
+   body[data-theme] .lesson-card,body[data-theme] .certificate-tile,.dashboard-tile,.roadmap-card{transition:translate var(--gx-motion-mid) var(--gx-motion-ease),border-color var(--gx-motion-quick) ease,box-shadow var(--gx-motion-mid) ease}
+   body[data-theme] .lesson-card:hover,body[data-theme] .certificate-tile:hover,.dashboard-tile:hover,.roadmap-card:hover{translate:0 -3px}
+   .button:hover span[aria-hidden="true"],.sim-bottom a:hover span{translate:3px -2px}
+ }
+ .progress-fill{transition:width 400ms var(--gx-motion-ease)}
+ .lesson-test-choice:has(input:checked){animation:gx-choice 230ms var(--gx-motion-ease)}
+ .option.correct{animation:gx-positive 350ms var(--gx-motion-ease)}
+ .option.incorrect{animation:gx-corrective 250ms var(--gx-motion-ease)}
+ .feedback,.lesson-test-feedback,.quiz-result,.run-success,.run-error,.run-info{animation:gx-view 240ms var(--gx-motion-ease)}
+ .quiz-result,.trace-finished-check{animation:gx-positive 440ms var(--gx-motion-ease)}
+ .trace-mode-chooser:not([hidden]),.execution-input-panel:not([hidden]),.trace-interactive-input,.lesson-test,.certificate-form,.auth-dialog[open] .auth-dialog-inner{animation:gx-card 280ms var(--gx-motion-ease)}
+ .certificate-paper{animation:gx-certificate 650ms var(--gx-motion-ease)}
+ .gearex-toast:not([hidden]) .gearex-toast-icon{animation:gx-positive 340ms var(--gx-motion-ease)}
+ .gearex-busy:not([hidden]) .gearex-busy-card{animation:gx-card 260ms var(--gx-motion-ease)}
+ .visual-cell.current,.array-cell.current{animation:gx-choice 260ms var(--gx-motion-ease)}
+ .gx-theme-motion,.gx-theme-motion .topbar,.gx-theme-motion .hero-simulator,.gx-theme-motion .lesson-card,.gx-theme-motion .memory-panel,.gx-theme-motion .dashboard-tile,.gx-theme-motion .certificate-tile,.gx-theme-motion .playground-card,.gx-theme-motion .quiz-shell,.gx-theme-motion .trace-panel{transition:background-color 220ms ease,border-color 220ms ease,color 180ms ease!important}
+ @keyframes gx-view{from{translate:0 7px}to{translate:0 0}}
+ @keyframes gx-copy{from{translate:0 13px}to{translate:0 0}}
+ @keyframes gx-card{from{translate:0 9px;scale:.99}to{translate:0 0;scale:1}}
+ @keyframes gx-simulator{0%{translate:0 13px;scale:.985 1.01}24%{translate:0 15px;scale:1.004 .99}78%{translate:0 -2px;scale:1.002}100%{translate:0 0;scale:1}}
+ @keyframes gx-memory{0%{translate:0 10px}75%{translate:0 -2px}100%{translate:0 0}}
+ @keyframes gx-reference{0%{translate:-5px 2px;rotate:-3deg}60%{translate:2px -2px;rotate:2deg}100%{translate:0 0;rotate:0deg}}
+ @keyframes gx-arrive{0%{scale:.91;translate:0 5px}60%{scale:1.05;translate:0 -2px}100%{scale:1;translate:0 0}}
+ @keyframes gx-choice{0%{scale:.98}60%{scale:1.025}100%{scale:1}}
+ @keyframes gx-positive{0%{scale:.97}55%{scale:1.035}100%{scale:1}}
+ @keyframes gx-corrective{0%,100%{translate:0 0}30%{translate:-2px 0}65%{translate:2px 0}}
+ @keyframes gx-certificate{0%{translate:0 14px;scale:.99}75%{translate:0 -2px;scale:1.003}100%{translate:0 0;scale:1}}
+}
+/* Reduced motion affects both old and new decorative animation; no hidden content. */
+@media (prefers-reduced-motion:reduce){
+ body[data-theme] *,body[data-theme] *::before,body[data-theme] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ html{scroll-behavior:auto!important}
+ .button:active,.tabs button:active,.option:active,.array-cell:active{scale:1!important}
+}
+@media print{.certificate-paper,.certificate-paper *{animation:none!important;transition:none!important;translate:none!important;scale:none!important;rotate:none!important}}
