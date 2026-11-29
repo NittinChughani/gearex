@@ -21,6 +21,10 @@ Reading code is one thing. Understanding what happens inside a program is anothe
 
 No signup is needed. The website is open-source, built with HTML, CSS and JavaScript, and hosted primarily on Vercel, with GitHub Pages retained as a secondary deployment.
 
+## Motion Studio
+
+GearEx uses responsive view and card entrances, subtle button feedback, actual memory-change accents in the Code Visualizer, quiz feedback and certificate reveals. The motion layer preserves learning data, accessibility preferences, and the existing appearance system. [Motion design and verification](docs/MOTION.md).
+
 ## Optional accounts and personal learning space
 
 GearEx remains entirely usable as a **guest**: all seven language tracks, the compiler, Code Visualizer, lessons, quizzes and certificates remain available without creating an account.

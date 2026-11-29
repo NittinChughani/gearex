@@ -1,0 +1,32 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+test('motion assets loaded once; print and reduced-motion protections exist',()=>{
+ const h=read('index.html'),c=read('assets/motion-studio.css');
+ assert.equal((h.match(/assets\/motion-studio\.css\?v=1/g)||[]).length,1);
+ assert.equal((h.match(/assets\/motion-studio\.js\?v=1/g)||[]).length,1);
+ assert.match(c,/@media screen and \(prefers-reduced-motion:no-preference\)/);
+ assert.match(c,/@media \(prefers-reduced-motion:reduce\)/);
+ assert.match(c,/@media print/);
+ assert.doesNotMatch(c,/display\s*:\s*none|visibility\s*:\s*hidden|pointer-events\s*:/);
+});
+test('only actual changed rendered trace values get motion; reduced motion cancels',()=>{
+ const calls=[],observers=[],listeners={};
+ const node=(textContent,tag)=>({textContent,isConnected:true,getClientRects:()=>[{}],classList:{contains:()=>false},animate(frames){calls.push({tag,frames});return{cancel(){calls.push({tag:'cancel'});},addEventListener(){}};}});
+ let step=node('Step 00 / 04','step'),value=node('1','value'),other=node('8','unchanged'),output=node('No output yet.','output');
+ const row=(name,get)=>({querySelector:s=>s==='.memory-key'?{textContent:name}:get()});
+ const card={querySelector:()=>({textContent:'global'}),querySelectorAll:()=>[row('x',()=>value),row('y',()=>other)]};
+ const trace={querySelector:s=>s==='.trace-live-counter'?step:s==='.runtime-console'?output:null,querySelectorAll:s=>s==='.stack-card'?[card]:[]};
+ const reduce={matches:false,addEventListener(n,cb){listeners[n]=cb;}};
+ const document={hidden:false,getElementById:id=>id==='traceSteps'?trace:null,addEventListener(){}};
+ const window={MutationObserver:true,addEventListener(){}};
+ vm.runInNewContext(read('assets/motion-studio.js'),{document,window,matchMedia:q=>q==='print'?{matches:false,addEventListener(){}}:reduce,MutationObserver:class{constructor(cb){observers.push(cb);}observe(){}},setTimeout,clearTimeout});
+ observers[0]();assert.deepEqual(calls,[]);
+ step.textContent='Step 01 / 04';value=node('2','value');observers[0]();
+ assert.deepEqual(calls.map(x=>x.tag),['value']);assert.equal(value.textContent,'2');assert.equal(other.textContent,'8');
+ observers[0]();assert.equal(calls.length,1);
+ reduce.matches=true;listeners.change();assert.equal(calls[1].tag,'cancel');
+ step.textContent='Step 02 / 04';value=node('3','value');observers[0]();assert.equal(calls.length,2);
+});
