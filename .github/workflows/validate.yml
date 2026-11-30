@@ -39,6 +39,8 @@ jobs:
         run: node --test scripts/test-tracer.cjs
       - name: Navigation and appearance tests
         run: node --test scripts/test-shell.cjs
+      - name: Clean URL and referral regression tests
+        run: node --test scripts/test-url-cleanup.cjs
       - name: Single compiler, syntax and language tests
         run: node --test scripts/test-compiler.cjs
       - name: Account migration and privacy regression tests
