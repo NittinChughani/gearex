@@ -23,7 +23,7 @@ No signup is needed. The website is open-source, built with HTML, CSS and JavaSc
 
 ## Motion Studio
 
-GearEx prioritizes readable content over decorative entrances. Short, context-aware feedback identifies real changes in the Code Visualizer, compiler output, and learning progress without changing program state.
+GearEx uses a restrained animation system: code-flow tracing and memory transitions on the homepage, hand-drawn technical diagrams on learning views, soft navigational entrances and button/card interaction, and genuine execution changes in the Code Visualizer. These effects never alter the underlying learning state.
 
 - **Learn through motion:** the visualizer highlights real changes in memory, active source lines and output without changing execution speed or trace results.
 - **Accessible by design:** the system's reduced-motion preference disables decorative animation; the original controls and layout remain usable. Print and page visibility protections are included.
@@ -140,11 +140,11 @@ GearEx uses a **focused, single-page interface**. Clicking a navigation item swi
 <details open>
 <summary><strong>Appearance and personalization</strong></summary>
 
-GearEx uses one deliberate visual identity: **soft mint green, ink black, and quiet white or charcoal surfaces**. There is no palette picker. The original GearEx logo is preserved.
+GearEx uses one deliberate visual identity: **warm Copper (`#B7754A`), white, and near-black**. Copper appears on primary actions, progress, selected states, and small technical details—not on large page backgrounds. There is no palette picker. The original GearEx logo is preserved.
 
 The top-right **Light / Dark** switch changes reading contrast without changing the accent. The mode is remembered locally and included in progress backups. Older saved color themes are safely mapped to the same GearEx identity without changing lesson or account data.
 
-The interface uses a real code-and-memory trace as the landing-page visual rather than decorative gradients. Reduced-motion settings are respected, and actual execution changes can still receive subtle feedback.
+The homepage features an animated code-and-memory trace instead of decorative gradients. Code-flow paths draw, stack/heap panels settle into place, and the current execution step is highlighted. Section diagrams, focused view transitions, card interactions, quizzes and progress updates have purposeful motion, with an accessible reduced-motion mode.
 
 </details>
 
@@ -195,9 +195,9 @@ gearex/
 │   ├── style.css                 # Existing component styles
 │   ├── studio.css                # Programming-studio UI
 │   ├── navigation-shell.css      # Light/dark switch and view routing
-│   ├── editorial-system.css      # Single GearEx mint-and-ink design system
+│   ├── editorial-system.css      # Copper accents, white/charcoal surfaces
 │   ├── studio-motion.js          # View animation and staggered cards
-│   ├── motion-studio.css         # Legacy animation styles (not loaded on the site)
+│   ├── motion-studio.css         # Restored educational motion and SVG path drawing
 │   ├── motion-studio.js          # State-aware learning interaction feedback
 │   ├── app.js                    # Hash routing, lessons, compiler UI, progress
 │   ├── compiler-config.js        # Public browser widget key (configured by site owner)

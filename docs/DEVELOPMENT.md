@@ -6,7 +6,7 @@ GearEx is a dependency-free, browser-first learning platform. It is hosted as a 
 
 The visual language follows a software lab: information-dense controls, monospace labels for execution state, restrained backgrounds, clear reading rhythm, and color reserved for meaningful status. The home page includes a handcrafted code/stack/heap demonstration. Short animations express real changes—active instruction, new heap value, entering a section—rather than decorating the entire interface.
 
-The active design system uses one mint-green accent and quiet off-white/charcoal neutrals. `assets/editorial-system.css` is loaded after the legacy component and navigation styles; it removes the palette menu and suppresses decorative gradients, glows, and unnecessary entrance animations while preserving the real code/stack/heap demonstration. `assets/certificate-themes.css` loads after it so each language certificate keeps its own design. No framework is required.
+The active design system uses one copper accent (`#B7754A`) and neutral white/near-black surfaces. `assets/editorial-system.css` is loaded after the legacy component and navigation styles; it removes the palette menu and suppresses decorative gradients/glows while preserving the real code/stack/heap demonstration. `assets/motion-studio.css` restores product-specific diagrams and movement after the editorial layer. `assets/certificate-themes.css` loads after it so each language certificate keeps its own design. No framework is required.
 
 ## Source map
 
@@ -74,11 +74,11 @@ The website is a hash-routed single-page application. All top-level panels use `
 
 ## Color mode and the fixed brand palette
 
-The light/dark switch (`#modeSwitch`) remains keyboard accessible. GearEx uses one design language with a soft mint accent (`#c8efd5`), subdued black-and-white neutrals, and distinct color for semantic success/error states. Visitors cannot select another palette; the former `#themeLauncher`, `#themeMenu`, and `data-palette` controls were removed.
+The light/dark switch (`#modeSwitch`) remains keyboard accessible. GearEx uses one design language with a warm copper action accent (`#B7754A`), neutral white/near-black surfaces, and distinct semantic colors for success/error states. Visitors cannot select another palette; the former `#themeLauncher`, `#themeMenu`, and `data-palette` controls were removed.
 
 The chosen `mode` persists in the versioned progress object and survives reloads and export/import. The historical `theme` field remains as `none` for import/export compatibility. Previously selected palettes are ignored and converted to the fixed identity without altering lesson, assessment, or account data. `setTheme()` updates `data-mode`, the light/dark switch, and the theme-color meta tag.
 
-`assets/editorial-system.css` establishes spacing, buttons, cards, inputs, navigation, and the product-specific learning hero. The GearEx trace demonstration is intentional proof of function, not stock hero art. The original favicon/logo is unchanged. The certificate stylesheet is loaded last to preserve language-specific documents. `assets/motion-studio.js` keeps actual state-aware feedback; the old decorative `motion-studio.css` is no longer linked. Source design direction and the nine-pass audit were informed by [heydamir/unslop](https://github.com/heydamir/unslop), by Damir Sokolovsky (CC BY 4.0).
+`assets/editorial-system.css` establishes spacing, buttons, cards, inputs, navigation, and the product-specific learning hero. The GearEx trace demonstration is intentional proof of function, not stock hero art. Animated SVG flow paths, an execution packet, stack/heap panel entrances, and technical illustrations support the explanations. The original favicon/logo is unchanged. The certificate stylesheet is loaded last to preserve language-specific documents. `assets/motion-studio.css` is linked again with restrained drawn technical diagrams and purpose-driven animation; `assets/motion-studio.js` preserves actual state-aware feedback. Reduced-motion and certificate print settings disable nonessential animation. Source design direction and the nine-pass audit were informed by [heydamir/unslop](https://github.com/heydamir/unslop), by Damir Sokolovsky (CC BY 4.0).
 
 
 ## Learning and certification

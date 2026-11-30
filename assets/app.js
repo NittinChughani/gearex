@@ -62,7 +62,7 @@ function setTheme() {
   if(toggle){toggle.checked=mode==='dark';toggle.setAttribute('aria-checked',String(toggle.checked));}
   text('#modeLabel',mode==='dark'?'Dark mode':'Light mode');
   const meta=$('meta[name="theme-color"]');
-  if(meta)meta.content=mode==='light'?'#f8faf8':'#141a16';
+  if(meta)meta.content=mode==='light'?'#FAFAF9':'#111214';
 }
 function setActiveButtons(selector, attr, value) { $$(selector).forEach(button => {const active = button.dataset[attr] === value; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));}); }
 function linkButton(label, href, className='button secondary compact') {const a=make('a',className,label);a.href=href;return a;}

@@ -83,7 +83,7 @@ test('navigation remains functional without a palette menu',()=>{
   assert.ok(!html.includes('id="themeMenu"'));
   assert.ok(!html.includes('id="themeLauncher"'));
 });
-test('light and dark mode use one fixed mint-and-ink identity',()=>{
+test('light and dark modes retain one copper-accent identity',()=>{
   const from=source.indexOf('function setTheme()'),to=source.indexOf('function setActiveButtons',from);
   assert.ok(from>=0&&to>from);
   const checkbox=makeNode('modeSwitch'),labels={},meta={content:''},body=makeNode('body');
@@ -99,13 +99,13 @@ test('light and dark mode use one fixed mint-and-ink identity',()=>{
   assert.equal(document.documentElement.style.colorScheme,'light');
   assert.equal(checkbox.checked,false);
   assert.equal(labels['#modeLabel'],'Light mode');
-  assert.equal(meta.content,'#f8faf8');
+  assert.equal(meta.content,'#FAFAF9');
   state.mode='dark';state.theme='matrix';fn();
   assert.equal(state.theme,'none');
   assert.equal(body.dataset.mode,'dark');
   assert.equal(checkbox.checked,true);
   assert.equal(checkbox.getAttribute('aria-checked'),'true');
-  assert.equal(meta.content,'#141a16');
+  assert.equal(meta.content,'#111214');
 });
 test('old color themes cannot be selected and only the light/dark toggle remains',()=>{
   assert.match(source,/mode: stored\.mode==='dark'\?'dark':'light'/);
@@ -114,5 +114,9 @@ test('old color themes cannot be selected and only the light/dark toggle remains
   assert.ok(!html.includes('palette-launcher'));
   assert.ok(!source.includes('themeLauncher')&&!source.includes('themeMenu'));
   assert.ok(html.includes('id="modeSwitch"'));
-  assert.ok(html.includes('assets/editorial-system.css?v=1'));
+  assert.ok(html.includes('assets/editorial-system.css?v=2'));
+  assert.ok(html.includes('assets/motion-studio.css?v=2'));
+  assert.ok(html.includes('assets/certificate-themes.css?v=4'));
+  assert.ok(!html.includes('id="themeLauncher"'));
+  assert.ok(!html.includes('data-palette='));
 });

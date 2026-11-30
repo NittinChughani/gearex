@@ -3,14 +3,19 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-test('editorial palette replaces decorative animation and keeps purposeful motion',()=>{
+test('copper workbench keeps original diagrams and purposeful motion',()=>{
  const h=read('index.html'),css=read('assets/editorial-system.css'),cert=read('assets/certificate-themes.css');
- assert.equal(h.split('assets/editorial-system.css?v=1').length-1,1);
- assert.equal(h.includes('assets/motion-studio.css'),false);
+ assert.equal(h.split('assets/editorial-system.css?v=2').length-1,1);
+ assert.equal(h.split('assets/motion-studio.css?v=2').length-1,1);
  assert.equal(h.split('assets/motion-studio.js?v=1').length-1,1);
  assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
  assert.ok(cert.includes('@media print'));
- assert.ok(css.includes('animation:none!important'));
+ assert.ok(css.includes('--gx-copper:#B7754A'));
+ assert.ok(css.includes('--gx-ground:#FAFAF9'));
+ assert.ok(css.includes('--gx-ground:#111214'));
+ const motion=read('assets/motion-studio.css');
+ for(const key of ['gx-simulator','gx-pencil','gx-data-packet','gx-arrive','gx-technical-settle'])assert.ok(motion.includes(key),key+' missing');
+ assert.ok(!css.includes('main>[data-active]{animation:none!important}'),'Navigation animation should be restored');
 });
 test('only actual changed rendered trace values get motion; reduced motion cancels',()=>{
  const calls=[],observers=[],listeners={};
