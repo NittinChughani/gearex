@@ -1,4 +1,4 @@
-/* GearEx Motion Studio — educational motion, no new UI layout or brand colors. */
+/* GearEx Motion Studio — original, code-informed motion in a restrained copper workbench.\n * The code trace, annotated technical illustrations and real interaction states move.\n * No floating gradients, meaningless pulsing chrome or fabricated progress. */
 :root{--gx-motion-quick:150ms;--gx-motion-mid:280ms;--gx-motion-ease:cubic-bezier(.22,1,.36,1)}
 @media screen and (prefers-reduced-motion:no-preference){
  /* Replace competing entrance animations with short, visible-first motion. */
@@ -10,7 +10,7 @@
  #home[data-active] .hero-kicker,#home[data-active] h1{animation:gx-copy 470ms var(--gx-motion-ease)}
  #home[data-active] .hero-intro,#home[data-active] .actions{animation:gx-copy 540ms var(--gx-motion-ease)}
  #home[data-active] .hero-meta,#home[data-active] .stats{animation:gx-view 580ms var(--gx-motion-ease)}
- #home[data-active] .hero-simulator{animation:gx-simulator 650ms var(--gx-motion-ease)}
+ #home[data-active] .hero-simulator{animation:gx-simulator 730ms 90ms var(--gx-motion-ease) both}
  #home[data-active] .sim-editor{animation:gx-card 620ms var(--gx-motion-ease)}
  #home[data-active] .sim-stack{animation:gx-memory 760ms var(--gx-motion-ease)}
  #home[data-active] .sim-heap{animation:gx-memory 850ms var(--gx-motion-ease)}
@@ -42,10 +42,10 @@
  @keyframes gx-view{from{translate:0 7px}to{translate:0 0}}
  @keyframes gx-copy{from{translate:0 13px}to{translate:0 0}}
  @keyframes gx-card{from{translate:0 9px;scale:.99}to{translate:0 0;scale:1}}
- @keyframes gx-simulator{0%{translate:0 13px;scale:.985 1.01}24%{translate:0 15px;scale:1.004 .99}78%{translate:0 -2px;scale:1.002}100%{translate:0 0;scale:1}}
- @keyframes gx-memory{0%{translate:0 10px}75%{translate:0 -2px}100%{translate:0 0}}
- @keyframes gx-reference{0%{translate:-5px 2px;rotate:-3deg}60%{translate:2px -2px;rotate:2deg}100%{translate:0 0;rotate:0deg}}
- @keyframes gx-arrive{0%{scale:.91;translate:0 5px}60%{scale:1.05;translate:0 -2px}100%{scale:1;translate:0 0}}
+ @keyframes gx-simulator{0%{opacity:.72;translate:0 18px;scale:.99}100%{opacity:1;translate:0 0;scale:1}}
+ @keyframes gx-memory{0%{opacity:.76;translate:0 10px}100%{opacity:1;translate:0 0}}
+ @keyframes gx-reference{0%{opacity:.55;translate:-4px 0}100%{opacity:1;translate:0 0}}
+ @keyframes gx-arrive{0%{opacity:.5;scale:.92;translate:0 4px}60%{opacity:1;scale:1.045}100%{scale:1;translate:0 0}}
  @keyframes gx-choice{0%{scale:.98}60%{scale:1.025}100%{scale:1}}
  @keyframes gx-positive{0%{scale:.97}55%{scale:1.035}100%{scale:1}}
  @keyframes gx-corrective{0%,100%{translate:0 0}30%{translate:-2px 0}65%{translate:2px 0}}
@@ -58,3 +58,44 @@
  .button:active,.tabs button:active,.option:active,.array-cell:active{scale:1!important}
 }
 @media print{.certificate-paper,.certificate-paper *{animation:none!important;transition:none!important;translate:none!important;scale:none!important;rotate:none!important}}
+
+
+/* Real on-page illustrations: draw the learning diagram, then settle. */
+.gx-art-base,.gx-art-draw,.gx-art-secondary{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gx-art-base{opacity:.32}.gx-art-secondary{opacity:.55}
+.gx-flow-rail svg{flex:1;min-width:0;height:20px;overflow:visible}
+.gx-flow-packet{opacity:0;fill:var(--gx-hit)}
+@media screen and (prefers-reduced-motion:no-preference){
+  #home[data-active] .gx-flow-rail .gx-art-draw{animation:gx-pencil 1100ms 430ms cubic-bezier(.25,.7,.2,1) both}
+  #home[data-active] .gx-flow-packet{animation:gx-data-packet 1050ms 650ms cubic-bezier(.2,.5,.2,1) both}
+  #home[data-active] .sim-cells .sim-added{animation:gx-arrive 600ms 1260ms var(--gx-motion-ease) both}
+  #home[data-active] .sim-line.sim-exec{animation:gx-source-focus 520ms 830ms ease both}
+  main>.section[data-active] .gx-section-art .gx-art-draw{animation:gx-pencil 1150ms 160ms var(--gx-motion-ease) both}
+  main>.section[data-active] .gx-section-art .gx-art-secondary{animation:gx-technical-settle 600ms 440ms var(--gx-motion-ease) both}
+  main>.section[data-active] .gx-section-art circle{animation:gx-technical-settle 600ms 610ms var(--gx-motion-ease) both}
+  main>.section[data-active] :is(.roadmap-grid>.roadmap-step,.certificate-grid>.certificate-tile,.feature-grid>article,.dashboard-grid>.dashboard-tile){
+    animation:gx-card 410ms var(--gx-motion-ease) both
+  }
+  .benefits-strip a .gx-benefit-arrow{transition:translate 220ms var(--gx-motion-ease)}
+  .benefits-strip a:hover .gx-benefit-arrow{translate:4px -3px}
+  @media(hover:hover) and (pointer:fine){
+    body[data-theme="none"] .lesson-card:hover,
+    body[data-theme="none"] .roadmap-card:hover,
+    body[data-theme="none"] .certificate-tile:hover,
+    body[data-theme="none"] .project-card:hover{translate:0 -3px!important}
+  }
+}
+@keyframes gx-pencil{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes gx-data-packet{
+  0%{opacity:0;translate:-110px 0}
+  18%{opacity:1}
+  82%{opacity:1}
+  100%{opacity:0;translate:110px 0}
+}
+@keyframes gx-source-focus{from{background-color:transparent}to{background-color:color-mix(in srgb,var(--gx-hit) 10%,var(--gx-paper))}}
+@keyframes gx-technical-settle{from{opacity:.15;translate:0 4px}to{opacity:.65;translate:0 0}}
+@media(prefers-reduced-motion:reduce){
+  .gx-flow-packet{opacity:0!important}
+  .gx-art-draw{stroke-dashoffset:0!important}
+  .hero-simulator,.gx-section-art{opacity:1!important}
+}
