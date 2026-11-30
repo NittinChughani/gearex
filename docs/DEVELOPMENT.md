@@ -6,7 +6,7 @@ GearEx is a dependency-free, browser-first learning platform. It is hosted as a 
 
 The visual language follows a software lab: information-dense controls, monospace labels for execution state, restrained backgrounds, clear reading rhythm, and color reserved for meaningful status. The home page includes a handcrafted code/stack/heap demonstration. Short animations express real changes—active instruction, new heap value, entering a section—rather than decorating the entire interface.
 
-Four colored palettes plus a neutral option are preserved through CSS custom properties. `assets/style.css` maintains existing components and theme definitions; `assets/studio.css` provides the core workbench layout; `assets/navigation-shell.css` adds the default light appearance, dark mode, palette launcher, and view transitions; `assets/studio-motion.js` adds route-change animations and card sequencing while respecting reduced-motion preferences. No framework or animation package is needed.
+The active design system uses one mint-green accent and quiet off-white/charcoal neutrals. `assets/editorial-system.css` is loaded after the legacy component and navigation styles; it removes the palette menu and suppresses decorative gradients, glows, and unnecessary entrance animations while preserving the real code/stack/heap demonstration. `assets/certificate-themes.css` loads after it so each language certificate keeps its own design. No framework is required.
 
 ## Source map
 
@@ -23,7 +23,7 @@ Four colored palettes plus a neutral option are preserved through CSS custom pro
 | `assets/lesson-assessments.js` | Five-question checks, 4/5 pass rule, best marks and progress migration |
 | `assets/gearex-engine.js` | Pure, browser-local educational expression and statement interpreter |
 | `assets/gearex-trace-ui.js` | Language auto-detection, source stepping, stack/heap visualization, playback |
-| `assets/gearex-features.js` | Appearance selector, final assessments, score-weighted printable certificates |
+| `assets/gearex-features.js` | Final assessments and score-weighted printable certificates |
 | `scripts/check-content.cjs` | Content validation, generated lesson-quiz verification, HTML integrity |
 | `scripts/test-tracer.cjs` | Memory, control-flow, language detection and safety-limit unit tests |
 
@@ -70,15 +70,16 @@ Avoid false claims about executing syntax that GearEx can only annotate.
 
 The website is a hash-routed single-page application. All top-level panels use `data-view="section-id"` on direct children of `<main>`. A route such as `#learn`, `#playground` (displayed to users as **Compiler**), or `#trace` (displayed as **Code Visualizer**) shows its matching panel and hides the others with the `hidden` attribute. The Home screen includes the hero and introductory benefits strip. Deep links `#lesson/{id}`, `#challenge/{id}` and `#project/{id}` show the existing detail panels and highlight their parent navigation item. The browser's Back and Forward navigation works through `hashchange`.
 
-**When adding a new view:** give the section a unique ID and `data-view`, keep the markup initially `hidden`, and add its route ID to `GEAR_VIEWS` in `assets/app.js`. Do not add a long scrolling duplicate of that section. The active section receives `data-active` to trigger a brief animation; visitors using Reduce Motion see instant navigation.
+**When adding a new view:** give the section a unique ID and `data-view`, keep the markup initially `hidden`, and add its route ID to `GEAR_VIEWS` in `assets/app.js`. Do not add a long scrolling duplicate of that section. The active section receives `data-active` for visibility and navigation state; ornamental entrances are disabled, and reduced-motion preferences are respected.
 
-## Color mode and palettes
+## Color mode and the fixed brand palette
 
-A keyboard-accessible switch (`#modeSwitch`) controls Light or Dark mode. A button with a nine-square icon (`#themeLauncher`) opens `#themeMenu`; it contains `data-palette` buttons for **No theme**, Cyberpunk Neon, Quantum Teal, Synthwave Sunset and Bio-Digital Matrix. The removed fifth theme must not appear in the menu, stylesheet, or storage validation. Light mode and No theme are the defaults for visitors without saved preferences.
+The light/dark switch (`#modeSwitch`) remains keyboard accessible. GearEx uses one design language with a soft mint accent (`#c8efd5`), subdued black-and-white neutrals, and distinct color for semantic success/error states. Visitors cannot select another palette; the former `#themeLauncher`, `#themeMenu`, and `data-palette` controls were removed.
 
-The chosen `mode` and `theme` are stored independently in the existing versioned progress object in localStorage. `setTheme()` updates `document.body.dataset.mode`, `dataset.theme`, switch state, selected palette and the browser theme-color meta tag. User selections are remembered after reload and may be backed up with progress export/import. Existing saved palettes are retained unless the palette is no longer supported, in which case the neutral choice is used.
+The chosen `mode` persists in the versioned progress object and survives reloads and export/import. The historical `theme` field remains as `none` for import/export compatibility. Previously selected palettes are ignored and converted to the fixed identity without altering lesson, assessment, or account data. `setTheme()` updates `data-mode`, the light/dark switch, and the theme-color meta tag.
 
-Theme CSS is split between `assets/studio.css` (dark palette definitions) and `assets/navigation-shell.css` (light-mode adaptation, neutral palette, switch and menu). Only new, relevant transitions should animate; prioritize focus visibility, accessible contrast, no hover-only controls and clear labels.
+`assets/editorial-system.css` establishes spacing, buttons, cards, inputs, navigation, and the product-specific learning hero. The GearEx trace demonstration is intentional proof of function, not stock hero art. The original favicon/logo is unchanged. The certificate stylesheet is loaded last to preserve language-specific documents. `assets/motion-studio.js` keeps actual state-aware feedback; the old decorative `motion-studio.css` is no longer linked. Source design direction and the nine-pass audit were informed by [heydamir/unslop](https://github.com/heydamir/unslop), by Damir Sokolovsky (CC BY 4.0).
+
 
 ## Learning and certification
 
