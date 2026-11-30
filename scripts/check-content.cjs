@@ -39,7 +39,7 @@ for (const c of CHALLENGES) {
 for(const p of PROJECTS){assert.ok(p.steps.length>=3&&p.acceptance.length>=2&&p.starter.length>30,`${p.id}: missing project guidance`);}
 assert.equal(LESSONS.length,131);assert.equal(QUESTIONS.length,113);assert.equal(CHALLENGES.length,138);assert.equal(PROJECTS.length,12);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-for (const selector of ['lessonGrid','challengeGrid','quizContent','codeEditor','compilerOutput','visualContent','dashboardLessons','projectContent','modeSwitch','themeLauncher','themeMenu','traceSource','traceSteps','certificateGrid','certificateExam','certificateView'])assert.ok(html.includes(`id="${selector}"`),`Missing DOM node ${selector}`);
+for (const selector of ['lessonGrid','challengeGrid','quizContent','codeEditor','compilerOutput','visualContent','dashboardLessons','projectContent','modeSwitch','traceSource','traceSteps','certificateGrid','certificateExam','certificateView'])assert.ok(html.includes(`id="${selector}"`),`Missing DOM node ${selector}`);
 for (const filename of ['data.js','gearex-courses.js','gearex-courses-advanced.js','challenges.js','projects.js','lesson-guides.js','app.js','compiler-service.js','lesson-assessments.js','gearex-engine.js','gearex-trace-ui.js','gearex-features.js','studio-motion.js'])assert.ok(html.includes(`assets/${filename}`),`Missing script tag ${filename}`);
 console.log(`Content OK: ${LESSONS.length} lessons, ${QUESTIONS.length} quiz questions, ${CHALLENGES.length} challenges, ${PROJECTS.length} projects.`);
 
@@ -52,16 +52,13 @@ for(const lang of languages){
 for(const file of ['data.js','gearex-courses.js','gearex-courses-advanced.js','challenges.js','projects.js','lesson-guides.js','app.js','compiler-service.js','lesson-assessments.js','gearex-features.js']){
  new vm.Script(fs.readFileSync(path.join(root,'assets',file),'utf8'),{filename:file});
 }
-for(const theme of ['none','cyberpunk','quantum','synthwave','matrix']) {
- assert.ok(html.includes('data-palette="'+theme+'"'),'Theme button missing: '+theme);
-}
-for(const theme of ['cyberpunk','quantum','synthwave','matrix']) {
- assert.ok(fs.readFileSync(path.join(root,'assets','studio.css'),'utf8').includes('data-theme="'+theme+'"'),'Dark-mode palette missing: '+theme);
-}
+const editorial=fs.readFileSync(path.join(root,'assets','editorial-system.css'),'utf8');
+assert.ok(!html.includes('data-palette=')&&!html.includes('id="themeMenu"')&&!html.includes('id="themeLauncher"'),'Theme picker must be completely removed');
+assert.ok(editorial.includes('--gx-mint:#c8efd5')&&editorial.includes('body[data-mode="dark"][data-theme="none"]'),'Fixed single-accent design must support both appearances');
 const app=fs.readFileSync(path.join(root,'assets','app.js'),'utf8');
 assert.ok(!app.includes("'-std=c++17 -Wall -Wextra'"),'Do not reintroduce the combined compiler flag error');
 assert.ok(app.includes('Object.assign(examples,GEAREX_STARTERS)'),'Extra language starter templates missing');
-console.log('GearEx validation OK: seven courses, four palettes + neutral, light/dark, compiler, visualizer and certificates present.');
+console.log('GearEx validation OK: seven courses, single mint palette, light/dark mode, compiler, visualizer and certificates present.');
 
 const checks=fs.readFileSync(path.join(root,'assets','lesson-assessments.js'),'utf8');
 const sandbox={
@@ -92,7 +89,7 @@ assert.ok(engine.includes('frames:copy('),'Stack snapshots are missing');
 assert.ok(engine.includes('heap:copy('),'Heap snapshots are missing');
 assert.ok(traceUI.includes('GearExEngine'),'Trace UI must use the local engine');
 assert.ok(html.includes('<title>GearEx — Free Programming Lessons, Online Compiler & Code Visualizer</title>'),'Browser tab title outdated');
-for(const pathName of ['assets/studio.css','assets/navigation-shell.css','assets/studio-motion.js','assets/gearex-engine.js','assets/gearex-trace-ui.js'])
+for(const pathName of ['assets/studio.css','assets/editorial-system.css','assets/navigation-shell.css','assets/studio-motion.js','assets/gearex-engine.js','assets/gearex-trace-ui.js'])
  assert.ok(fs.existsSync(path.join(root,pathName)),pathName+' missing');
 assert.ok(html.includes('assets/studio.css'),'Missing GearEx studio styles');
 assert.ok(html.includes('value="auto"'),'Missing automatic visualizer language detection');
@@ -116,11 +113,11 @@ assert.ok(html.includes('value="auto"'),'Code Visualizer must retain automatic l
 assert.ok(html.includes('href="#playground">Compiler</a>'),'Compiler nav text missing');
 assert.ok(html.includes('href="#trace">Code Visualizer</a>'),'Code Visualizer nav text missing');
 assert.ok(html.includes('id="modeSwitch"')&&html.includes('role="switch"'),'Accessible light/dark switch missing');
-assert.ok(html.includes('id="themeLauncher"')&&html.includes('aria-expanded="false"'),'Waffle launcher needs menu accessibility');
-assert.ok(html.includes('id="themeMenu"')&&html.includes('hidden>'),'Theme menu must start closed');
+
+
 assert.ok(css.includes('body[data-mode="light"]')&&css.includes('body[data-mode="dark"]'),'Missing light/dark scheme CSS');
 assert.ok(css.includes('main > [data-view][hidden]'),'Non-active views must remain hidden');
-assert.ok(app.includes("mode:state.mode")&&app.includes("theme:state.theme"),'Appearance preferences must persist in saved progress');
+assert.ok(app.includes("mode:state.mode")&&app.includes("theme:state.theme"),'Appearance mode must persist with legacy progress exports');
 assert.ok(app.includes("document.body.dataset.mode=mode"),'Appearance mode not applied to body');
 assert.ok(app.includes("if(!target)target=$('#home');"),'Invalid routes must fall back to Home');
 assert.ok(app.includes("window.addEventListener('hashchange',route);")&&app.includes('  route();'),'Hash route must run at initial load and navigation');
@@ -137,7 +134,7 @@ for(const pathName of ['assets/readme/visualizer-preview.svg','assets/readme/lea
  assert.ok(readme.includes(pathName),'README must display original graphic: '+pathName);
 }
 assert.ok(readme.includes('built-in **Code Visualizer**'),'README must explain GearEx visualizer');
-console.log('Shell and README checks OK: independent theme/mode persistence, accessible waffle launcher and route panels.');
+console.log('Shell and README checks OK: fixed brand palette, light/dark preference and route panels.');
 
 const compilerModule=fs.readFileSync(path.join(root,'assets/compiler-service.js'),'utf8');
 assert.ok(html.includes('assets/compiler-service.js'),'Compiler service is not loaded');
