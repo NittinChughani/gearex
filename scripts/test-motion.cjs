@@ -3,14 +3,14 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-test('motion assets loaded once; print and reduced-motion protections exist',()=>{
- const h=read('index.html'),c=read('assets/motion-studio.css');
- assert.equal((h.match(/assets\/motion-studio\.css\?v=1/g)||[]).length,1);
- assert.equal((h.match(/assets\/motion-studio\.js\?v=1/g)||[]).length,1);
- assert.match(c,/@media screen and \(prefers-reduced-motion:no-preference\)/);
- assert.match(c,/@media \(prefers-reduced-motion:reduce\)/);
- assert.match(c,/@media print/);
- assert.doesNotMatch(c,/display\s*:\s*none|visibility\s*:\s*hidden|pointer-events\s*:/);
+test('editorial palette replaces decorative animation and keeps purposeful motion',()=>{
+ const h=read('index.html'),css=read('assets/editorial-system.css'),cert=read('assets/certificate-themes.css');
+ assert.equal(h.split('assets/editorial-system.css?v=1').length-1,1);
+ assert.equal(h.includes('assets/motion-studio.css'),false);
+ assert.equal(h.split('assets/motion-studio.js?v=1').length-1,1);
+ assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
+ assert.ok(cert.includes('@media print'));
+ assert.ok(css.includes('animation:none!important'));
 });
 test('only actual changed rendered trace values get motion; reduced motion cancels',()=>{
  const calls=[],observers=[],listeners={};
