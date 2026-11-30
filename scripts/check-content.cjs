@@ -54,11 +54,12 @@ for(const file of ['data.js','gearex-courses.js','gearex-courses-advanced.js','c
 }
 const editorial=fs.readFileSync(path.join(root,'assets','editorial-system.css'),'utf8');
 assert.ok(!html.includes('data-palette=')&&!html.includes('id="themeMenu"')&&!html.includes('id="themeLauncher"'),'Theme picker must be completely removed');
-assert.ok(editorial.includes('--gx-mint:#c8efd5')&&editorial.includes('body[data-mode="dark"][data-theme="none"]'),'Fixed single-accent design must support both appearances');
+assert.ok(editorial.includes('--gx-copper:#B7754A')&&editorial.includes('--gx-ground:#FAFAF9')&&editorial.includes('--gx-ground:#111214'),'Copper and neutral light/dark surfaces required');
+assert.ok(html.includes('assets/motion-studio.css?v=2'),'Motion Studio styling must be restored');
 const app=fs.readFileSync(path.join(root,'assets','app.js'),'utf8');
 assert.ok(!app.includes("'-std=c++17 -Wall -Wextra'"),'Do not reintroduce the combined compiler flag error');
 assert.ok(app.includes('Object.assign(examples,GEAREX_STARTERS)'),'Extra language starter templates missing');
-console.log('GearEx validation OK: seven courses, single mint palette, light/dark mode, compiler, visualizer and certificates present.');
+console.log('GearEx validation OK: seven courses, one copper accent, light/dark mode, animated workbench, compiler, visualizer and certificates present.');
 
 const checks=fs.readFileSync(path.join(root,'assets','lesson-assessments.js'),'utf8');
 const sandbox={
@@ -134,7 +135,7 @@ for(const pathName of ['assets/readme/visualizer-preview.svg','assets/readme/lea
  assert.ok(readme.includes(pathName),'README must display original graphic: '+pathName);
 }
 assert.ok(readme.includes('built-in **Code Visualizer**'),'README must explain GearEx visualizer');
-console.log('Shell and README checks OK: fixed brand palette, light/dark preference and route panels.');
+console.log('Shell and README checks OK: fixed copper brand, light/dark preference and route panels.');
 
 const compilerModule=fs.readFileSync(path.join(root,'assets/compiler-service.js'),'utf8');
 assert.ok(html.includes('assets/compiler-service.js'),'Compiler service is not loaded');
