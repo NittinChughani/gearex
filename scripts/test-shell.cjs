@@ -19,13 +19,11 @@ function makeNode(id,view=id){
 function createTestRouter(){
   const panels=Object.fromEntries(views.map(id=>[id,makeNode(id)]));
   panels.benefits=makeNode('benefits','home');
-  const menu=makeNode('themeMenu');menu.hidden=false;
-  const launcher=makeNode('themeLauncher');
   const allViews=[...Object.values(panels).filter(x=>x.dataset.view),panels.benefits].filter((v,i,a)=>a.indexOf(v)===i);
   const links=['home','path','learn','practice','playground','quiz','visualize','projects','dashboard','trace','certificate','about'].map(id=>{
     const node=makeNode('nav-'+id);node.getAttribute=k=>k==='href'?'#'+id:node.attrs[k];return node;
   });
-  const nodes={...panels,themeMenu:menu,themeLauncher:launcher};
+  const nodes={...panels};
   let scroll=0,events=[];
   const document={getElementById:id=>nodes[id]||null};
   const location={hash:''};
@@ -43,7 +41,7 @@ function createTestRouter(){
     source.slice(from,to)+'\nreturn route;');
   const route=factory(document,location,window,CustomEvent,$,$$,
     id=>id==='valid-lesson',id=>id==='valid-challenge',id=>id==='valid-project');
-  return {route,panels,links,location,menu,launcher,get scrolls(){return scroll;},events,allViews};
+  return {route,panels,links,location,get scrolls(){return scroll;},events,allViews};
 }
 test('all top-level route panels are declared exactly once',()=>{
   for(const id of views){
@@ -79,41 +77,42 @@ test('lesson, challenge and project details have separate view routes',()=>{
   r.location.hash='#missing';r.route();
   assert.deepEqual(r.allViews.filter(x=>!x.hidden).map(x=>x.id).sort(),['benefits','home']);
 });
-test('routing closes the appearance menu',()=>{
-  const r=createTestRouter();r.menu.hidden=false;r.location.hash='#learn';r.route();
-  assert.equal(r.menu.hidden,true);
-  assert.equal(r.launcher.getAttribute('aria-expanded'),'false');
+test('navigation remains functional without a palette menu',()=>{
+  const r=createTestRouter();r.location.hash='#learn';r.route();
+  assert.equal(r.panels.learn.hidden,false);
+  assert.ok(!html.includes('id="themeMenu"'));
+  assert.ok(!html.includes('id="themeLauncher"'));
 });
-test('light and dark mode update the switch, active swatch and page colors',()=>{
+test('light and dark mode use one fixed mint-and-ink identity',()=>{
   const from=source.indexOf('function setTheme()'),to=source.indexOf('function setActiveButtons',from);
   assert.ok(from>=0&&to>from);
-  const menu=['none','cyberpunk','quantum','synthwave','matrix'].map(x=>makeNode(x));
-  menu.forEach((node,i)=>node.dataset.palette=['none','cyberpunk','quantum','synthwave','matrix'][i]);
-  const checkbox=makeNode('modeSwitch'),labels={},meta={content:''},body=makeNode('body'),document={
-    body,
-    documentElement:{style:{colorScheme:''}},
-    querySelector:()=>null
-  };
-  const state={theme:'none',mode:'light'};
+  const checkbox=makeNode('modeSwitch'),labels={},meta={content:''},body=makeNode('body');
+  const document={body,documentElement:{style:{colorScheme:''}}};
+  const state={theme:'synthwave',mode:'light'};
   const $=selector=>selector==='#modeSwitch'?checkbox:selector==='meta[name="theme-color"]'?meta:null;
-  const $$=selector=>selector==='[data-palette]'?menu:[];
   const text=(selector,value)=>labels[selector]=value;
-  const fn=new Function('document','state','$','$$','text',source.slice(from,to)+'\nreturn setTheme;')(document,state,$,$$,text);
+  const fn=new Function('document','state','$','text',source.slice(from,to)+'\nreturn setTheme;')(document,state,$,text);
   fn();
-  assert.equal(body.dataset.mode,'light');assert.equal(document.documentElement.style.colorScheme,'light');
-  assert.equal(checkbox.checked,false);assert.equal(labels['#modeLabel'],'Light mode');
-  assert.equal(meta.content,'#f7f8fc');
-  assert.equal(menu[0].getAttribute('aria-pressed'),'true');
+  assert.equal(state.theme,'none');
+  assert.equal(body.dataset.theme,'none');
+  assert.equal(body.dataset.mode,'light');
+  assert.equal(document.documentElement.style.colorScheme,'light');
+  assert.equal(checkbox.checked,false);
+  assert.equal(labels['#modeLabel'],'Light mode');
+  assert.equal(meta.content,'#f8faf8');
   state.mode='dark';state.theme='matrix';fn();
-  assert.equal(checkbox.checked,true);assert.equal(checkbox.getAttribute('aria-checked'),'true');
-  assert.equal(meta.content,'#10191c');
-  assert.equal(menu[4].getAttribute('aria-pressed'),'true');
+  assert.equal(state.theme,'none');
+  assert.equal(body.dataset.mode,'dark');
+  assert.equal(checkbox.checked,true);
+  assert.equal(checkbox.getAttribute('aria-checked'),'true');
+  assert.equal(meta.content,'#141a16');
 });
-test('new visitors get light + neutral and old removed palettes have no options',()=>{
+test('old color themes cannot be selected and only the light/dark toggle remains',()=>{
   assert.match(source,/mode: stored\.mode==='dark'\?'dark':'light'/);
-  assert.match(source,/includes\(stored\.theme\) \? stored\.theme : 'none'/);
-  assert.ok(!/Hologram Haze|data-palette="hologram"/.test(html));
-  assert.equal([...html.matchAll(/data-palette="([^"]+)"/g)].length,5);
-  assert.equal((source.match(/\$\$\('\[data-palette\]'\)/g)||[]).length,2,'Appearance must update and bind every palette button');
-  assert.ok(!/^\s*\$\('\[data-palette\]'\)\.forEach/m.test(source),'Single-element selector cannot power the multi-option menu');
+  assert.ok(source.includes("theme: 'none'"));
+  assert.ok(!html.includes('data-palette='));
+  assert.ok(!html.includes('palette-launcher'));
+  assert.ok(!source.includes('themeLauncher')&&!source.includes('themeMenu'));
+  assert.ok(html.includes('id="modeSwitch"'));
+  assert.ok(html.includes('assets/editorial-system.css?v=1'));
 });
