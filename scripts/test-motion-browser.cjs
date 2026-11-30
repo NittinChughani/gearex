@@ -10,6 +10,18 @@ const assert=require('node:assert/strict');
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
+  // Incoming shared links must never persist third-party assistant attribution
+  // when a user navigates between GearEx's own sections.
+  await page.goto('http://127.0.0.1:8765/?utm_source=chatgpt.com&utm_medium=referral&keep=1#learn',{waitUntil:'domcontentloaded'});
+  await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).search,'?keep=1');
+  assert.equal(new URL(page.url()).hash,'#learn');
+  await page.locator('.topbar nav a[href="#trace"]').click();
+  assert.equal(new URL(page.url()).search,'?keep=1');
+  assert.equal(new URL(page.url()).hash,'#trace');
+  await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+  await page.locator('#home h1').waitFor({state:'visible'});
+
   // The product preview moves, but the large surfaces remain neutral.
   assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'gx-simulator');
   assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-pencil');
