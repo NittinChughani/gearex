@@ -10,27 +10,24 @@ const assert=require('node:assert/strict');
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
-  assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'gx-simulator');
-  assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-draw');
-  assert.equal(await page.locator('.hero .button.primary').evaluate(n=>getComputedStyle(n).borderRadius),'10px');
-  assert.equal(await page.locator('body').evaluate(n=>getComputedStyle(n).getPropertyValue('--gx-hit').trim()),'#5146b8');
-  await page.locator('#themeLauncher').click();
-  await page.locator('[data-palette="cyberpunk"]').click();
-  assert.equal(await page.locator('body').getAttribute('data-theme'),'cyberpunk');
-  assert.equal(await page.locator('#themeMenu').isVisible(),false);
+  // The landing page is intentionally calm: no ornamental entrance animation.
+  assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'none');
+  assert.equal(await page.locator('.hero .button.primary').evaluate(n=>getComputedStyle(n).borderRadius),'8px');
+  assert.equal(await page.locator('body').evaluate(n=>getComputedStyle(n).getPropertyValue('--gx-hit').trim()),'#276847');
+  assert.equal(await page.locator('body').getAttribute('data-theme'),'none');
+  assert.equal(await page.locator('#themeLauncher').count(),0);
+  assert.equal(await page.locator('#themeMenu').count(),0);
+  // Light and dark keep the same brand, and saved obsolete palettes never return.
   await page.locator('.mode-control').click();
   assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
+  assert.equal(await page.locator('body').evaluate(n=>getComputedStyle(n).getPropertyValue('--gx-hit').trim()),'#c8efd5');
   await page.reload();
-  assert.equal(await page.locator('body').getAttribute('data-theme'),'cyberpunk');
+  assert.equal(await page.locator('body').getAttribute('data-theme'),'none');
   assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
   await page.locator('.mode-control').click();
-  await page.locator('#themeLauncher').click();
-  await page.locator('[data-palette="none"]').click();
-  await page.locator('#themeLauncher').click();
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#themeMenu').isVisible(),false);
+  assert.equal(await page.locator('body').getAttribute('data-mode'),'light');
   await page.locator('a[href="#learn"]').first().click();
-  assert.equal(await page.locator('#learn .gx-section-art .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-draw');
+  assert.equal(await page.locator('#learn .gx-section-art').evaluate(n=>getComputedStyle(n).display),'none');
   await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#home').isVisible(),false);
   await page.locator('a[href="#trace"]').first().click();
@@ -68,6 +65,6 @@ const assert=require('node:assert/strict');
    }
   }
   assert.deepEqual(errors,[]);
-  console.log('Motion Studio browser checks passed');
+  console.log('GearEx editorial design and learning browser checks passed');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
