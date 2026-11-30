@@ -11,7 +11,26 @@ const assert=require('node:assert/strict');
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
   assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'gx-simulator');
+  assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-draw');
+  assert.equal(await page.locator('.hero .button.primary').evaluate(n=>getComputedStyle(n).borderRadius),'10px');
+  assert.equal(await page.locator('body').evaluate(n=>getComputedStyle(n).getPropertyValue('--gx-hit').trim()),'#5146b8');
+  await page.locator('#themeLauncher').click();
+  await page.locator('[data-palette="cyberpunk"]').click();
+  assert.equal(await page.locator('body').getAttribute('data-theme'),'cyberpunk');
+  assert.equal(await page.locator('#themeMenu').isVisible(),false);
+  await page.locator('.mode-control').click();
+  assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
+  await page.reload();
+  assert.equal(await page.locator('body').getAttribute('data-theme'),'cyberpunk');
+  assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
+  await page.locator('.mode-control').click();
+  await page.locator('#themeLauncher').click();
+  await page.locator('[data-palette="none"]').click();
+  await page.locator('#themeLauncher').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#themeMenu').isVisible(),false);
   await page.locator('a[href="#learn"]').first().click();
+  assert.equal(await page.locator('#learn .gx-section-art .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-draw');
   await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#home').isVisible(),false);
   await page.locator('a[href="#trace"]').first().click();
@@ -38,6 +57,16 @@ const assert=require('node:assert/strict');
   await page.setViewportSize({width:390,height:844});
   await page.locator('#home .hero-simulator').waitFor({state:'visible'});
   assert.equal(await page.locator('#home .hero-simulator').isVisible(),true);
+  assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'none');
+  for(const width of [390,768,1280]){
+   await page.setViewportSize({width,height:844});
+   for(const view of ['home','path','learn','practice','playground','quiz','visualize','projects','dashboard','trace','certificate','privacy']){
+    await page.evaluate(v=>location.hash=v,view);
+    await page.locator('#'+view).waitFor({state:'visible'});
+    const scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
+    assert.ok(scrollWidth<=width+2,view+' overflows at '+width+': '+scrollWidth);
+   }
+  }
   assert.deepEqual(errors,[]);
   console.log('Motion Studio browser checks passed');
  }finally{await browser.close();}

@@ -65,7 +65,7 @@ function setTheme() {
     button.setAttribute('aria-pressed',String(active));
   });
   const meta=$('meta[name="theme-color"]');
-  if(meta)meta.content=mode==='light'?'#f6f8f7':({none:'#0e151a',cyberpunk:'#0e151b',quantum:'#08191b',synthwave:'#191526',matrix:'#10191c'}[state.theme]||'#0e151a');
+  if(meta)meta.content=mode==='light'?({none:'#f7f8fc',cyberpunk:'#f4fafc',quantum:'#f2faf8',synthwave:'#fbf7fc',matrix:'#f7faef'}[state.theme]||'#f7f8fc'):({none:'#10131e',cyberpunk:'#0e151b',quantum:'#08191b',synthwave:'#191526',matrix:'#10191c'}[state.theme]||'#0e151a');
 }
 function setActiveButtons(selector, attr, value) { $$(selector).forEach(button => {const active = button.dataset[attr] === value; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));}); }
 function linkButton(label, href, className='button secondary compact') {const a=make('a',className,label);a.href=href;return a;}

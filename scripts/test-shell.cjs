@@ -102,7 +102,7 @@ test('light and dark mode update the switch, active swatch and page colors',()=>
   fn();
   assert.equal(body.dataset.mode,'light');assert.equal(document.documentElement.style.colorScheme,'light');
   assert.equal(checkbox.checked,false);assert.equal(labels['#modeLabel'],'Light mode');
-  assert.equal(meta.content,'#f6f8f7');
+  assert.equal(meta.content,'#f7f8fc');
   assert.equal(menu[0].getAttribute('aria-pressed'),'true');
   state.mode='dark';state.theme='matrix';fn();
   assert.equal(checkbox.checked,true);assert.equal(checkbox.getAttribute('aria-checked'),'true');
