@@ -16,7 +16,7 @@ const restoreList = (value, allowed) => new Set((Array.isArray(value) ? value : 
 let previousPractice = [];
 try { previousPractice = JSON.parse(localStorage.getItem('codelab-practiced') || '[]'); } catch { previousPractice = []; }
 const state = {
-  theme: ['none','cyberpunk','quantum','synthwave','matrix'].includes(stored.theme) ? stored.theme : 'none',
+  theme: 'none', // The legacy export field remains for backward compatibility.
   mode: stored.mode==='dark'?'dark':'light',
   completed: restoreList(stored.completed || legacy.completed, lessonIds),
   bookmarks: restoreList(stored.bookmarks || legacy.bookmarks, lessonIds),
@@ -51,21 +51,18 @@ function updateStats() {
   renderSavedPrograms();
 }
 function setTheme() {
+  // GearEx uses one fixed mint-and-ink palette, in light or dark mode.
+  state.theme='none';
   const mode=state.mode==='dark'?'dark':'light';
-  document.body.dataset.theme=state.theme;
+  document.body.dataset.theme='none';
   document.body.dataset.mode=mode;
   document.body.classList.toggle('light',mode==='light');
   document.documentElement.style.colorScheme=mode;
   const toggle=$('#modeSwitch');
   if(toggle){toggle.checked=mode==='dark';toggle.setAttribute('aria-checked',String(toggle.checked));}
   text('#modeLabel',mode==='dark'?'Dark mode':'Light mode');
-  $$('[data-palette]').forEach(button=>{
-    const active=button.dataset.palette===state.theme;
-    button.classList.toggle('is-selected',active);
-    button.setAttribute('aria-pressed',String(active));
-  });
   const meta=$('meta[name="theme-color"]');
-  if(meta)meta.content=mode==='light'?({none:'#f7f8fc',cyberpunk:'#f4fafc',quantum:'#f2faf8',synthwave:'#fbf7fc',matrix:'#f7faef'}[state.theme]||'#f7f8fc'):({none:'#10131e',cyberpunk:'#0e151b',quantum:'#08191b',synthwave:'#191526',matrix:'#10191c'}[state.theme]||'#0e151a');
+  if(meta)meta.content=mode==='light'?'#f8faf8':'#141a16';
 }
 function setActiveButtons(selector, attr, value) { $$(selector).forEach(button => {const active = button.dataset[attr] === value; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));}); }
 function linkButton(label, href, className='button secondary compact') {const a=make('a',className,label);a.href=href;return a;}
@@ -332,14 +329,8 @@ function dashboardStatus(message){
  window.GearExFeedback?.toast(message,/\b(failed|rejected|too large|write some|please choose|error)\b/i.test(message)?'error':'success');
 }
 function exportProgress(){const payload={app:'GearEx',version:2,exportedAt:new Date().toISOString(),progress:{theme:state.theme,mode:state.mode,completed:[...state.completed],bookmarks:[...state.bookmarks],practiced:[...state.practiced],passed:[...state.passed],tried:[...state.tried],projects:[...state.projects],best:state.best,quizAttempts:state.quizAttempts,drafts:state.drafts}};payload.certificates=window.gearexExportCertificates?window.gearexExportCertificates():{};payload.lessonChecks=window.gearexExportLessonChecks?window.gearexExportLessonChecks():{};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=make('a');a.href=url;a.download='gearex-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);dashboardStatus('Your progress file was prepared for download.');}
-async function importProgress(file){if(!file)return;if(file.size>1024*1024){dashboardStatus('Import rejected: file is too large.');return;}window.GearExFeedback?.busy('Importing progress…','Validating and restoring your learning data.');try{const data=JSON.parse(await file.text());if(!['CodeLab Academy','GearEx'].includes(data.app)||!data.progress||typeof data.progress!=='object')throw new Error('Not a GearEx progress export.');const p=data.progress;state.completed=restoreList(p.completed,lessonIds);if(window.gearexImportLessonChecks)window.gearexImportLessonChecks(data.lessonChecks||{});state.completed=new Set([...state.completed].filter(id=>window.gearexLessonPassed?.(id)));state.bookmarks=restoreList(p.bookmarks,lessonIds);state.practiced=restoreList(p.practiced,lessonIds);state.passed=restoreList(p.passed,challengeIds);state.tried=restoreList(p.tried,challengeIds);state.projects=restoreList(p.projects,projectIds);state.quizAttempts=Math.floor(clamp(p.quizAttempts||0,0,1000000));state.drafts=p.drafts&&typeof p.drafts==='object'&&!Array.isArray(p.drafts)?Object.fromEntries(Object.entries(p.drafts).filter(([k,v])=>k.length<140&&typeof v==='string'&&v.length<=100000)):{};state.best=p.best&&Number.isFinite(Number(p.best.percent))&&Number(p.best.percent)>=0&&Number(p.best.percent)<=100?{percent:Number(p.best.percent),lang:String(p.best.lang||'Quiz').slice(0,60)}:null;state.theme=['none','cyberpunk','quantum','synthwave','matrix'].includes(p.theme)?p.theme:'none';state.mode=p.mode==='dark'?'dark':'light';persist();if(window.gearexImportCertificates)window.gearexImportCertificates(data.certificates);setTheme();updateStats();renderLessons();renderRoadmap();renderChallenges();renderProjects();dashboardStatus('Progress imported successfully.');}catch(err){dashboardStatus('Import failed: '+err.message);}finally{window.GearExFeedback?.idle();$('#importFile').value='';}}
+async function importProgress(file){if(!file)return;if(file.size>1024*1024){dashboardStatus('Import rejected: file is too large.');return;}window.GearExFeedback?.busy('Importing progress…','Validating and restoring your learning data.');try{const data=JSON.parse(await file.text());if(!['CodeLab Academy','GearEx'].includes(data.app)||!data.progress||typeof data.progress!=='object')throw new Error('Not a GearEx progress export.');const p=data.progress;state.completed=restoreList(p.completed,lessonIds);if(window.gearexImportLessonChecks)window.gearexImportLessonChecks(data.lessonChecks||{});state.completed=new Set([...state.completed].filter(id=>window.gearexLessonPassed?.(id)));state.bookmarks=restoreList(p.bookmarks,lessonIds);state.practiced=restoreList(p.practiced,lessonIds);state.passed=restoreList(p.passed,challengeIds);state.tried=restoreList(p.tried,challengeIds);state.projects=restoreList(p.projects,projectIds);state.quizAttempts=Math.floor(clamp(p.quizAttempts||0,0,1000000));state.drafts=p.drafts&&typeof p.drafts==='object'&&!Array.isArray(p.drafts)?Object.fromEntries(Object.entries(p.drafts).filter(([k,v])=>k.length<140&&typeof v==='string'&&v.length<=100000)):{};state.best=p.best&&Number.isFinite(Number(p.best.percent))&&Number(p.best.percent)>=0&&Number(p.best.percent)<=100?{percent:Number(p.best.percent),lang:String(p.best.lang||'Quiz').slice(0,60)}:null;state.theme='none';state.mode=p.mode==='dark'?'dark':'light';persist();if(window.gearexImportCertificates)window.gearexImportCertificates(data.certificates);setTheme();updateStats();renderLessons();renderRoadmap();renderChallenges();renderProjects();dashboardStatus('Progress imported successfully.');}catch(err){dashboardStatus('Import failed: '+err.message);}finally{window.GearExFeedback?.idle();$('#importFile').value='';}}
 const GEAR_VIEWS=new Set(['home','path','learn','lessonDetail','practice','challengeDetail','playground','quiz','visualize','projects','projectDetail','dashboard','trace','certificate','about','privacy']);
-function closeThemeMenu(refocus=false){
-  const menu=$('#themeMenu'),launcher=$('#themeLauncher');
-  if(!menu||!launcher)return;
-  menu.hidden=true;launcher.setAttribute('aria-expanded','false');
-  if(refocus)launcher.focus();
-}
 function route(){
   let hash='home';
   try{hash=decodeURIComponent(location.hash.slice(1))||'home';}catch{hash='home';}
@@ -367,7 +358,7 @@ function route(){
     link.classList.toggle('is-current',active);
     if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   });
-  closeThemeMenu();
+
   window.scrollTo(0,0);
   window.dispatchEvent(new CustomEvent('gearex:viewchange',{detail:{view:current}}));
 }
@@ -383,19 +374,6 @@ function init(){text('#year',new Date().getFullYear());setTheme();updateStats();
  $('#quizLanguage').addEventListener('change',newQuiz);$('#quizLength').addEventListener('change',newQuiz);$('#restartQuiz').addEventListener('click',newQuiz);
  $('#modeSwitch').addEventListener('change',event=>{
     state.mode=event.target.checked?'dark':'light';setTheme();persist();
-  });
-  $('#themeLauncher').addEventListener('click',()=>{
-    const menu=$('#themeMenu'),open=menu.hidden;
-    menu.hidden=!open;$('#themeLauncher').setAttribute('aria-expanded',String(open));
-  });
-  $$('[data-palette]').forEach(button=>button.addEventListener('click',()=>{
-    state.theme=button.dataset.palette;setTheme();persist();closeThemeMenu(true);
-  }));
-  document.addEventListener('pointerdown',event=>{
-    if(!event.target.closest('.palette-launcher'))closeThemeMenu();
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&!$('#themeMenu').hidden)closeThemeMenu(true);
   });
  $('#backLessons').addEventListener('click',()=>{location.hash='learn';});$('#backChallenges').addEventListener('click',()=>{location.hash='practice';});$('#backProjects').addEventListener('click',()=>{location.hash='projects';});
  $('#showBookmarks').addEventListener('click',()=>{state.lessonFilter='bookmarks';state.lessonSearch='';$('#search').value='';setActiveButtons('[data-filter]','filter',state.lessonFilter);renderLessons();location.hash='learn';});
