@@ -23,7 +23,7 @@ No signup is needed. The website is open-source, built with HTML, CSS and JavaSc
 
 ## Motion Studio
 
-GearEx uses responsive view and card entrances, subtle button feedback, actual memory-change accents in the Code Visualizer, quiz feedback and certificate reveals. The motion layer preserves learning data and the existing appearance system.
+GearEx prioritizes readable content over decorative entrances. Short, context-aware feedback identifies real changes in the Code Visualizer, compiler output, and learning progress without changing program state.
 
 - **Learn through motion:** the visualizer highlights real changes in memory, active source lines and output without changing execution speed or trace results.
 - **Accessible by design:** the system's reduced-motion preference disables decorative animation; the original controls and layout remain usable. Print and page visibility protections are included.
@@ -139,21 +139,12 @@ GearEx uses a **focused, single-page interface**. Clicking a navigation item swi
 
 <details open>
 <summary><strong>Appearance and personalization</strong></summary>
-<br>
 
-At the **top-right corner**, a light/dark switch changes the reading mode. Beside it, a nine-square **theme launcher** offers five choices:
+GearEx uses one deliberate visual identity: **soft mint green, ink black, and quiet white or charcoal surfaces**. There is no palette picker. The original GearEx logo is preserved.
 
-| Theme option | Color accents |
-|:--|:--|
-| **No theme** | Neutral workspace, without a custom palette |
-| **Cyberpunk Neon** | Cyan · magenta · deep orchid |
-| **Quantum Teal** | Teal · aqua · lunar grey |
-| **Synthwave Sunset** | Violet · yellow · tangerine |
-| **Bio-Digital Matrix** | Lime · mint · tactical navy |
+The top-right **Light / Dark** switch changes reading contrast without changing the accent. The mode is remembered locally and included in progress backups. Older saved color themes are safely mapped to the same GearEx identity without changing lesson or account data.
 
-The default for new visitors is **Light mode + No theme**. Both settings are remembered locally, so returning visitors keep their chosen look. Dark mode can be combined with any of the four colored themes. Theme selection and mode switching work independently.
-
-Subtle transitions, animated code-step feedback and responsive layouts make navigation feel smoother, with a **Reduced Motion** alternative for visitors who prefer it.
+The interface uses a real code-and-memory trace as the landing-page visual rather than decorative gradients. Reduced-motion settings are respected, and actual execution changes can still receive subtle feedback.
 
 </details>
 
@@ -203,9 +194,10 @@ gearex/
 │   ├── favicon.svg               # GearEx brand identity
 │   ├── style.css                 # Existing component styles
 │   ├── studio.css                # Programming-studio UI
-│   ├── navigation-shell.css      # Light/dark switch, palettes, view transitions
+│   ├── navigation-shell.css      # Light/dark switch and view routing
+│   ├── editorial-system.css      # Single GearEx mint-and-ink design system
 │   ├── studio-motion.js          # View animation and staggered cards
-│   ├── motion-studio.css         # Motion design tokens and accessible transitions
+│   ├── motion-studio.css         # Legacy animation styles (not loaded on the site)
 │   ├── motion-studio.js          # State-aware learning interaction feedback
 │   ├── app.js                    # Hash routing, lessons, compiler UI, progress
 │   ├── compiler-config.js        # Public browser widget key (configured by site owner)
@@ -248,7 +240,7 @@ GitHub Actions checks JavaScript syntax, curriculum integrity and visualizer beh
 
 ## Progress, privacy and collaboration
 
-**Guests:** themes, progress, lesson scores, bookmarks, optional photos and drafts are stored in this device's **localStorage**. The dashboard supports Export/Import progress and saved programs. **Signed-in users (after Supabase is configured):** learning snapshots and photos sync to private account records, protected by Supabase Row Level Security; email is managed by Supabase Auth. Browser code execution still sends source and program input to OnlineCompiler.io. No signup is needed. Users can remove profile photos and request secure account deletion using the project-owner-deployed Edge Function. See the in-site Privacy view.
+**Guests:** appearance preference, progress, lesson scores, bookmarks, optional photos and drafts are stored in this device's **localStorage**. The dashboard supports Export/Import progress and saved programs. **Signed-in users (after Supabase is configured):** learning snapshots and photos sync to private account records, protected by Supabase Row Level Security; email is managed by Supabase Auth. Browser code execution still sends source and program input to OnlineCompiler.io. No signup is needed. Users can remove profile photos and request secure account deletion using the project-owner-deployed Edge Function. See the in-site Privacy view.
 
 Contributions that improve lesson quality, compiler reliability, tracing coverage, accessibility, testing and translations are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
