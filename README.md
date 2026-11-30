@@ -140,7 +140,7 @@ GearEx uses a **focused, single-page interface**. Clicking a navigation item swi
 <details open>
 <summary><strong>Appearance and personalization</strong></summary>
 
-GearEx uses one deliberate visual identity: **warm Copper (`#B7754A`), white, and near-black**. Copper appears on primary actions, progress, selected states, and small technical details—not on large page backgrounds. There is no palette picker. The original GearEx logo is preserved.
+GearEx uses one deliberate visual identity: **warm Copper (`#B7754A`), white, and near-black**. Copper appears on primary actions, progress, selected states, and small technical details—not on large page backgrounds. There is no palette picker. The original GearEx gear-and-exchange symbol keeps its exact geometry, now recolored in graphite, copper, sand, and ivory to match the site and browser favicon.
 
 The top-right **Light / Dark** switch changes reading contrast without changing the accent. The mode is remembered locally and included in progress backups. Older saved color themes are safely mapped to the same GearEx identity without changing lesson or account data.
 
@@ -191,7 +191,7 @@ Then open `http://localhost:8000` in your browser. No framework, npm install or 
 gearex/
 ├── index.html                     # Navigation, views and markup
 ├── assets/
-│   ├── favicon.svg               # GearEx brand identity
+│   ├── favicon.svg               # GearEx copper/graphite logo and browser-tab favicon
 │   ├── style.css                 # Existing component styles
 │   ├── studio.css                # Programming-studio UI
 │   ├── navigation-shell.css      # Light/dark switch and view routing

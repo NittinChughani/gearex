@@ -1,6 +1,6 @@
 'use strict';
 /* GearEx certificate renderer regression tests: content, layout distinctness,
- * original logo, print rules, and non-destructive credential eligibility. */
+ * recolored original logo, print rules, and non-destructive credential eligibility. */
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -66,7 +66,7 @@ test('all seven courses have the intended lesson counts',()=>{
   for(const lang of langs)assert.equal(lessons.filter(l=>l.lang===lang).length,expected[lang],lang);
 });
 
-test('each certificate has a distinct document structure and original GearEx logo',()=>{
+test('each certificate has a distinct document structure and updated GearEx emblem',()=>{
   const {nodes,cards}=fixture();
   assert.equal(cards.length,7);
   const signatures=[];
@@ -83,7 +83,7 @@ test('each certificate has a distinct document structure and original GearEx log
     assert.ok(!allText.includes('GEAREX / LEARNING RECORD'),lang+': legacy heading');
     const images=findAll(paper,n=>n.tagName==='img');
     assert.equal(images.length,1,lang+': exactly one integrated brand emblem');
-    assert.equal(images[0].src,'assets/favicon.svg',lang+': logo source must remain original');
+    assert.equal(images[0].src,'assets/favicon.svg?v=2',lang+': certificate should use the new GearEx emblem');
     const topLevel=paper.children.map(n=>n.className).join('|');
     signatures.push(topLevel);
   });
@@ -104,4 +104,25 @@ test('styles load last, include responsive and print rules for every design',()=
   assert.ok(styles.at(-1).startsWith('assets/certificate-themes.css'), 'certificate CSS must load after navigation theme overrides');
   for(const lang of langs)assert.ok(css.includes('.gx-cert-'+lang),lang+': missing styles');
   for(const token of ['@media print','@page{size:A4 landscape','@media(max-width:590px)','body[data-mode="light"] .certificate-paper.gx-cert'])assert.ok(css.includes(token),'missing CSS '+token);
+});
+
+
+test('the refreshed GearEx logo preserves original geometry while using copper and neutral colors',()=>{
+  const svg=asset('favicon.svg');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.ok(svg.includes('viewBox="0 0 96 96"'),'Original logo canvas must remain 96 × 96');
+  const originalPaths=[
+    'M42 7 54 7 59 17 70 20 80 14 89 23 83 34 87 45 95 50 92 62 80 64 72 74 75 85 64 92 53 84 41 84 30 92 19 85 22 73 14 63 3 61 1 49 12 44 16 33 10 23 20 14 30 19 40 16Z',
+    'M48 23 69 36 69 59 48 73 27 60 27 36Z',
+    'M31 48 42 37 49 44 41 52 49 59 64 43'
+  ];
+  for(const d of originalPaths)assert.ok(svg.includes('d="'+d+'"'),'Do not alter original GearEx emblem paths');
+  assert.equal((svg.match(/<path\b/g)||[]).length,3,'Keep all three original paths');
+  assert.equal((svg.match(/<circle\b/g)||[]).length,2,'Keep both original center dots');
+  for(const brandColor of ['#202124','#985633','#B7754A','#D9C3B0','#F6F1EC','#DEA781'])
+    assert.ok(svg.includes(brandColor),'Missing harmonized brand shade: '+brandColor);
+  for(const oldNeon of ['#0ABDC6','#756BFF','#EA00D9','#8AF8FF','#FF78ED'])
+    assert.ok(!svg.includes(oldNeon),'Old neon color remains: '+oldNeon);
+  assert.ok(html.includes('<link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">'),'Browser favicon must use fresh logo and cache-busting URL');
+  assert.ok(html.includes('<img src="assets/favicon.svg?v=2"'),'Header logo must use the same icon');
 });

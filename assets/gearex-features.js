@@ -97,7 +97,7 @@
     root.append(form);root.scrollIntoView({behavior:'smooth',block:'start'});
   }
   /* Each credential has its own composition, not merely a shared recolored template.
-   * All content is generated with textContent; the original logo file remains unchanged.
+   * All content is generated with textContent; the original logo geometry is retained.
    * Visual-only decorations never carry score or identity information. */
   const gx=(tag,cls,...children)=>{
     const n=el(tag,cls);
@@ -108,7 +108,7 @@
   };
   const gxBrand=()=>{
     const logo=el('img','gx-logo');
-    logo.src='assets/favicon.svg';logo.alt='';logo.width=44;logo.height=44;
+    logo.src='assets/favicon.svg?v=2';logo.alt='';logo.width=44;logo.height=44;
     logo.setAttribute('aria-hidden','true');
     return gx('div','gx-brand',logo,el('span','gx-wordmark','GEAREX'));
   };
