@@ -14,7 +14,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="GearEx — Learn Programming with an Online Compiler and Code Visualizer">
   <meta name="twitter:description" content="Free lessons, coding challenges, a compiler and a step-by-step code visualizer for seven programming languages.">
-  <meta name="theme-color" content="#f7f8fc">
+  <meta name="theme-color" content="#f8faf8">
   <meta property="og:title" content="GearEx — Understand code from the inside">
   <meta property="og:description" content="A free, open-source seven-language learning platform. Lessons, challenges, quizzes and hands-on coding.">
   <title>GearEx — Free Programming Lessons, Online Compiler & Code Visualizer</title>
@@ -23,23 +23,18 @@
   <link rel="stylesheet" href="assets/studio.css">
   <link rel="stylesheet" href="assets/navigation-shell.css">
   <link rel="stylesheet" href="assets/account-ui.css">
-  <link rel="stylesheet" href="assets/motion-studio.css?v=1">
-  <link rel="stylesheet" href="assets/premium-studio.css?v=1">
+  <link rel="stylesheet" href="assets/editorial-system.css?v=1">
   <link rel="stylesheet" href="assets/certificate-themes.css?v=4">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <script>
-/* Set the last saved appearance before the page paints. */
+/* Keep one GearEx accent while preserving each user's light/dark preference. */
 try {
   const savedAppearance=JSON.parse(localStorage.getItem('codelab-academy-complete-v2')||'{}');
-  const allowedPalettes=['none','cyberpunk','quantum','synthwave','matrix'];
-  document.body.dataset.theme=allowedPalettes.includes(savedAppearance.theme)?savedAppearance.theme:'none';
   document.body.dataset.mode=savedAppearance.mode==='dark'?'dark':'light';
-} catch {
-  document.body.dataset.theme='none';
-  document.body.dataset.mode='light';
-}
+} catch { document.body.dataset.mode='light'; }
+document.body.dataset.theme='none';
 </script>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
@@ -57,56 +52,47 @@ try {
     <input id="modeSwitch" type="checkbox" role="switch" aria-label="Dark mode" aria-checked="false">
     <span class="mode-track" aria-hidden="true"><span class="mode-knob"><svg viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg></span></span>
   </label>
-  <div class="palette-launcher">
-    <button id="themeLauncher" class="waffle-button" type="button" aria-label="Open color themes" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu" title="Choose color theme">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.7c1.2 0 1.8-1.4 1-2.3-.6-.7-.3-1.9.7-2.1h1.9a3.3 3.3 0 0 0 3.2-3.5A8.5 8.5 0 0 0 12 3.5Z" stroke="currentColor" stroke-width="1.6"/><circle cx="7.8" cy="11" r="1.3" fill="currentColor"/><circle cx="11" cy="7.7" r="1.3" fill="currentColor"/><circle cx="15.3" cy="8.5" r="1.3" fill="currentColor"/><circle cx="17" cy="12.1" r="1.3" fill="currentColor"/></svg><span class="gx-palette-label">Themes</span>
-    </button>
-    <div id="themeMenu" class="palette-menu" role="group" aria-label="Choose an appearance palette" hidden>
-      <div class="palette-menu-heading"><span>Appearance</span><small>Make it yours</small></div>
-      <button type="button" class="palette-option" data-palette="none" aria-pressed="true"><span class="palette-swatch is-neutral" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Studio</strong><small>Indigo · neutral workspace</small></span><span class="palette-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="palette-option" data-palette="cyberpunk" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#0ABDC6;--swatch-b:#EA00D9;--swatch-c:#711C91" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Cyberpunk Neon</strong><small>Cyan / magenta / orchid</small></span><span class="palette-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="palette-option" data-palette="quantum" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#00C2A8;--swatch-b:#00E5FF;--swatch-c:#041F2A" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Quantum Teal</strong><small>Teal / aqua / slate</small></span><span class="palette-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="palette-option" data-palette="synthwave" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#C231C9;--swatch-b:#FFD319;--swatch-c:#FF6E40" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Synthwave Sunset</strong><small>Violet / yellow / orange</small></span><span class="palette-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="palette-option" data-palette="matrix" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#D2FF26;--swatch-b:#2DD4BF;--swatch-c:#0C1A2B" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Bio-Digital Matrix</strong><small>Lime / mint / navy</small></span><span class="palette-check" aria-hidden="true">✓</span></button>
-      <div class="palette-menu-foot">Your choice is saved on this device.</div>
-    </div>
-  </div>
+
 </div>
 </header>
 <main id="main">
   <section id="home" class="hero" data-view="home" data-active="true">
   <div class="hero-copy">
-    <div class="hero-index"><span class="hero-index-number"><span aria-hidden="true">✦</span> THE LEARNING STUDIO</span><span>OPEN SOURCE · SEVEN LANGUAGES</span></div>
-    <p class="hero-kicker">FROM SYNTAX TO UNDERSTANDING</p>
-    <h1>Don't just run<br>the code. <em>Follow it.</em></h1>
-    <p class="hero-intro">See what each statement does, where variables live, and how values change. Start with a lesson, test your understanding, then explore the code step by step.</p>
-    <div class="actions"><a class="button primary" href="#path">Explore the courses <span aria-hidden="true">↗</span></a><a class="button secondary" href="#trace">Try the visualizer <span aria-hidden="true">→</span></a></div>
-    <div class="hero-meta"><span class="hero-meta-symbol" aria-hidden="true">⌘</span><span>Seven languages. One place to learn by doing.</span></div>
+    <div class="hero-index"><span class="hero-index-number">GearEx / The learning workbench</span><span>Free · Open source · 7 languages</span></div>
+    <p class="hero-kicker">A practical place to learn programming</p>
+    <h1>Write a line.<br><em>See what changes.</em></h1>
+    <p class="hero-intro">Learn the idea, run an example, then inspect exactly what happens to variables and memory. Everything starts with code you can actually work through.</p>
+    <div class="actions"><a class="button primary" href="#path">Browse lessons</a><a class="button secondary" href="#trace">Open code visualizer</a></div>
+    <p class="hero-meta">No signup required to start learning.</p>
     <div class="stats" aria-label="Platform statistics">
-      <div><strong id="lessonCount">91</strong><span>Guided lessons</span></div>
+      <div><strong id="lessonCount">131</strong><span>Guided lessons</span></div>
       <div><strong id="challengeCount">138</strong><span>C/C++ challenges</span></div>
       <div><strong id="quizCount">113</strong><span>Core quiz questions</span></div>
       <div><strong id="completedCount">0</strong><span>Verified lessons</span></div>
     </div>
   </div>
-  <div class="hero-simulator" aria-label="Illustration of how a variable and an array change in memory"><div class="gx-sim-glow" aria-hidden="true"></div>
-    <div class="sim-top"><span class="sim-brandmark" aria-hidden="true">GEAREX / LAB</span><span class="sim-session"><span class="sim-status-dot"></span> EXAMPLE TRACE</span></div>
-    <div class="sim-label"><span>TRACE PREVIEW</span><span>03 / 05</span></div>
+  <div class="hero-simulator" aria-label="Code and memory visualization of a shared Python list">
+    <div class="sim-top"><span class="sim-brandmark" aria-hidden="true">GearEx / Code trace</span><span class="sim-session"><span class="sim-status-dot"></span> Example / Python</span></div>
+    <div class="sim-label"><span>Line-by-line execution</span><span>Step 03 of 05</span></div>
     <div class="sim-editor">
-      <div class="sim-editor-heading"><span>example.py</span><span class="sim-file-tag">PYTHON</span></div>
+      <div class="sim-editor-heading"><span>example.py</span><span class="sim-file-tag">Python</span></div>
       <div class="sim-code"><div class="sim-line"><span>01</span><code>values = [2, 4]</code></div><div class="sim-line"><span>02</span><code>other = values</code></div><div class="sim-line sim-exec"><span>03</span><code>other.append(6)</code></div><div class="sim-line"><span>04</span><code>print(values)</code></div></div>
     </div>
     <div class="gx-flow-rail" aria-hidden="true"><span>EXECUTE</span><svg viewBox="0 0 240 20" preserveAspectRatio="none"><path class="gx-art-base" d="M3 10H237"/><path class="gx-art-draw" pathLength="1" d="M3 10H237"/><circle class="gx-flow-packet" cx="120" cy="10" r="3.5"/><circle cx="237" cy="10" r="3.5" fill="currentColor"/></svg><span>INSPECT MEMORY</span></div><div class="sim-memory"><div class="sim-stack">
-      <div class="sim-pane-title"><span>01</span> CALL STACK <span class="sim-pane-meta">GLOBAL</span></div>
+      <div class="sim-pane-title"><span>01</span> Variables <span class="sim-pane-meta">GLOBAL</span></div>
       <div class="sim-slot"><span>values</span><strong>↘ #1</strong></div><div class="sim-slot"><span>other</span><strong>↘ #1</strong></div>
     </div><div class="sim-heap">
-      <div class="sim-pane-title"><span>02</span> HEAP MEMORY <span class="sim-pane-meta">ARRAY</span></div>
+      <div class="sim-pane-title"><span>02</span> List in memory <span class="sim-pane-meta">ARRAY</span></div>
       <div class="sim-heap-id">#1 <span>shared reference</span></div><div class="sim-cells"><span>2</span><span>4</span><span class="sim-added">6</span></div>
     </div></div>
-    <div class="sim-bottom"><span><span class="sim-live-dot"></span> Shared references update together</span><a href="#trace">Open live tracer <span aria-hidden="true">↗</span></a></div>
+    <div class="sim-bottom"><span><span class="sim-live-dot"></span> Both names refer to the same list</span><a href="#trace">Open live tracer <span aria-hidden="true">↗</span></a></div>
   </div>
 </section>
-<section class="benefits-strip" data-view="home" data-active="true" aria-label="Learning features"><a href="#learn"><span class="gx-benefit-icon" aria-hidden="true">⌘</span><span><b>01 / LEARN</b><strong>Learn from examples</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a><a href="#trace"><span class="gx-benefit-icon" aria-hidden="true">↳</span><span><b>02 / UNDERSTAND</b><strong>Trace memory and variables</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a><a href="#practice"><span class="gx-benefit-icon" aria-hidden="true">✓</span><span><b>03 / BUILD</b><strong>Practice &amp; prove understanding</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a></section>
+<section class="benefits-strip" data-view="home" data-active="true" aria-label="How to learn on GearEx">
+  <a href="#learn"><span class="gx-benefit-no">01</span><span class="gx-benefit-copy"><b>Start with a lesson</b><strong>Read the explanation and try an example</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a>
+  <a href="#trace"><span class="gx-benefit-no">02</span><span class="gx-benefit-copy"><b>Inspect the execution</b><strong>Follow variables, stack and memory</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a>
+  <a href="#practice"><span class="gx-benefit-no">03</span><span class="gx-benefit-copy"><b>Put it to work</b><strong>Practice with code and check your progress</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a>
+</section>
 <section id="path" class="section" data-view="path" hidden>
     <div class="section-heading"><span class="eyebrow">FOLLOW A CLEAR PATH</span><h2>One skill at a time.</h2><p>Choose your language, follow the recommended order, and pick up where you left off.</p><svg class="gx-section-art" viewBox="0 0 160 80" aria-hidden="true" focusable="false"><path class="gx-art-draw" pathLength="1" d="M12 58H45Q57 58 57 46V34Q57 22 69 22H102Q114 22 114 34V45Q114 57 126 57H151"/><circle cx="12" cy="58" r="5"/><circle cx="84" cy="22" r="5"/><circle cx="151" cy="57" r="5"/></svg></div>
     <div class="roadmap-controls"><div class="tabs" role="group" aria-label="Select roadmap"><button type="button" data-roadmap="c" class="active" aria-pressed="true">C Programming</button><button type="button" data-roadmap="py">Python</button><button type="button" data-roadmap="js">JavaScript</button><button type="button" data-roadmap="java">Java</button><button type="button" data-roadmap="cs">C#</button><button type="button" data-roadmap="sql">SQL</button><button type="button" data-roadmap="cpp" aria-pressed="false">C++ Programming</button></div><span id="roadmapProgress" class="pill">0 of 0 lessons</span></div>
