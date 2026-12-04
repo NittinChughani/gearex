@@ -187,7 +187,7 @@
     }else if(result.mode==='sql-plan'){
       target.append(create('p','trace-coverage-note','SQL view explains query stages only. It does not execute SQL or invent results.'));
     }else if(result.mode==='cpp-template-subset'){
-      target.append(create('p','trace-coverage-note','Concrete type bindings, caller references and object members are modeled in the stack. These are teaching values, not native memory addresses. Complex C++ features still require the real Compiler.'));
+      target.append(create('p','trace-coverage-note','Concrete type bindings, caller references, exception propagation and object members are modeled in the stack. These are teaching values, not native memory addresses. Supported macros are expanded before execution; complex C++ features still require the real Compiler.'));
     }else{
       target.append(create('p','trace-coverage-note','This is a local teaching interpreter for common statements, loops, functions, arrays and objects—not a complete compiler or debugger. Some library calls, classes and advanced syntax are outside its scope.'));
     }

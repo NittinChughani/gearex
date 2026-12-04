@@ -171,12 +171,125 @@ function parse(code,lang){
 
 /* C++ template teaching interpreter. This parser models a deliberately bounded
  * scalar/class-template subset. It never evaluates or compiles untrusted code. */
+
+/* Single-file teaching preprocessor: no filesystem, network, eval or arbitrary JS.
+ * Keep physical source line numbers; report unsupported directives explicitly. */
+function preprocessCpp(source){
+ const original=String(source),lines=original.split(/\r?\n/),out=Array(lines.length).fill(''),events=[],macros=new Map(),conditions=[];
+ let line=1,blockComment=false,budget=0;
+ const fail=message=>{throw Object.assign(new Error(message+' Use Compiler for full preprocessing.'),{line,kind:'unsupported'});};
+ const ok=(value,message)=>{if(!value)fail(message);};
+ const active=()=>conditions.every(c=>c.active);
+ const tokens=s=>s.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*|\d+(?:\.\d+)?(?:[fF])?|##|\.\.\.|<<|>>|&&|\|\||==|!=|<=|>=|\+\+|--|\+=|-=|\*=|\/=|::|->|[^\s]/g)||[];
+ const note=(message,expanded='')=>events.push({line,note:message,expanded});
+ const clean=s=>{let q='',r='';for(let i=0;i<s.length;i++){
+   const c=s[i],n=s[i+1];if(blockComment){if(c==='*'&&n==='/'){r+=' ';i++;blockComment=false;}continue;}
+   if(q){r+=c;if(c==='\\'&&n!==undefined){r+=n;i++;}else if(c===q)q='';continue;}
+   if(c==='"'||c==="'"){q=c;r+=c;continue;}
+   if(c==='/'&&n==='/')break;
+   if(c==='/'&&n==='*'){blockComment=true;r+=' ';i++;continue;}r+=c;
+ }return r;};
+ function expand(ts,disabled=new Set(),depth=0){
+   ok(depth<=24,'Macro expansion nesting limit reached.');const result=[];
+   for(let i=0;i<ts.length;i++){
+     ok(++budget<=40000,'Macro expansion work limit reached.');
+     const t=ts[i],m=macros.get(t);
+     if(!m||disabled.has(t)){result.push(t);continue;}
+     const next=new Set(disabled);next.add(t);
+     if(m.params===null){result.push(...expand(m.body,next,depth+1));continue;}
+     if(ts[i+1]!=='('){result.push(t);continue;}
+     i+=2;let d=0,arg=[],args=[],closed=false;
+     for(;i<ts.length;i++){const a=ts[i];if(a===')'&&d===0){if(arg.length||args.length||m.params.length)args.push(arg);closed=true;break;}
+       if(a===','&&d===0){args.push(arg);arg=[];continue;}
+       if(a==='(')d++;if(a===')')d--;arg.push(a);}
+     ok(closed,'Macro invocation must close on the same logical line.');
+     ok(args.length===m.params.length,'Macro '+t+' expects '+m.params.length+' arguments.');
+     const values=new Map(m.params.map((p,k)=>[p,expand(args[k],disabled,depth+1)]));
+     result.push(...expand(m.body.flatMap(x=>values.has(x)?values.get(x):[x]),next,depth+1));
+   }
+   ok(result.length<=6000,'Expanded line token limit reached.');return result;
+ }
+ function condition(expr){
+   let ts=tokens(expr),a=[];
+   for(let i=0;i<ts.length;i++){
+     if(ts[i]!=='defined'){a.push(ts[i]);continue;}
+     const par=ts[i+1]==='(';if(par)i++;const name=ts[++i];ok(/^[A-Za-z_]\w*$/.test(name||''),'Invalid defined operand.');
+     if(par)ok(ts[++i]===')','Invalid defined expression.');a.push(macros.has(name)?'1':'0');
+   }
+   ts=expand(a);let p=0;
+   const prec={'||':1,'&&':2,'==':3,'!=':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6};
+   function read(min=0){let t=ts[p++],x;
+     if(t==='('){x=read();ok(ts[p++]===')','Unclosed conditional expression.');}
+     else if(['!','+','-'].includes(t))x={op:t,a:read(7)};
+     else if(/^(?:0|[1-9]\d*)$/.test(t||'')){const n=Number(t);ok(Number.isSafeInteger(n),'Conditional integer exceeds the safe range.');x={n};}
+     else if(/^[A-Za-z_]\w*$/.test(t||'')){ok(!/^__/.test(t),'Implementation-defined predefined macros are not modeled: '+t);x={n:0};}
+     else fail('Unsupported conditional expression token '+(t||'(end)')+'.');
+     while(prec[ts[p]]>=min&&prec[ts[p]]){const op=ts[p++];x={op,a:x,b:read(prec[op]+1)};}return x;
+   }
+   function calculate(x){if('n'in x)return x.n;const l=calculate(x.a);if(!x.b)return x.op==='!'?Number(!l):x.op==='-'?-l:l;
+     if(x.op==='&&'&&!l)return 0;if(x.op==='||'&&l)return 1;const r=calculate(x.b);
+     if(['/', '%'].includes(x.op))ok(r!==0,'Division by zero in #if.');
+     const n=({'||':()=>Number(Boolean(l||r)),'&&':()=>Number(Boolean(l&&r)),'==':()=>Number(l===r),'!=':()=>Number(l!==r),'<':()=>Number(l<r),'>':()=>Number(l>r),'<=':()=>Number(l<=r),'>=':()=>Number(l>=r),'+':()=>l+r,'-':()=>l-r,'*':()=>l*r,'/':()=>Math.trunc(l/r),'%':()=>l%r})[x.op]();
+     ok(Number.isSafeInteger(n),'Conditional arithmetic exceeds the safe range.');return n;
+   }
+   const ast=read();ok(p===ts.length,'Unsupported remainder in conditional expression.');return Boolean(calculate(ast));
+ }
+ try{
+   ok(original.length<=24000,'Source exceeds preprocessing limit.');
+   for(let i=0;i<lines.length;i++){
+     line=i+1;let raw=lines[i];
+     if(/^\s*#/.test(raw)){while(/\\\s*$/.test(raw)){ok(i+1<lines.length,'Unfinished directive continuation.');raw=raw.replace(/\\\s*$/,'')+lines[++i];}}
+     const s=clean(raw),m=/^\s*#\s*(\w+)\b(.*)$/.exec(s);
+     if(!m){if(!active())continue;if(/^\s*#/.test(s))fail('Malformed preprocessor directive.');
+       const before=tokens(s),after=expand(before);if(before.join('\0')!==after.join('\0')){
+         const expanded=after.join(' ').replace(/\s*::\s*/g,'::');out[line-1]=expanded;note('Expand macro tokens on line '+line+'.',expanded);
+       }else out[line-1]=s;continue;}
+     const [,cmd,rest]=m,arg=rest.trim();
+     if(['if','ifdef','ifndef'].includes(cmd)){
+       const parent=active();let yes=false;
+       if(parent){if(cmd==='if')yes=condition(arg);else{ok(/^[A-Za-z_]\w*$/.test(arg),'Invalid #'+cmd+' operand.');ok(!/^__/.test(arg),'Implementation-defined predefined macros are not modeled.');yes=macros.has(arg);if(cmd==='ifndef')yes=!yes;}}
+       conditions.push({parent,active:parent&&yes,taken:yes,otherwise:false});note('#'+cmd+' '+arg+' → '+(parent&&yes?'active':'skipped')+'.');continue;
+     }
+     if(['elif','else','endif'].includes(cmd)){
+       ok(conditions.length,'Unmatched #'+cmd+'.');const c=conditions.at(-1);
+       if(cmd==='endif'){ok(!arg,'Unexpected tokens after #endif.');conditions.pop();note('End conditional compilation block.');continue;}
+       ok(!c.otherwise,'Directive follows #else.');
+       if(cmd==='else'){ok(!arg,'Unexpected tokens after #else.');c.otherwise=true;}
+       const yes=c.parent&&!c.taken&&(cmd==='else'||condition(arg));c.active=yes;c.taken||=yes;note('#'+cmd+(arg?' '+arg:'')+' → '+(yes?'active':'skipped')+'.');continue;
+     }
+     if(!active())continue;
+     if(cmd==='include'){ok(/^(?:<[A-Za-z0-9_./+]+>|"[^"]+")$/.test(arg),'Only literal include names are supported.');ok(!arg.startsWith('"'),'Local header contents cannot be loaded in the single-file visualizer.');out[line-1]='#include '+arg;continue;}
+     if(cmd==='define'){
+       const def=/^([A-Za-z_]\w*)(.*)$/.exec(arg);ok(def,'Invalid macro name.');const name=def[1];let tail=def[2],params=null;
+       ok(!/^__/.test(name),'Reserved predefined macro names are outside this subset.');
+       if(tail.startsWith('(')){const end=tail.indexOf(')');ok(end!==-1,'Unclosed macro parameter list.');params=tail.slice(1,end).trim()?tail.slice(1,end).split(',').map(x=>x.trim()):[];ok(params.every(x=>/^[A-Za-z_]\w*$/.test(x))&&new Set(params).size===params.length,'Only named, non-variadic macro parameters are supported.');tail=tail.slice(end+1);}
+       const body=tokens(tail);ok(!body.some(x=>['#','##','...'].includes(x)),'Stringification, token pasting and variadic macros are not supported.');
+       if(macros.has(name)){const old=macros.get(name);ok(JSON.stringify(old)===JSON.stringify({params,body}),'Conflicting macro redefinition: '+name);}
+       macros.set(name,{params,body});note('Define '+(params===null?'object-like':'function-like')+' macro '+name+(params?'('+params.join(', ')+')':'')+'.',body.join(' '));continue;
+     }
+     if(cmd==='undef'){ok(/^[A-Za-z_]\w*$/.test(arg),'Invalid #undef operand.');macros.delete(arg);note('Remove macro '+arg+'.');continue;}
+     if(cmd==='pragma'&&arg==='once'){note('#pragma once has no additional effect in a single source file.');continue;}
+     if(cmd==='error')fail('Active #error: '+arg);
+     fail('Unsupported #'+cmd+' directive'+(arg?' '+arg:'')+'.');
+   }
+   ok(!blockComment,'Unclosed block comment.');ok(!conditions.length,'Unclosed conditional compilation block.');
+   return {source:out.join('\n'),events,issues:[]};
+ }catch(e){return {source:out.join('\n'),events,issues:[{line:e.line||line,message:String(e.message||e),kind:e.kind||'unsupported'}]};}
+}
+
 function hasCppTemplates(code){
- return /\btemplate\s*</.test(String(code).replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,' '));
+ return /\btemplate\s*<|\b(?:try\s*\{|catch\s*\(|throw\b)|\b(?:std::)?(?:is_integral_v|is_floating_point_v|is_same_v|is_integral|is_floating_point|is_same)\s*</.test(String(code).replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,' '));
 }
 function cppTemplateTrace(source,parseOnly=false){
  const steps=[],warnings=[],errors=[],frames=[{name:'Global',vars:Object.create(null),bindings:Object.create(null)}],lines=String(source).split(/\r?\n/);
- let output='',line=1,depth=0,work=0;
+ let output='',line=1,depth=0,work=0,unwinding=0;
+ const handled=[];
+ class CppThrown{constructor(value){this.value=value;}}
+ const exceptionBase={'std::exception':null,'std::logic_error':'std::exception','std::runtime_error':'std::exception','std::invalid_argument':'std::logic_error','std::domain_error':'std::logic_error','std::length_error':'std::logic_error','std::out_of_range':'std::logic_error','std::range_error':'std::runtime_error','std::overflow_error':'std::runtime_error','std::underflow_error':'std::runtime_error','std::bad_alloc':'std::exception','std::bad_cast':'std::exception'};
+ const exceptionParent=name=>Object.hasOwn(exceptionBase,name)?exceptionBase[name]:customErrors[name];
+ const isException=name=>Object.hasOwn(exceptionBase,name)||Object.hasOwn(customErrors,name);
+ const customErrors=Object.create(null);
+ const exceptionMatches=(from,to)=>{for(let n=from;n;n=exceptionParent(n)){if(n===to)return true;}return false;};
  const fail=(message,at=line,kind='unsupported')=>{const e=new Error(message);e.line=at;e.kind=kind;throw e;};
  const requireOk=(ok,msg,at=line,kind='unsupported')=>{if(!ok)fail(msg,at,kind);};
  const result=()=>({lang:'cpp',mode:'cpp-template-subset',steps,warnings,errors,pendingInput:null,consumedInputs:0,lines});
@@ -185,7 +298,7 @@ function cppTemplateTrace(source,parseOnly=false){
  const numeric=t=>integer(t)||t==='double'||t==='float';
  const norm=t=>t==='string'?'std::string':t==='size_t'?'std::size_t':t;
  const v=(type,value)=>({type:norm(type),value});
- const show=x=>x===null?'uninitialized':x?.object?x.type+' { '+Object.entries(x.object.fields).map(([k,a])=>k+': '+show(a)).join(', ')+' }':x?.array?'['+x.array.map(show).join(', ')+']':x?.pack?'['+x.pack.map(show).join(', ')+']':x?.type==='bool'?(x.value?'true':'false'):String(x?.value??'');
+ const show=x=>x===null?'uninitialized':x?.object?x.type+' { '+Object.entries(x.object.fields).map(([k,a])=>k+': '+show(a)).join(', ')+' }':x?.exception?x.type+'("'+x.value+'")':x?.array?'['+x.array.map(show).join(', ')+']':x?.pack?'['+x.pack.map(show).join(', ')+']':x?.type==='bool'?(x.value?'true':'false'):String(x?.value??'');
  const stream=x=>x.type==='bool'?(x.value?'1':'0'):show(x);
  function snapshot(at,note){
    if(++work>550)fail('Template trace step limit reached.',at);
@@ -194,7 +307,7 @@ function cppTemplateTrace(source,parseOnly=false){
  try{
   requireOk(source.length<=9000,'Template trace source exceeds 9,000 characters.');
   const tokens=[];let pos=0,ln=1;
-  const re=/#[^\r\n]*|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|\s+|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|\d+(?:\.\d+)?(?:[fF])?|[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*|::|\.{3}|<<|>>|==|!=|<=|>=|&&|\|\||\+=|-=|\+\+|--|[{}()[\];,:.?<>+\-*/%&=!]/gy;
+  const re=/#[^\r\n]*|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|\s+|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|\d+(?:\.\d+)?(?:[fF])?|[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*|::|\.{3}|<<|>>|==|!=|<=|>=|&&|\|\||\+=|-=|\+\+|--|[{}()[\];,:.?<>+\-*/%&=!~]/gy;
   while(pos<source.length){
    re.lastIndex=pos;const m=re.exec(source);if(!m)fail('Unsupported C++ template syntax near '+source.slice(pos,pos+18),ln);
    const t=m[0],start=ln;ln+=(t.match(/\n/g)||[]).length;pos=re.lastIndex;
@@ -258,12 +371,13 @@ function cppTemplateTrace(source,parseOnly=false){
      if(peek()==='<'){
        const save=i;let end=i+1,dep=1;
        while(end<tokens.length&&dep&&end-save<50){const a=tokens[end++].t;if(a==='<')dep++;else if(a==='>')dep--;else if(a==='>>')dep-=2;else if([';','{','}','(',')'].includes(a))break;}
-       if(dep===0&&['(','::'].includes(tokens[end]?.t))x.explicit=angleArgs();
+       if(dep===0&&(['(','::'].includes(tokens[end]?.t)||/^(?:std::)?(?:is_integral_v|is_floating_point_v|is_same_v|is_arithmetic_v|is_pointer_v)$/.test(t)))x.explicit=angleArgs();
      }
    }
    for(;;){
      if(eat('::')){x={k:'static',owner:x,name:ident(),line:loc};continue;}
      if(eat('.')){x={k:'member',owner:x,name:ident(),line:loc};continue;}
+     if(eat('[')){const key=expression();need(']');x={k:'index',owner:x,key,line:loc};continue;}
      if(eat('(')){const args=[];if(peek()!==')'){do{args.push(expression());}while(eat(','));}need(')');x={k:'call',callee:x,args,line:loc};continue;}
      const op=peek(),p=precedence[op];if(!p||p<min||peek(1)==='...')break;take();x={k:'binary',op,a:x,b:expression(p+1),line:loc};
    }
@@ -277,12 +391,16 @@ function cppTemplateTrace(source,parseOnly=false){
    need(')');return list;
   }
   function body(){need('{');const nodes=[];while(peek()!=='}'){if(!peek())fail('Unclosed function body.',at(),'syntax');nodes.push(statement());}need('}');return nodes;}
+  function typeOfCatch(){const t=type();return t.name;}
   function statement(){
    const loc=at();
    if(eat('{')){i--;return {k:'block',nodes:body(),line:loc};}
+   if(eat('try')){const nodes=body(),handlers=[];while(eat('catch')){const row=line;need('(');let type=null,name=null;if(!eat('...')){type=typeOfCatch();if(peek()!==')')name=ident();}need(')');handlers.push({type,name,nodes:body(),line:row});}requireOk(handlers.length&&handlers.every((h,j)=>h.type!==null||j===handlers.length-1),'try requires handlers; catch(...) must be last.',loc);return {k:'try',nodes,handlers,line:loc};}
+   if(eat('throw')){const expr=peek()===';'?null:expression();need(';');return {k:'throw',expr,line:loc};}
+   if(eat('static_assert')){need('(');const test=expression();if(eat(',')){const msg=take();requireOk(msg[0]==='"','static_assert message must be a string.');}need(')');need(';');return {k:'assert',test,line:loc};}
    if(eat('while')){need('(');const test=expression();need(')');return {k:'while',test,body:statement(),line:loc};}
    if(eat('return')){const expr=peek()===';'?null:expression();need(';');return {k:'return',expr,line:loc};}
-   if(eat('if')){need('(');const test=expression();need(')');const yes=statement(),no=eat('else')?statement():null;return {k:'if',test,yes,no,line:loc};}
+   if(eat('if')){eat('constexpr');need('(');const test=expression();need(')');const yes=statement(),no=eat('else')?statement():null;return {k:'if',test,yes,no,line:loc};}
    if(['std::cout','cout'].includes(peek())){take();const args=[];do{need('<<');args.push(expression());}while(peek()==='<<');need(';');return {k:'print',args,line:loc};}
    if(/^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*$/.test(peek()||'')){
      const save=i;let t=null;
@@ -291,7 +409,7 @@ function cppTemplateTrace(source,parseOnly=false){
        try{t=type();}catch{t=null;}
        if(t&&/^[A-Za-z_]\w*$/.test(peek()||'')){
          const name=ident();requireOk(!t.ref,'Local reference declarations are outside this subset.');let init=null,args=null;
-         if(eat('='))init=expression();
+         if(eat('=')){if(eat('{')){args=[];if(peek()!=='}'){do{args.push(expression());}while(eat(','));}need('}');}else init=expression();}
          else if(eat('(')){args=[];if(peek()!==')'){do{args.push(expression());}while(eat(','));}need(')');}
          else if(eat('{')){args=[];if(peek()!=='}'){do{args.push(expression());}while(eat(','));}need('}');}
          need(';');return {k:'decl',type:t.name,name,init,args,immutable:t.immutable,line:loc};
@@ -307,15 +425,17 @@ function cppTemplateTrace(source,parseOnly=false){
   }
   const funcs=Object.create(null),classes=Object.create(null);
   function functionDef(tparams,t,name,loc){
-    const spec=peek()==='<'?angleArgs():null,params=parameters();eat('const');
-    return {name,type:t.name,ref:t.ref,tparams,spec,params,nodes:body(),line:loc};
+    const spec=peek()==='<'?angleArgs():null,params=parameters();eat('const');const noThrow=eat('noexcept');
+    return {name,type:t.name,ref:t.ref,tparams,spec,params,noThrow,nodes:body(),line:loc};
   }
   function classDef(tparams,loc){
     const category=take(),name=ident(),spec=peek()==='<'?angleArgs():null;
-    need('{');const fields=[],methods=[],ctors=[];let access=category==='class'?'private':'public';
+    if(eat(':')){requireOk(tparams===null&&eat('public'),'Only public standard-exception inheritance is modeled.',loc);const base=ident();requireOk(isException(base),'Only standard exception inheritance is modeled.',loc);need('{');need('public');need(':');need('using');const inherited=ident();requireOk(inherited===base+'::'+base.split('::').at(-1),'Only inherited exception constructors are modeled.',loc);need(';');need('}');need(';');customErrors[name]=base;return;}
+    need('{');const fields=[],methods=[],ctors=[];let destructor=null,access=category==='class'?'private':'public';
     while(peek()!=='}'){
       const row=at();if(['public','private','protected'].includes(peek())&&peek(1)===':'){access=take();take();continue;}
       const isStatic=eat('static');eat('constexpr');eat('explicit');
+      if(eat('~')){requireOk(ident()===name,'Destructor name must match class.',row);need('(');need(')');eat('noexcept');requireOk(!destructor,'Duplicate destructor.',row);destructor={name:'~'+name,type:'void',tparams:null,params:[],noThrow:true,nodes:body(),line:row,access};continue;}
       if(peek()===name&&peek(1)==='('){
         take();const params=parameters(),initializers=[];
         if(eat(':')){do{const field=ident();need('(');const expr=expression();need(')');initializers.push({field,expr});}while(eat(','));}
@@ -325,14 +445,14 @@ function cppTemplateTrace(source,parseOnly=false){
       if(peek()==='('){const method=functionDef(null,t,member,row);method.isStatic=isStatic;method.access=access;methods.push(method);}
       else{requireOk(!isStatic&&!t.ref&&!t.immutable,'Static, const or reference fields are outside this subset.',row);let init=null,zero=false;if(eat('='))init=expression();else if(eat('{')){need('}');zero=true;}need(';');fields.push({name:member,type:t.name,init,zero,line:row,access});}
     }
-    need('}');need(';');(classes[name]??=[]).push({name,tparams,spec,fields,methods,ctors,category,line:loc});
+    need('}');need(';');(classes[name]??=[]).push({name,tparams,spec,fields,methods,ctors,destructor,category,line:loc});
   }
   while(peek()){
    const loc=at();
    if(eat('using')){if(eat('namespace'))requireOk(ident()==='std','Only using namespace std is supported.',loc);else requireOk(['std::cout','std::endl','std::string'].includes(ident()),'This using declaration is outside the template subset.',loc);need(';');continue;}
    const tp=peek()==='template'?templateParams():null;
-   if(['class','struct'].includes(peek())){requireOk(tp!==null,'Only template class declarations are supported in this mode.',loc);classDef(tp,loc);continue;}
-   const t=type(),name=ident(),f=functionDef(tp,t,name,loc);(funcs[name]??=[]).push(f);
+   if(['class','struct'].includes(peek())){classDef(tp,loc);continue;}
+   eat('constexpr');eat('inline');const t=type(),name=ident(),f=functionDef(tp,t,name,loc);(funcs[name]??=[]).push(f);
   }
   requireOk(funcs.main?.length===1&&!funcs.main[0].tparams,'A single ordinary main() function is required.',1);
   if(parseOnly)return result();
@@ -345,6 +465,7 @@ function cppTemplateTrace(source,parseOnly=false){
   }
   function convert(x,t){
    t=norm(t);if(t==='auto'||t===x.type)return x;
+   if(x.exception&&exceptionMatches(x.type,t))return x;
    if(t==='std::string'&&x.type==='char*')return v(t,x.value);
    if(numeric(t)&&numeric(x.type)){
      const n=x.type==='char'?x.value.charCodeAt(0):Number(x.value);
@@ -373,6 +494,7 @@ function cppTemplateTrace(source,parseOnly=false){
      const f=active();if(Object.hasOwn(f.vars,node.name)){requireOk(readOnly||!f.readonly?.has(node.name),'Cannot modify const variable '+node.name,line,'semantic');return f.aliases?.[node.name]||[f.vars,node.name,f.types[node.name]];}
      if(f.object&&Object.hasOwn(f.object.fields,node.name))return [f.object.fields,node.name,f.object.types[node.name]];
    }
+   if(node.k==='index'){const owner=evaluate(node.owner),key=evaluate(node.key);const j=checkedIndex(owner,key);return [owner.array,j,owner.element||owner.array[j].type];}
    if(node.k==='member'){const owner=evaluate(node.owner);if(owner.object&&Object.hasOwn(owner.object.fields,node.name)){requireOk(owner.object.def.fields.find(x=>x.name===node.name)?.access==='public','Field is not public: '+node.name,line,'semantic');return [owner.object.fields,node.name,owner.object.types[node.name]];}}
    fail('Assignment target outside this template subset.');
   }
@@ -449,6 +571,7 @@ function cppTemplateTrace(source,parseOnly=false){
   function classInstance(name,explicit){
    const all=classes[name]||[],primary=all.find(c=>c.spec===null);
    requireOk(primary,'Unknown class template '+name);
+   if(primary.tparams===null){requireOk(!explicit?.length,'Ordinary class cannot receive template arguments.');return {def:primary,b:Object.create(null),name,selected:'ordinary class'};}
    const args=(explicit||[]).map(t=>substitute(t));
    const primaryBindings=Object.create(null);
    for(let j=0;j<primary.tparams.length;j++){const p=primary.tparams[j];if(j>=args.length){requireOk(p.def!==null,'Missing template argument '+p.name);args.push(substitute(p.def,primaryBindings));}primaryBindings[p.name]=args[j];
@@ -476,19 +599,19 @@ function cppTemplateTrace(source,parseOnly=false){
    snapshot(def.line,(def.tparams!==null?'Instantiate and enter ':'Enter ')+name+'.');
    try{
      if(def.initializers)for(const init of def.initializers){requireOk(object&&Object.hasOwn(object.fields,init.field),'Unknown constructor initializer '+init.field);object.fields[init.field]=convert(evaluate(init.expr),object.types[init.field]);snapshot(def.line,'Initialize '+init.field+' = '+show(object.fields[init.field])+'.');}
-     const r=execute(def.nodes);
+     const r=executeScope(def.nodes);
      let answer=r?.value??v('void',null),ret=substitute(def.type,b);
      if(def.name==='main'&&ret==='int'&&answer.type==='void')answer=v('int',0);
      if(ret!=='void')answer=convert(answer,ret);else requireOk(answer.type==='void','Void function cannot return a value.');
      snapshot(def.line,'Return from '+name+(answer.type==='void'?'.':' with '+show(answer)+'.'));return answer;
-   }finally{frames.pop();depth--;}
+   }catch(e){if(e instanceof CppThrown){snapshot(line,'Unwind '+name+' while propagating '+e.value.type+'.');if(def.noThrow)fail('Exception escaped noexcept function '+name+'; native C++ would terminate.',line,'runtime');}throw e;}finally{frames.pop();depth--;}
   }
   function methodMatch(def,b,args){
    requireOk(def.params.length===args.length&&!def.params.some(p=>p.pack||p.ref),'Unsupported method arguments; member reference parameters are outside this subset.');
    return {def,b,values:def.params.map((p,i)=>({name:p.name,value:convert(args[i],substitute(p.type,b))}))};
   }
   function construct(spec,args){
-   const m=/^([A-Za-z_]\w*)<(.*)>$/.exec(spec);requireOk(m,'Only explicitly instantiated class objects are supported.');
+   const m=/^([A-Za-z_]\w*)(?:<(.*)>)?$/.exec(spec);requireOk(m,'Only supported class objects are modeled.');
    const c=classInstance(m[1],m[2]?m[2].split(',').map(s=>s.trim()):[]);
    const fields=Object.create(null),types=Object.create(null),object={...c,fields,types};
    frames.push({name:c.name+' initialization',vars:Object.create(null),types:Object.create(null),bindings:c.b,object});
@@ -500,10 +623,16 @@ function cppTemplateTrace(source,parseOnly=false){
    }finally{frames.pop();}
    return {type:c.name,object};
   }
+  function makeException(type,args){requireOk(isException(type),'Unknown exception type '+type);requireOk(args.length<=1&&(!args.length||['char*','std::string'].includes(args[0].type)),'Only standard message constructors are modeled.');return {...v(type,args.length?args[0].value:type),exception:true};}
+  function trait(name,args){const key=name.replace(/^std::/,'').replace(/_v$/,'');const types=(args||[]).map(x=>substitute(x));requireOk(types.length===(key==='is_same'?2:1),'Wrong number of type trait arguments.');const answer=key==='is_integral'?integer(types[0]):key==='is_floating_point'?['float','double'].includes(types[0]):key==='is_same'?types[0]===types[1]:key==='is_arithmetic'?numeric(types[0]):key==='is_pointer'?types[0].endsWith('*'):null;requireOk(answer!==null,'Type trait not modeled: '+name);snapshot(line,'Evaluate '+name+'<'+types.join(', ')+'> → '+answer+'.');return v('bool',answer);}
+  function checkedIndex(owner,key){requireOk(owner.array&&integer(key.type),'Indexed access requires a supported container and integral index.');const j=Number(key.value);requireOk(Number.isInteger(j)&&j>=0&&j<owner.array.length,'Index outside modeled container bounds.',line,'runtime');return j;}
+  function container(t,args){const m=/^std::(vector|array)<([^,<>]+)(?:,(\d+))?>$/.exec(t);requireOk(m&&scalarTypes.has(m[2])&&m[2]!=='auto'&&m[2]!=='void','Only scalar std::vector/std::array are modeled.');const size=m[1]==='array'?Number(m[3]):args.length;requireOk(Number.isInteger(size)&&size<=80&&args.length<=size,'Container exceeds teaching limit or has invalid size.');return {type:t,element:m[2],array:Array.from({length:size},(_,i)=>i<args.length?convert(args[i],m[2]):zero(m[2]))};}
   function evaluate(n){
    line=n.line;
    if(n.k==='lit')return n.value;
-   if(n.k==='name')return lookup(n.name);
+   if(n.k==='name'){if(n.explicit&&/^(?:std::)?(?:is_integral_v|is_floating_point_v|is_same_v|is_arithmetic_v|is_pointer_v)$/.test(n.name))return trait(n.name,n.explicit);return lookup(n.name);}
+   if(n.k==='static'&&n.name==='value'&&n.owner.explicit)return trait(n.owner.name,n.owner.explicit);
+   if(n.k==='index'){const owner=evaluate(n.owner);return owner.array[checkedIndex(owner,evaluate(n.key))];}
    if(n.k==='choice')return truth(evaluate(n.test))?evaluate(n.yes):evaluate(n.no);
    if(n.k==='unary'){const a=evaluate(n.a);return n.op==='!'?v('bool',!truth(a)):n.op==='-'?binary('-',v('int',0),a):a;}
    if(n.k==='binary'){const a=evaluate(n.a);if(n.op==='&&'&&!truth(a))return v('bool',false);if(n.op==='||'&&truth(a))return v('bool',true);return binary(n.op,a,evaluate(n.b));}
@@ -516,16 +645,35 @@ function cppTemplateTrace(source,parseOnly=false){
    if(n.k==='call'){
      const args=n.args.map(evaluate),callee=n.callee;
      const slots=n.args.map(node=>{const f=active();if(node.k!=='name'||!Object.hasOwn(f.vars,node.name))return null;const slot=[...targetSlot(node,true)];slot.readonly=Boolean(f.readonly?.has(node.name));return slot;});
-     if(callee.k==='name')return invoke(selectFunction(callee.name,callee.explicit,args,slots));
+     if(callee.k==='name'){
+       if(isException(callee.name))return makeException(callee.name,args);
+       if(['std::min','std::max'].includes(callee.name)){requireOk(args.length===2&&args[0].type===args[1].type,'min/max require two equal supported types.');return truth(binary(callee.name==='std::min'?'<':'>',args[0],args[1]))?args[0]:args[1];}
+       if(callee.name==='std::swap'){requireOk(slots.length===2&&slots.every(x=>x&&!x.readonly)&&slots[0][2]===slots[1][2]&&numeric(args[0].type),'std::swap requires two mutable same-type scalar variables.');slots[0][0][slots[0][1]]=args[1];slots[1][0][slots[1][1]]=args[0];snapshot(n.line,'Swap caller variable values.');return v('void',null);}
+       return invoke(selectFunction(callee.name,callee.explicit,args,slots));
+     }
      if(callee.k==='static'){const c=classInstance(callee.owner.name,callee.owner.explicit);const methods=c.def.methods.filter(m=>m.name===callee.name&&m.isStatic&&m.access==='public'&&m.params.length===args.length);requireOk(methods.length===1,'No unique static member '+callee.name);snapshot(n.line,'Select '+c.selected+' for '+c.name+'.');return invoke(methodMatch(methods[0],c.b,args),null,c.name+'::'+callee.name+'()');}
-     if(callee.k==='member'){const obj=evaluate(callee.owner);requireOk(obj.object,'Member calls require a supported class object.');const o=obj.object,methods=o.def.methods.filter(m=>m.name===callee.name&&!m.isStatic&&m.access==='public'&&m.params.length===args.length);requireOk(methods.length===1,'No unique supported member '+callee.name);return invoke(methodMatch(methods[0],o.b,args),o,o.name+'::'+callee.name+'()');}
+     if(callee.k==='member'){const obj=evaluate(callee.owner);
+       if(obj.exception&&callee.name==='what'&&!args.length)return v('char*',obj.value);
+       if(obj.array){const method=callee.name;
+         if(method==='size'&&!args.length)return v('std::size_t',obj.array.length);
+         if(method==='empty'&&!args.length)return v('bool',obj.array.length===0);
+         if(method==='at'&&args.length===1){if(!integer(args[0].type)||Number(args[0].value)<0||Number(args[0].value)>=obj.array.length)throw new CppThrown(makeException('std::out_of_range',[v('char*','container index out of range')]));return obj.array[checkedIndex(obj,args[0])];}
+         if(method==='push_back'&&args.length===1&&obj.type.startsWith('std::vector<')){requireOk(obj.array.length<80,'Container size limit reached.');obj.array.push(convert(args[0],obj.element));snapshot(n.line,'Append a vector element.');return v('void',null);}
+         if(method==='pop_back'&&!args.length&&obj.type.startsWith('std::vector<')){requireOk(obj.array.length,'Cannot pop an empty vector.');obj.array.pop();snapshot(n.line,'Remove last vector element.');return v('void',null);}
+         fail('Unsupported container member '+method+'.');
+       }
+       if(obj.type==='std::string'&&!args.length&&['size','length','empty'].includes(callee.name))return callee.name==='empty'?v('bool',obj.value.length===0):v('std::size_t',obj.value.length);
+       requireOk(obj.object,'Member calls require a supported class object.');const o=obj.object,methods=o.def.methods.filter(m=>m.name===callee.name&&!m.isStatic&&m.access==='public'&&m.params.length===args.length);requireOk(methods.length===1,'No unique supported member '+callee.name);return invoke(methodMatch(methods[0],o.b,args),o,o.name+'::'+callee.name+'()');}
    }
    fail('Unsupported expression in template trace.');
   }
-  function executeScope(nodes){const f=active(),existing=new Set(Object.keys(f.vars));try{return execute(nodes);}finally{for(const key of Object.keys(f.vars))if(!existing.has(key)){delete f.vars[key];delete f.types[key];f.readonly?.delete(key);}}}
+  function executeScope(nodes){const f=active(),existing=new Set(Object.keys(f.vars));let propagating=false;try{return execute(nodes);}catch(e){propagating=e instanceof CppThrown;throw e;}finally{if(propagating)unwinding++;try{for(const key of Object.keys(f.vars).reverse())if(!existing.has(key)){const obj=f.vars[key]?.object;if(obj?.def.destructor){const d=obj.def.destructor;requireOk(d.access==='public','Destructor not public: '+obj.name);snapshot(line,(propagating?'Stack unwinding: ':'Scope exit: ')+'destroy '+key+' ('+obj.name+').');invoke(methodMatch(d,obj.b,[]),obj,obj.name+' destructor');}delete f.vars[key];delete f.types[key];f.readonly?.delete(key);}}finally{if(propagating)unwinding--;}}}
   function execute(nodes){
    for(const n of nodes){line=n.line;if(++work>550)fail('Template trace step limit reached.');
      const f=active();
+     if(n.k==='throw'){const value=n.expr?evaluate(n.expr):handled.at(-1)?.value;requireOk(value,'Rethrow requires an active handled exception.',n.line,'semantic');requireOk(!value.object&&!value.array&&!value.pack&&value.type!=='void','Unsupported thrown object.');snapshot(n.line,(n.expr?'Throw ':'Rethrow ')+value.type+': '+show(value)+'.');throw new CppThrown(value);}
+     if(n.k==='try'){try{const r=executeScope(n.nodes);if(r)return r;}catch(e){if(!(e instanceof CppThrown))throw e;const h=n.handlers.find(h=>h.type===null||exceptionMatches(e.value.type,h.type));if(!h)throw e;snapshot(h.line,'Catch '+e.value.type+' with '+(h.type||'...')+'.');handled.push(e);try{if(h.name){requireOk(!Object.hasOwn(f.vars,h.name),'Catch-variable shadowing is outside this subset.');f.vars[h.name]=e.value;f.types[h.name]=h.type;f.readonly?.add(h.name);}const r=executeScope(h.nodes);if(r)return r;}finally{if(h.name){delete f.vars[h.name];delete f.types[h.name];f.readonly?.delete(h.name);}handled.pop();}}continue;}
+     if(n.k==='assert'){requireOk(truth(evaluate(n.test)),'static_assert condition failed.',n.line,'semantic');snapshot(n.line,'static_assert condition satisfied.');continue;}
      if(n.k==='return'){const value=n.expr?evaluate(n.expr):v('void',null);snapshot(n.line,'Return '+show(value)+'.');return {value};}
      if(n.k==='block'){const r=executeScope(n.nodes);if(r)return r;continue;}
      if(n.k==='if'){const yes=truth(evaluate(n.test));snapshot(n.line,yes?'Condition true.':'Condition false.');const branch=yes?n.yes:n.no;if(branch){const r=executeScope([branch]);if(r)return r;}continue;}
@@ -533,7 +681,9 @@ function cppTemplateTrace(source,parseOnly=false){
      if(n.k==='decl'){
        requireOk(!Object.hasOwn(f.vars,n.name),'Variable shadowing is outside this template subset.');
        let t=substitute(n.type),value=null;
-       if(/^[A-Za-z_]\w*</.test(t)){requireOk(!n.init,'Class copy initialization is outside this subset.');value=construct(t,(n.args||[]).map(evaluate));t=value.type;}
+       if(/^std::(?:vector|array)</.test(t)){requireOk(!n.init,'Container copy initialization is outside this subset.');value=container(t,(n.args||[]).map(evaluate));}
+       else if(isException(t)){value=makeException(t,(n.args||[]).map(evaluate));requireOk(!n.init,'Exception copy initialization is outside this subset.');}
+       else if(/^[A-Za-z_]\w*</.test(t)||classes[t]){requireOk(!n.init,'Class copy initialization is outside this subset.');value=construct(t,(n.args||[]).map(evaluate));t=value.type;}
        else{requireOk(scalarTypes.has(t),'Unsupported declaration type '+t);if(n.init)value=convert(evaluate(n.init),t);else if(n.args!==null){requireOk(n.args.length<=1,'Scalar initialization requires at most one value.');value=n.args.length?convert(evaluate(n.args[0]),t):zero(t);}else if(t==='std::string')value=zero(t);}
        if(t==='auto'){requireOk(value,'auto requires an initializer.');t=value.type;}
        f.vars[n.name]=value;f.types[n.name]=t;if(n.immutable)f.readonly?.add(n.name);snapshot(n.line,'Declare '+t+' '+n.name+(value?' = '+show(value):' (uninitialized)')+'.');continue;
@@ -548,7 +698,7 @@ function cppTemplateTrace(source,parseOnly=false){
   snapshot(0,'Template definitions are ready. Type bindings and stack values are modeled locally; no native memory addresses are claimed.');
   for(const group of [...Object.values(funcs),...Object.values(classes)])for(const def of group)if(def.tparams!==null)snapshot(def.line,'Register template '+def.name+'; instantiation happens when used.');
   invoke(selectFunction('main',null,[]));snapshot(0,'Program ended. Supported C++ template execution completed.');
- }catch(e){const kind=e.kind||'unsupported';const message=String(e.message||e)+(kind==='unsupported'?' Use Compiler for syntax or semantics outside this template trace subset.':'');const issue={line:Math.max(1,e.line||line||1),message,kind};warnings.push(issue.message);errors.push(issue);}
+ }catch(e){const kind=e instanceof CppThrown?'runtime':e.kind||'unsupported';const message=(e instanceof CppThrown?'Unhandled C++ exception: '+show(e.value):String(e.message||e))+(kind==='unsupported'?' Use Compiler for syntax or semantics outside this template trace subset.':'');const issue={line:Math.max(1,e.line||line||1),message,kind};warnings.push(issue.message);errors.push(issue);}
  return result();
 }
 
@@ -559,7 +709,7 @@ function advancedCoverageIssue(code,lang){
  const pattern=lang==='py'?/("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|#[^\r\n]*)/g:/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
  const masked=raw.replace(pattern,m=>m.replace(/[^\r\n]/g,' '));
  const rules=[];
- if(['cpp','js','java','cs'].includes(lang))rules.push([/\b(?:try\s*[{(]|catch\s*[{(]|throw\b|finally\s*\{)/,'Exception handling and stack unwinding are outside this educational tracer. Use Compiler to execute the program.']);
+ if(['js','java','cs'].includes(lang))rules.push([/\b(?:try\s*[{(]|catch\s*[{(]|throw\b|finally\s*\{)/,'Exception handling and stack unwinding are outside this educational tracer. Use Compiler to execute the program.']);
  if(lang==='py')rules.push([/^\s*(?:try\s*:|except\b|raise\b|finally\s*:)/m,'Python exception handling is outside this educational tracer. Use Compiler to execute the program.']);
  if(lang==='c')rules.push([/\b(?:_Generic|setjmp\s*\(|longjmp\s*\(|qsort\s*\(|strtol\s*\(|errno\s*(?:==|=|!=))/,'This C generic or error-handling library operation is outside this educational tracer. Use Compiler.']);
  if(['java','cs'].includes(lang))rules.push([/\b(?:class|interface|struct|record)\s+\w+\s*<|\b(?:List|ArrayList|Map|HashMap|Dictionary|Set|IEnumerable|IComparable|Task)\s*<|\b\w+\s*<\s*\w+\s+extends\s+\w+\s*>/,'Generic type semantics are outside this educational tracer. Use Compiler for the actual language runtime.']);
@@ -576,6 +726,13 @@ function advancedCoverageIssue(code,lang){
 
 /* A deliberately scoped preflight. This does not claim to compile an entire language. */
 function validate(code,selected='auto'){
+ const source=String(code||''),lang=selected==='auto'?detect(source):LABEL[selected]?selected:detect(source);
+ if(!['c','cpp'].includes(lang))return validateCore(source,lang);
+ const prep=preprocessCpp(source);
+ if(prep.issues.length)return {ok:false,lang,issues:prep.issues,scope:'preprocessor-subset'};
+ return validateCore(prep.source,lang);
+}
+function validateCore(code,selected='auto'){
  const source=String(code||''),lang=selected==='auto'?detect(source):LABEL[selected]?selected:detect(source);
  const rows=source.split(/\r?\n/),issues=[],seen=new Set();
  const add=(line,message,kind='syntax')=>{
@@ -786,6 +943,18 @@ function validate(code,selected='auto'){
 }
 
 function run(code,selected='auto',options={}){
+ const source=String(code||''),lang=selected==='auto'?detect(source):LABEL[selected]?selected:detect(source);
+ if(!['c','cpp'].includes(lang))return runCore(source,lang,options);
+ const prep=preprocessCpp(source),lines=source.split(/\r?\n/);
+ if(prep.issues.length)return {lang,mode:'interpreted-subset',steps:[],warnings:prep.issues.map(x=>x.message),errors:prep.issues,pendingInput:null,consumedInputs:0,lines};
+ const r=runCore(prep.source,lang,options);r.lines=lines;
+ if(prep.events.length){
+   const stages=prep.events.map(e=>({line:e.line,note:e.note+(e.expanded?' Expanded tokens: '+e.expanded:''),frames:[{name:'Preprocessor',vars:e.expanded?{'Expanded tokens':e.expanded}:{}}],heap:[],output:''}));
+   r.steps=stages.concat(r.steps);r.preprocessor=prep.events;
+ }
+ return r;
+}
+function runCore(code,selected='auto',options={}){
  const lang=selected==='auto'?detect(code):LABEL[selected]?selected:detect(code);
  if(lang==='sql')return sqlWalkthrough(code);
  const unsupported=advancedCoverageIssue(code,lang);

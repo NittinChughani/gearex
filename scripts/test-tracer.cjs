@@ -355,14 +355,13 @@ test('Trace view includes replay on completion and respects SQL conceptual mode'
 
 
 test('advanced language constructs stop with an honest coverage diagnostic',()=>{
- const samples=[['cpp','template<template<class> class C> struct X {}; int main(){}'],['cpp','int main() { try { throw 1; } catch(int n) {} }'],['py','try:\n    raise ValueError("bad")\nexcept ValueError:\n    pass'],['js','try { throw new Error("bad"); } catch(e) {}'],['java','class Box<T> {}'],['cs','class Box<T> {}'],['c','int main(void) { return _Generic(1, int: 0); }']];
+ const samples=[['cpp','template<template<class> class C> struct X {}; int main(){}'],['py','try:\n    raise ValueError("bad")\nexcept ValueError:\n    pass'],['js','try { throw new Error("bad"); } catch(e) {}'],['java','class Box<T> {}'],['cs','class Box<T> {}'],['c','int main(void) { return _Generic(1, int: 0); }']];
  for(const [lang,code] of samples){const check=engine.validate(code,lang),trace=engine.run(code,lang);assert.equal(check.ok,false,lang);assert.equal(check.issues[0].kind,'unsupported',lang);assert.equal(trace.steps.length,0,lang);assert.equal(trace.errors[0].kind,'unsupported',lang);assert.match(trace.errors[0].message,/Compiler/);}
 });
 
 test('advanced coverage recognizes multiline try and does not match ordinary quoted text or comments',()=>{
- const unsupported=engine.validate('int main() {\n try\n {\n  return 0;\n }\n catch(int n){}\n}', 'cpp');
- assert.equal(unsupported.ok,false);
- assert.equal(unsupported.issues[0].kind,'unsupported');
+ const supported=engine.validate('int main() {\n try\n {\n  return 0;\n }\n catch(int n){}\n}', 'cpp');
+ assert.equal(supported.ok,true,JSON.stringify(supported.issues));
  const normal=engine.run('print("try: throw template")\n# raise ValueError("example")\nprint(3)','py');
  assert.equal(normal.warnings.length,0);
  assert.match(normal.steps.at(-1).output,/3/);
@@ -391,6 +390,21 @@ test('template loops, const reference parameters, and specialization selection',
 });
 test('template tracing rejects mutation of const references and private member access',()=>{
  for(const code of ['template<class T> void f(const T& a){a=2;} int main(){int a=1; f(a);}','template<class T> class Box{T x;}; int main(){Box<int> b; return b.x;}']){
+ const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
+ }
+});
+
+test('preprocessing exposes original source lines and ignores inactive errors',()=>{
+ const code='#include <iostream>\n#define N 5\n#define SCALE(x) ((x)*N)\n#if N==5\ntemplate<class T> T mul(T x){return SCALE(x);}\n#else\n#error not active\n#endif\nint main(){std::cout<<mul(10);}';
+ const r=engine.run(code,'cpp');assert.deepEqual(r.errors,[],JSON.stringify(r.errors));assert.equal(r.steps.at(-1).output,'50');assert.equal(r.lines[4],'template<class T> T mul(T x){return SCALE(x);}');assert.ok(r.steps.some(s=>s.line===5&&/Expand macro/.test(s.note)));assert.ok(r.steps.some(s=>s.line===6&&/skipped/.test(s.note)));
+});
+test('unsupported macros, active #error and unmatched conditionals are diagnosed',()=>{
+ for(const code of ['#define JOIN(a,b) a##b\nint main(){}','#if 1\nint main(){}','#error blocked\nint main(){}','#include "local.hpp"\nint main(){}']){
+ const check=engine.validate(code,'cpp');assert.equal(check.ok,false,code);assert.ok(check.issues[0].line>0);assert.match(check.issues[0].message,/Compiler/);
+ }
+});
+test('uncaught and noexcept exceptions never become successful output',()=>{
+ for(const code of ['#include <stdexcept>\nint main(){throw std::runtime_error("bad");}','void f() noexcept {throw 1;} int main(){try{f();}catch(...){return 0;}}']){
  const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
  }
 });
