@@ -19,7 +19,7 @@ function command(program,args,cwd,timeout=90000){
 test('all 34 extensions have a dedicated quiz and all seven languages are represented',()=>{
  assert.equal(lessons.length,34);assert.equal(questions.length,34);
  assert.equal(new Set(lessons.map(l=>l.lang)).size,7);
- for(const lesson of lessons){assert.equal(lesson.execution,'compiler');assert.ok(questions.some(q=>q.id===lesson.id+'-q'));}
+ for(const lesson of lessons){assert.ok(['compiler','trace'].includes(lesson.execution));assert.ok(questions.some(q=>q.id===lesson.id+'-q'));}
 });
 for(const lesson of lessons)test('native example: '+lesson.id,()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-advanced-'));
@@ -53,4 +53,34 @@ for(const lesson of lessons)test('native example: '+lesson.id,()=>{
    }
    assert.equal(normalize(output),normalize(lesson.output));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('every published C++ template lesson matches native C++20 output in local visualization',()=>{
+ const engine=require('../assets/gearex-engine.js');
+ const examples=vm.runInNewContext(source+'\nLESSONS.filter(l=>l.id==="cpp-templates"||l.execution==="trace")');
+ assert.equal(examples.length,7);
+ for(const lesson of examples){
+   const check=engine.validate(lesson.code,'cpp');assert.equal(check.ok,true,lesson.id+': '+JSON.stringify(check.issues));
+   const trace=engine.run(lesson.code,'cpp');assert.deepEqual(trace.errors,[],lesson.id);
+   assert.equal(normalize(trace.steps.at(-1).output),normalize(lesson.output),lesson.id);
+   assert.ok(trace.steps.some(s=>s.frames.length>1),lesson.id);
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-template-'));
+   try{fs.writeFileSync(path.join(dir,'main.cpp'),lesson.code);command('g++',['-std=c++20','main.cpp','-o','program'],dir);assert.equal(normalize(trace.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)),lesson.id);}
+   finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }
+});
+
+test('reference updates, arithmetic folds and function specialization agree with native compiler',()=>{
+ const engine=require('../assets/gearex-engine.js');
+ const examples=[
+ '#include <iostream>\ntemplate<class T> void swapValues(T& a,T& b){T temp=a; a=b; b=temp;}\nint main(){double x=2.5; double y=7.5; swapValues(x,y); std::cout<<x<<" "<<y;}',
+ '#include <iostream>\ntemplate<class T> T repeat(T x,int n){T total=0; while(n>0){total+=x; n--;} return total;}\ntemplate<class T> T identity(const T& a){return a;}\ntemplate<> int identity<int>(const int& a){return a+1;}\nint main(){std::cout<<repeat(2,3)<<" "<<identity(4)<<" "<<identity(2.5);}',
+ '#include <iostream>\ntemplate<class... Ts> auto product(Ts... n){return (1 * ... * n);}\nint main(){std::cout<<product(2,3,4)<<" "<<product();}'
+ ];
+ for(const code of examples){
+   const trace=engine.run(code,'cpp');assert.deepEqual(trace.errors,[]);
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-template-extra-'));
+   try{fs.writeFileSync(path.join(dir,'main.cpp'),code);command('g++',['-std=c++20','main.cpp','-o','program'],dir);assert.equal(normalize(trace.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)));}
+   finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }
 });

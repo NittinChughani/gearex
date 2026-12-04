@@ -95,7 +95,7 @@ Before the optional advanced extensions, Python, JavaScript, Java, C#, and SQL h
 
 ## Advanced templates, generics and error handling
 
-34 optional compiler-backed advanced lessons add 34 topic quiz questions and 170 lesson checks without changing the original certificate requirements.
+34 optional advanced lessons add 34 topic quiz questions and 170 lesson checks without changing the original certificate requirements.
 
 | Language | Topics |
 |:--|:--|
@@ -107,7 +107,7 @@ Before the optional advanced extensions, Python, JavaScript, Java, C#, and SQL h
 | C# | Generic classes/methods, constraints and variance, exception filters and rethrow, using and async task failures |
 | SQL (SQLite) | Transactions and rollback, constraints/upsert, reusable queries and host-API parameter binding |
 
-**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, not a general template instantiation engine, generic type checker or exception unwinder. New extension examples are compiler-only. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. C++20 concepts need a compiler configured for C++20 or newer; Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
+**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, with a bounded C++ template interpreter, not a general compiler, generic type checker or exception unwinder. Six C++ template extension examples now support local visualization; the remaining advanced extensions use the real Compiler. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. C++20 concepts need a compiler configured for C++20 or newer; Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
 
 ### C extensions (6)
 
@@ -163,3 +163,7 @@ Before the optional advanced extensions, Python, JavaScript, Java, C#, and SQL h
 - SQLite transactions and rollback
 - SQLite constraints and conflict policies
 - Reusable SQL queries and bound parameters
+
+### C++ template tracing
+
+The Code Visualizer now executes a bounded C++ template subset locally: scalar function template deduction, explicit arguments, simple overload resolution, explicit function specialization, scalar reference parameters and while loops, basic class templates with scalar fields and constructors, default and non-type integer parameters, exact and pointer-pattern class specializations, arithmetic parameter-pack folds, and `std::integral` / `std::floating_point` constraints. The seven template lesson examples are tested against native C++20 output. The stack shows concrete template bindings, arguments, returns and modeled object values, not actual machine memory addresses. No source is evaluated with JavaScript eval or sent to a remote compiler for tracing. Unsupported constructs still report a coverage or semantic diagnostic; this is not a general C++ compiler/debugger. Full exception unwinding, arbitrary templates, inheritance, complex overload ranking, STL internals and other language features remain outside the supported trace subset. Use Compiler for these programs.

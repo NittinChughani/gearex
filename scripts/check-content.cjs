@@ -40,7 +40,8 @@ for(const p of PROJECTS){assert.ok(p.steps.length>=3&&p.acceptance.length>=2&&p.
 assert.equal(LESSONS.length,165);assert.equal(QUESTIONS.length,147);
 assert.equal(LESSONS.filter(l=>!l.extension).length,131,'Original certificate core must remain intact');
 assert.equal(QUESTIONS.filter(q=>!q.extension).length,113,'Original final assessment bank must remain intact');
-assert.equal(LESSONS.filter(l=>l.extension&&l.execution==='compiler').length,34);assert.equal(CHALLENGES.length,138);assert.equal(PROJECTS.length,12);
+assert.equal(LESSONS.filter(l=>l.extension&&l.execution==='compiler').length,28);
+assert.equal(LESSONS.filter(l=>l.extension&&l.execution==='trace').length,6);assert.equal(CHALLENGES.length,138);assert.equal(PROJECTS.length,12);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 for (const selector of ['lessonGrid','challengeGrid','quizContent','codeEditor','compilerOutput','visualContent','dashboardLessons','projectContent','modeSwitch','traceSource','traceSteps','certificateGrid','certificateExam','certificateView'])assert.ok(html.includes(`id="${selector}"`),`Missing DOM node ${selector}`);
 for (const filename of ['data.js','gearex-courses.js','gearex-courses-advanced.js','challenges.js','projects.js','lesson-guides.js','app.js','compiler-service.js','lesson-assessments.js','gearex-engine.js','gearex-trace-ui.js','gearex-features.js','studio-motion.js'])assert.ok(html.includes(`assets/${filename}`),`Missing script tag ${filename}`);

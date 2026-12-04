@@ -355,7 +355,7 @@ test('Trace view includes replay on completion and respects SQL conceptual mode'
 
 
 test('advanced language constructs stop with an honest coverage diagnostic',()=>{
- const samples=[['cpp','template<class T> T identity(T v) { return v; }'],['cpp','int main() { try { throw 1; } catch(int n) {} }'],['py','try:\n    raise ValueError("bad")\nexcept ValueError:\n    pass'],['js','try { throw new Error("bad"); } catch(e) {}'],['java','class Box<T> {}'],['cs','class Box<T> {}'],['c','int main(void) { return _Generic(1, int: 0); }']];
+ const samples=[['cpp','template<template<class> class C> struct X {}; int main(){}'],['cpp','int main() { try { throw 1; } catch(int n) {} }'],['py','try:\n    raise ValueError("bad")\nexcept ValueError:\n    pass'],['js','try { throw new Error("bad"); } catch(e) {}'],['java','class Box<T> {}'],['cs','class Box<T> {}'],['c','int main(void) { return _Generic(1, int: 0); }']];
  for(const [lang,code] of samples){const check=engine.validate(code,lang),trace=engine.run(code,lang);assert.equal(check.ok,false,lang);assert.equal(check.issues[0].kind,'unsupported',lang);assert.equal(trace.steps.length,0,lang);assert.equal(trace.errors[0].kind,'unsupported',lang);assert.match(trace.errors[0].message,/Compiler/);}
 });
 
@@ -366,4 +366,31 @@ test('advanced coverage recognizes multiline try and does not match ordinary quo
  const normal=engine.run('print("try: throw template")\n# raise ValueError("example")\nprint(3)','py');
  assert.equal(normal.warnings.length,0);
  assert.match(normal.steps.at(-1).output,/3/);
+});
+
+test('C++ template calls preserve source lines and expose concrete type bindings',()=>{
+ const code='#include <iostream>\ntemplate<typename T>\nT bigger(T a,T b){return a>b?a:b;}\nint main(){std::cout<<bigger(4,9)<<" "<<bigger<double>(2,3.5);}';
+ const check=engine.validate(code,'cpp'),r=engine.run(code,'cpp');
+ assert.equal(check.ok,true,JSON.stringify(check.issues));assert.equal(r.mode,'cpp-template-subset');assert.deepEqual(r.errors,[]);
+ assert.equal(r.steps.at(-1).output,'9 3.5');
+ assert.ok(r.steps.some(s=>s.line===2||s.line===3));assert.ok(r.steps.some(s=>s.frames.some(f=>f.vars['template T']==='double')));
+});
+test('C++ template mismatch and unsatisfied concept do not produce a successful trace',()=>{
+ for(const code of ['template<class T> T f(T a,T b){return a+b;} int main(){return f(2,3.5);}','template<std::integral T> T f(T a){return a+a;} int main(){return f(1.5);}','template<class T> T f(T a){return a;} int main(){return f();}']){
+  const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
+ }
+});
+
+test('template reference parameters update the caller variables and expose alias bindings',()=>{
+ const code='#include <iostream>\ntemplate<class T> void swapValues(T& a,T& b){T temp=a; a=b; b=temp;}\nint main(){int x=4; int y=9; swapValues(x,y); std::cout<<x<<" "<<y;}';
+ const r=engine.run(code,'cpp');assert.deepEqual(r.errors,[]);assert.equal(r.steps.at(-1).output,'9 4');assert.ok(r.steps.some(s=>s.frames.some(f=>f.vars['ref a']==='x (caller variable)')));
+});
+test('template loops, const reference parameters, and specialization selection',()=>{
+ const code='#include <iostream>\ntemplate<class T> T repeat(T x,int n){T total=0; while(n>0){total+=x; n--;} return total;}\ntemplate<class T> T identity(const T& a){return a;}\ntemplate<> int identity<int>(const int& a){return a+1;}\nint main(){std::cout<<repeat(2,3)<<" "<<identity(4)<<" "<<identity(2.5);}';
+ const r=engine.run(code,'cpp');assert.deepEqual(r.errors,[]);assert.equal(r.steps.at(-1).output,'6 5 2.5');
+});
+test('template tracing rejects mutation of const references and private member access',()=>{
+ for(const code of ['template<class T> void f(const T& a){a=2;} int main(){int a=1; f(a);}','template<class T> class Box{T x;}; int main(){Box<int> b; return b.x;}']){
+ const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
+ }
 });

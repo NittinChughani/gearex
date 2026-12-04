@@ -55,6 +55,27 @@ const assert=require('node:assert/strict');
   assert.notEqual(await page.locator('.trace-live-counter').innerText(),initial);
   for(let i=0;i<15&&await page.locator('#traceNext').isEnabled();i++)await page.locator('#traceNext').click();
   assert.match(await page.locator('.runtime-console').innerText(),/2/);
+  // A published template lesson must launch the real local template tracer.
+  await page.evaluate(()=>location.hash='lesson/cpp-extension-deduction');
+  await page.getByRole('button',{name:'◎ Visualize step by step',exact:true}).waitFor({state:'visible'});
+  await page.getByRole('button',{name:'◎ Visualize step by step',exact:true}).click();
+  await page.locator('#traceSource').waitFor({state:'visible'});
+  assert.equal(await page.locator('#traceLanguage').inputValue(),'auto'); // lesson load retains auto-detection
+  assert.match(await page.locator('#traceSource').inputValue(),/template<class T>/);
+  await page.locator('#traceStart').click();
+  await page.locator('.trace-live-badge').waitFor({state:'visible'});
+  assert.match(await page.locator('.trace-live-badge').innerText(),/C\+\+ template execution/i);
+  let sawInt=false,sawDouble=false;
+  for(let i=0;i<80;i++){
+    const stack=await page.locator('.runtime-memory').innerText();
+    sawInt ||= /template T\s+int\b/i.test(stack);
+    sawDouble ||= /template T\s+double\b/i.test(stack);
+    if(!await page.locator('#traceNext').isEnabled())break;
+    await page.locator('#traceNext').click();
+  }
+  assert.ok(sawInt&&sawDouble,'Concrete type bindings must appear during playback');
+  assert.match(await page.locator('.runtime-console').innerText(),/7\s+4\.5/);
+  assert.equal(await page.locator('#traceNext').isEnabled(),false);
   await page.locator('a[href="#quiz"]').first().click();
   await page.locator('#quizContent .option').first().click();
   await page.locator('#quizContent .feedback').waitFor({state:'visible'});
