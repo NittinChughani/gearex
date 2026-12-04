@@ -20,7 +20,8 @@
   const final=read(certKey);
   const save=()=>{try{localStorage.setItem(certKey,JSON.stringify(final));window.dispatchEvent(new CustomEvent('gearex:progresschange'));}catch{}};
   const getName=()=>{try{return String(localStorage.getItem(nameKey)||'').trim();}catch{return '';}};
-  const lessons=lang=>LESSONS.filter(l=>l.lang===lang);
+  // Optional advanced extensions do not revoke existing course-completion credentials.
+  const lessons=lang=>LESSONS.filter(l=>l.lang===lang&&!l.extension);
   const snapshot=lang=>{
     const ls=lessons(lang);
     const completed=ls.filter(l=>window.gearexLessonPassed?.(l.id)).length;
@@ -68,7 +69,7 @@
   window.gearexResetCertificates=()=>{for(const k of Object.keys(final))delete final[k];save();drawCards();};
   function startExam(lang){
     const s=snapshot(lang);if(s.completed!==s.ls.length)return;
-    const questions=QUESTIONS.filter(q=>q.lang===lang);
+    const questions=QUESTIONS.filter(q=>q.lang===lang&&!q.extension);
     const count=Math.min(20,questions.length);
     if(!count)return;
     const chosen=Array.from({length:count},(_,i)=>questions[Math.floor(i*questions.length/count)]);

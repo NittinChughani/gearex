@@ -29,10 +29,10 @@ GearEx organizes its learning tools into focused views, with direct links to the
 |:--|:--|
 | [Home](https://gearex.vercel.app/#home) | Explore the animated code-and-memory demonstration and choose a learning activity. |
 | [Roadmaps](https://gearex.vercel.app/#path) | Follow a recommended sequence of lessons for each of the seven languages. |
-| [Lessons](https://gearex.vercel.app/#learn) | Filter 131 guided lessons, read worked examples, bookmark topics and complete lesson checks. |
+| [Lessons](https://gearex.vercel.app/#learn) | Filter 165 guided lessons, read worked examples, bookmark topics and complete lesson checks. |
 | [Challenges](https://gearex.vercel.app/#practice) | Practice 138 C/C++ problems with difficulty filters, sample input/output, hints and reference solutions. Online sample testing checks the first sample, not every possible case. |
 | [Compiler](https://gearex.vercel.app/#playground) | Edit and execute code in seven languages using the configured remote provider; supply standard input or trace supported examples locally. |
-| [Quizzes](https://gearex.vercel.app/#quiz) | Practice from a bank of 113 questions, see answer feedback and review results. |
+| [Quizzes](https://gearex.vercel.app/#quiz) | Practice from a bank of 147 questions, see answer feedback and review results. |
 | [Concept models](https://gearex.vercel.app/#visualize) | Explore interactive illustrations of loops, array indexing and pointers, separate from the execution-based Code Visualizer. |
 | [Projects](https://gearex.vercel.app/#projects) | Build 12 guided C/C++ mini-projects with requirements, starter ideas, milestones and checklists. |
 | [Dashboard](https://gearex.vercel.app/#dashboard) | Resume learning, manage bookmarks and saved programs, review progress, export/import backups and optionally sign in. |
@@ -68,14 +68,14 @@ The live website includes a personalized dashboard with a **display name, user-s
 
 | Language | Lessons | Focus areas |
 |:--|--:|:--|
-| **C** | 25 | Variables, arrays, pointers, functions, memory and data structures |
-| **C++** | 26 | OOP, references, STL, templates and algorithms |
-| **Python** | 16 | Types, loops, functions, collections, classes and intermediate programming |
-| **JavaScript** | 16 | Arrays, functions, objects, asynchronous fundamentals and intermediate programming |
-| **Java** | 16 | Data types, methods, objects, inheritance and intermediate programming |
-| **C#** | 16 | Methods, arrays, properties, LINQ and intermediate programming |
-| **SQL** | 16 | SELECT, filters, aggregates, grouping, joins and intermediate queries |
-| **Total** | **131** | Seven guided learning tracks |
+| **C** | 31 | Variables, arrays, pointers, functions, memory and data structures |
+| **C++** | 36 | OOP, references, STL, templates and algorithms |
+| **Python** | 20 | Types, loops, functions, collections, classes and intermediate programming |
+| **JavaScript** | 19 | Arrays, functions, objects, asynchronous fundamentals and intermediate programming |
+| **Java** | 20 | Data types, methods, objects, inheritance and intermediate programming |
+| **C#** | 20 | Methods, arrays, properties, LINQ and intermediate programming |
+| **SQL** | 19 | SELECT, filters, aggregates, grouping, joins and intermediate queries |
+| **Total** | **165** | Seven guided learning tracks |
 
 <details>
 <summary><strong>More ways to practice</strong></summary>
@@ -85,15 +85,15 @@ The live website includes a personalized dashboard with a **display name, user-s
 |:--|--:|
 | C/C++ coding challenges | 138 |
 | Guided C/C++ projects | 12 |
-| General quiz questions | 113 |
-| Lesson-specific knowledge checks | 655 (5 per lesson) |
+| General quiz questions | 147 |
+| Lesson-specific knowledge checks | 825 (5 per lesson) |
 | Creator-issued course certificates | One per language, after meeting completion requirements |
 
 </details>
 
 ## Lessons that teach from the beginning
 
-Every one of the **131 lessons** now has a full, topic-specific learning guide. Instead of leaving a new learner with a short definition, each lesson provides four readable stages:
+Every one of the **165 lessons** now has a full, topic-specific learning guide. Instead of leaving a new learner with a short definition, each lesson provides four readable stages:
 
 | Stage | What you'll understand |
 |:--|:--|
@@ -103,6 +103,22 @@ Every one of the **131 lessons** now has a full, topic-specific learning guide. 
 | **04 · Think before you run** | A specific change or prediction to practice independent reasoning |
 
 For example, the **C Variables & Data Types** lesson explains why an `int` holds whole numbers, how `double` differs, what `char` represents, how the values in the code are initialized, and why `printf` uses different format specifiers. The new guides sit alongside syntax references, worked code, output, challenges, and **five-question completion assessments**. Existing scores and certificates remain intact.
+
+## Advanced templates, generics and error handling
+
+34 optional compiler-backed advanced lessons add 34 topic quiz questions and 170 lesson checks without changing the original certificate requirements.
+
+| Language | Topics |
+|:--|:--|
+| C | Status codes, errno and conversion validation, C11 generic selection, macros, void-pointer callbacks, setjmp/longjmp limitations |
+| C++ | Deduction/overloads, class templates, non-type/default parameters, full/partial specialization, variadic templates/folds, C++20 concepts, custom exceptions, propagation/rethrow, RAII/unwinding, noexcept and exception guarantees |
+| Python | try/except/else/finally, custom errors and chaining, TypeVar and generic classes |
+| JavaScript | Error subclasses, async/await and Promise rejection, reusable dynamic functions and template literals (not TypeScript generics) |
+| Java | Generic methods/bounds, wildcards and erasure, checked/unchecked exceptions, try-with-resources |
+| C# | Generic classes/methods, constraints and variance, exception filters and rethrow, using and async task failures |
+| SQL (SQLite) | Transactions and rollback, constraints/upsert, reusable queries and host-API parameter binding |
+
+**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, not a general template instantiation engine, generic type checker or exception unwinder. New extension examples are compiler-only. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. C++20 concepts need a compiler configured for C++20 or newer; Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
 
 ## Meet the Code Visualizer
 
@@ -140,11 +156,11 @@ Use a short example from a lesson, write your own source, or click **Trace my co
 
 A lesson doesn't count as complete simply because someone opened it. Every lesson ends with **five questions**, and learners need **4/5** correct to verify it. The best result from retakes counts toward the certificate.
 
-After all lessons in a language are verified, a final assessment opens. Learners must score **70% or higher** to unlock the certificate.
+After all core lessons in a language are verified, a final assessment opens. Learners must score **70% or higher** to unlock the certificate.
 
 | Certificate component | Raw score used | Weighted marks |
 |:--|:--|--:|
-| Lesson checks | Best score across all lessons in a language | **70** |
+| Lesson checks | Best score across core lessons in a language | **70** |
 | Final assessment | Correct answers on the language's final assessment | **30** |
 | **Overall** | **Both components combined** | **100** |
 
@@ -170,7 +186,7 @@ Names are entered and confirmed once per browser through the normal interface. T
 | C# | Purple architectural composition with offset typography and geometric monogram |
 | SQL | Teal analytical report with a query header, evidence table and result dial |
 
-All seven use the same eligibility requirements and score weighting. Responsive layouts and print-specific styling are provided by `assets/certificate-themes.css`; the original emblem is loaded from `assets/favicon.svg`.
+The 34 optional advanced extensions do not change the original 131-lesson certificate core or revoke existing certificates. All seven use the same eligibility requirements and score weighting. Responsive layouts and print-specific styling are provided by `assets/certificate-themes.css`; the original emblem is loaded from `assets/favicon.svg`.
 
 ## Designed around your workflow
 
@@ -248,7 +264,7 @@ gearex/
 │   ├── gearex-account-data.js    # Normalized, conflict-aware learning snapshots
 │   ├── gearex-accounts.js        # Guest-first auth, sync and private profile photos
 │   ├── supabase-config.js        # Public Supabase URL and publishable key (configured on production; configure separately for forks)
-│   ├── lesson-guides.js          # 131 detailed, topic-specific beginner explanations
+│   ├── lesson-guides.js          # 165 detailed, topic-specific beginner explanations
 │   ├── gearex-engine.js          # Built-in teaching interpreter
 │   ├── gearex-trace-ui.js        # Code Visualizer stack/heap interface
 │   ├── gearex-features.js        # Assessments and certificates
@@ -279,6 +295,7 @@ node --test scripts/test-motion.cjs
 node --test scripts/test-certificate-layout.cjs
 node --test scripts/test-shell.cjs
 node --test scripts/test-url-cleanup.cjs
+node --test scripts/test-advanced-examples.cjs
 ```
 
 Local browser checks for guest profiles, code saving and responsive layout are available through `scripts/test-account-browser.cjs` and the dedicated GitHub Actions browser workflow (Playwright required). The main validation workflow also runs certificate layout, navigation, clean-URL and motion regressions; separate workflows cover browser interaction, live compiler connectivity and the account-deletion endpoint.

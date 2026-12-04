@@ -352,3 +352,9 @@ test('Trace view includes replay on completion and respects SQL conceptual mode'
  assert.ok(trace.includes('Run visualizer again'));
  assert.ok(trace.includes('prepare();index=0;render()'));
 });
+
+
+test('advanced language constructs stop with an honest coverage diagnostic',()=>{
+ const samples=[['cpp','template<class T> T identity(T v) { return v; }'],['cpp','int main() { try { throw 1; } catch(int n) {} }'],['py','try:\n    raise ValueError("bad")\nexcept ValueError:\n    pass'],['js','try { throw new Error("bad"); } catch(e) {}'],['java','class Box<T> {}'],['cs','class Box<T> {}'],['c','int main(void) { return _Generic(1, int: 0); }']];
+ for(const [lang,code] of samples){const check=engine.validate(code,lang),trace=engine.run(code,lang);assert.equal(check.ok,false,lang);assert.equal(check.issues[0].kind,'unsupported',lang);assert.equal(trace.steps.length,0,lang);assert.equal(trace.errors[0].kind,'unsupported',lang);assert.match(trace.errors[0].message,/Compiler/);}
+});

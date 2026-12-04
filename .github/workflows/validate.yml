@@ -33,6 +33,8 @@ jobs:
           node --check assets/gearex-accounts.js
       - name: Validate educational content
         run: node scripts/check-content.cjs
+      - name: Native advanced example execution across seven languages
+        run: node --test scripts/test-advanced-examples.cjs
       - name: Certificate layout and brand regression tests
         run: node --test scripts/test-certificate-layout.cjs
       - name: Trace engine unit tests

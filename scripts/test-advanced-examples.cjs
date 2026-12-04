@@ -1,0 +1,56 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const vm=require('node:vm');
+const {spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..');
+const source=['data.js','gearex-courses.js','gearex-courses-advanced.js'].map(p=>fs.readFileSync(path.join(root,'assets',p),'utf8')).join('\n');
+const {lessons,questions}=vm.runInNewContext(source+'\n({lessons:LESSONS.filter(l=>l.extension),questions:QUESTIONS.filter(q=>q.extension)})');
+const normalize=s=>String(s).replace(/\r\n/g,'\n').trim();
+function command(program,args,cwd,timeout=90000){
+ const r=spawnSync(program,args,{cwd,encoding:'utf8',timeout,maxBuffer:1024*1024,env:{...process.env,DOTNET_CLI_TELEMETRY_OPTOUT:'1',DOTNET_NOLOGO:'1'}});
+ assert.equal(r.error,undefined,program+' failed: '+String(r.error||''));
+ assert.equal(r.status,0,program+' '+args.join(' ')+'\n'+r.stdout+'\n'+r.stderr);
+ return r.stdout;
+}
+test('all 34 extensions have a dedicated quiz and all seven languages are represented',()=>{
+ assert.equal(lessons.length,34);assert.equal(questions.length,34);
+ assert.equal(new Set(lessons.map(l=>l.lang)).size,7);
+ for(const lesson of lessons){assert.equal(lesson.execution,'compiler');assert.ok(questions.some(q=>q.id===lesson.id+'-q'));}
+});
+for(const lesson of lessons)test('native example: '+lesson.id,()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-advanced-'));
+ try{
+   let output;
+   if(lesson.lang==='c'||lesson.lang==='cpp'){
+     const cpp=lesson.lang==='cpp',name=cpp?'main.cpp':'main.c';
+     fs.writeFileSync(path.join(dir,name),lesson.code);
+     command(cpp?'g++':'gcc',[cpp?'-std=c++20':'-std=c11','-Wall','-Wextra',name,'-o','program'],dir);
+     output=command(path.join(dir,'program'),[],dir);
+   }else if(lesson.lang==='py'||lesson.lang==='js'){
+     const py=lesson.lang==='py',name=py?'main.py':'main.js';
+     fs.writeFileSync(path.join(dir,name),lesson.code);
+     output=command(py?'python3':process.execPath,[name],dir);
+   }else if(lesson.lang==='java'){
+     fs.writeFileSync(path.join(dir,'Main.java'),lesson.code);
+     command('javac',['Main.java'],dir);
+     output=command('java',['-cp',dir,'Main'],dir);
+   }else if(lesson.lang==='cs'){
+     const sdk=command('dotnet',['--version'],dir).trim();
+     const major=Number(sdk.split('.')[0]);assert.ok(major>=6,'Requires an installed .NET SDK 6+');
+     fs.writeFileSync(path.join(dir,'Example.csproj'),'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net'+major+'.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup></Project>');
+     fs.writeFileSync(path.join(dir,'NuGet.Config'),'<configuration><packageSources><clear /></packageSources></configuration>');
+     fs.writeFileSync(path.join(dir,'Program.cs'),lesson.code);
+     command('dotnet',['build','Example.csproj','--nologo','--verbosity','quiet'],dir,120000);
+     output=command('dotnet',[path.join(dir,'bin','Debug','net'+major+'.0','Example.dll')],dir);
+   }else{
+     fs.writeFileSync(path.join(dir,'query.sql'),lesson.code);
+     fs.writeFileSync(path.join(dir,'run.py'),"import sqlite3\nfrom pathlib import Path\ncon=sqlite3.connect(':memory:',isolation_level=None)\nbuf=''\nfor line in Path('query.sql').read_text().splitlines(True):\n    buf+=line\n    if sqlite3.complete_statement(buf):\n        cur=con.execute(buf)\n        if cur.description:\n            for row in cur: print(' '.join(map(str,row)))\n        buf=''\nassert not buf.strip(), 'Incomplete statement'\n");
+     output=command('python3',['run.py'],dir);
+   }
+   assert.equal(normalize(output),normalize(lesson.output));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
