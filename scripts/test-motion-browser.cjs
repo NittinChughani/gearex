@@ -169,11 +169,12 @@ const assert=require('node:assert/strict');
           const x=Math.floor((width-f.width)/2),y=Math.floor((height-f.height)/2);
           for(let row=0;row<f.height;row++)rgba.set(f.data.subarray(row*f.width*4,(row+1)*f.width*4),((row+y)*width+x)*4);
           const palette=quantize(rgba,96);
-          encoder.writeFrame(applyPalette(rgba,palette),width,height,{palette,delay:i===frames.length-1?1400:300,repeat:-1});
+          encoder.writeFrame(applyPalette(rgba,palette),width,height,{palette,delay:i===frames.length-1?1400:300,repeat:0});
         }
         encoder.finish();
         const gif=Buffer.from(encoder.bytes());
         assert.equal(gif.subarray(0,6).toString(),'GIF89a');
+        assert.ok(gif.includes(Buffer.from([0x21,0xff,0x0b,...Buffer.from('NETSCAPE2.0'),0x03,0x01,0x00,0x00,0x00])),'GIF must loop forever');
         assert.ok(gif.length<350000,'Keep the README animation compact');
         emit('feature-motion',gif);
       }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -196,6 +197,64 @@ const assert=require('node:assert/strict');
     await page.locator('.visualizer-panel').waitFor({state:'visible'});
     await page.locator('[data-visual="pointers"]').click();
     await shot('feature-concepts','.visualizer-panel');
+
+    // Show real product states in a fresh, isolated guest session. No account data,
+    // certificate artwork, full-page shots or simulated compiler responses.
+    await page.evaluate(()=>location.hash='path');
+    await page.locator('#roadmapGrid .roadmap-step').first().waitFor({state:'visible'});
+    await page.locator('[data-roadmap="py"]').click();
+    await page.locator('#roadmapGrid .roadmap-step').first().waitFor({state:'visible'});
+    // Only the first few roadmap steps, plus the real language tabs.
+    const crop=async(name,first,last)=>{
+      const a=page.locator(first).first(),b=page.locator(last).last();
+      await a.waitFor({state:'visible'});await b.waitFor({state:'visible'});await a.scrollIntoViewIfNeeded();
+      const box=await page.evaluate(({first,last})=>{const x=document.querySelector(first).getBoundingClientRect(),all=document.querySelectorAll(last),y=all[all.length-1].getBoundingClientRect();return {x:Math.floor(x.left+scrollX),y:Math.floor(x.top+scrollY),width:Math.ceil(x.width),height:Math.ceil(y.bottom-x.top)};},{first,last});
+      assert.ok(box.height>0&&box.height<1200,name+' invalid feature crop');
+      emit(name,await page.screenshot({type:'jpeg',quality:82,animations:'disabled',scale:'css',clip:box}));
+    };
+    // Use the roadmap's real width and the first three visible items.
+    await crop('feature-roadmaps','.roadmap-controls','#roadmapGrid .roadmap-step:nth-child(-n+3)');
+    await page.evaluate(()=>location.hash='learn');
+    await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
+    await page.locator('[data-filter="py"]').click();
+    await page.locator('#lessonGrid .bookmark-button').first().click();
+    const lessonLink=page.locator('#lessonGrid .card-link').first();
+    await lessonLink.click();
+    await page.locator('#lessonContent .lesson-teaching').waitFor({state:'visible'});
+    await crop('feature-lessons','#lessonContent .lesson-body','#lessonContent .lesson-teaching-segment:nth-of-type(2)');
+    await page.evaluate(()=>location.hash='practice');
+    await page.locator('#challengeGrid .challenge-card').first().waitFor({state:'visible'});
+    await page.locator('[data-cfilter="cpp"]').click();
+    await page.locator('#challengeGrid .card-link').first().click();
+    await page.locator('#challengeContent .samples').waitFor({state:'visible'});
+    await crop('feature-challenges','#challengeContent .lesson-body','#challengeContent .lesson-actions');
+    await page.evaluate(()=>location.hash='projects');
+    await page.locator('#projectsGrid .card-link').first().waitFor({state:'visible'});
+    await page.locator('#projectsGrid .card-link').first().click();
+    await page.locator('#projectContent .milestone-list').waitFor({state:'visible'});
+    await crop('feature-projects','#projectContent .lesson-body','#projectContent .milestone-list');
+    await page.evaluate(()=>location.hash='quiz');
+    await page.locator('#quizContent .option').first().waitFor({state:'visible'});
+    await page.locator('#quizLanguage').selectOption('py');
+    await page.locator('#quizContent .option').first().click();
+    await page.locator('#quizContent .feedback').waitFor({state:'visible'});
+    await shot('feature-quizzes','.quiz-shell');
+    await page.locator('#quizContent .quiz-next').click();
+    await page.evaluate(()=>location.hash='playground');
+    await page.locator('#editorLanguage').waitFor({state:'visible'});
+    await page.locator('#editorLanguage').selectOption('py');
+    await page.locator('#codeEditor').fill('values = [2, 4, 6]\nprint(sum(values))');
+    await page.evaluate(()=>location.hash='dashboard');
+    await page.locator('#saveCurrentProgram').waitFor({state:'visible'});
+    page.once('dialog',d=>d.accept('List totals'));
+    await page.locator('#saveCurrentProgram').click();
+    await page.locator('#savedProgramsList .saved-program').first().waitFor({state:'visible'});
+    await shot('feature-saved-programs','.saved-programs');
+    await crop('feature-dashboard','.dashboard-continue','.dashboard-progress');
+    // Reset quiz to its untouched first question for the regular checks below.
+    await page.locator('a[href="#quiz"]').first().click();
+    await page.locator('#restartQuiz').click();
+
     // Restore normal browser test state.
     await page.locator('.mode-control').click();
     assert.equal(await page.locator('body').getAttribute('data-mode'),'light');
