@@ -138,7 +138,8 @@ const assert=require('node:assert/strict');
     // Capture a fixed rectangular feature region so frames are stable despite changing stack height.
     {
       const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-      const {spawnSync}=require('node:child_process');
+      const {PNG}=require('pngjs');
+      const {GIFEncoder,quantize,applyPalette}=require('gifenc');
       const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-readme-motion-'));
       try{
         // The actual home product preview has a short execution/memory animation.
@@ -158,11 +159,20 @@ const assert=require('node:assert/strict');
           await panel.evaluate((el,t)=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=t;}},times[i]);
           await panel.screenshot({path:path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'),scale:'css'});
         }
-        // Use a common size because the native entry animation changes the panel geometry.
-        const output=path.join(dir,'preview.gif');
-        const ff=spawnSync('ffmpeg',['-y','-v','error','-framerate','3','-i',path.join(dir,'frame-%02d.png'),'-vf','scale=640:480:force_original_aspect_ratio=decrease:flags=lanczos,pad=640:480:(ow-iw)/2:(oh-ih)/2:color=0x111214,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=3','-loop','-1',output],{encoding:'utf8',timeout:30000});
-        assert.equal(ff.status,0,'GIF generation failed: '+ff.stderr);
-        const gif=fs.readFileSync(output);
+        // Encode real PNG captures with small, capture-only JavaScript dependencies.
+        const frames=times.map((_,i)=>PNG.sync.read(fs.readFileSync(path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'))));
+        const width=Math.max(...frames.map(f=>f.width)),height=Math.max(...frames.map(f=>f.height));
+        const encoder=GIFEncoder();
+        for(let i=0;i<frames.length;i++){
+          const f=frames[i],rgba=new Uint8Array(width*height*4);
+          for(let k=0;k<rgba.length;k+=4){rgba[k]=17;rgba[k+1]=18;rgba[k+2]=20;rgba[k+3]=255;}
+          const x=Math.floor((width-f.width)/2),y=Math.floor((height-f.height)/2);
+          for(let row=0;row<f.height;row++)rgba.set(f.data.subarray(row*f.width*4,(row+1)*f.width*4),((row+y)*width+x)*4);
+          const palette=quantize(rgba,96);
+          encoder.writeFrame(applyPalette(rgba,palette),width,height,{palette,delay:i===frames.length-1?1400:300,repeat:-1});
+        }
+        encoder.finish();
+        const gif=Buffer.from(encoder.bytes());
         assert.equal(gif.subarray(0,6).toString(),'GIF89a');
         assert.ok(gif.length<350000,'Keep the README animation compact');
         emit('feature-motion',gif);
