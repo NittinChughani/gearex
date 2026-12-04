@@ -166,7 +166,7 @@
       stack.append(card);
     }
     const heap=memoryPanel('Heap memory',step.heap.length+' allocation'+(step.heap.length===1?'':'s'));
-    if(!step.heap.length)heap.append(create('p','memory-empty','Arrays and objects will appear here as they are allocated.'));
+    if(!step.heap.length)heap.append(create('p','memory-empty',result.mode==='cpp-template-subset'?'No modeled dynamic allocations. Template objects are shown in their stack frames.':'Arrays and objects will appear here as they are allocated.'));
     for(const slot of step.heap){
       const card=create('div','heap-card');
       const label=create('div','stack-card-title');
@@ -186,6 +186,8 @@
       target.append(warning);
     }else if(result.mode==='sql-plan'){
       target.append(create('p','trace-coverage-note','SQL view explains query stages only. It does not execute SQL or invent results.'));
+    }else if(result.mode==='cpp-template-subset'){
+      target.append(create('p','trace-coverage-note','Concrete type bindings, caller references and object members are modeled in the stack. These are teaching values, not native memory addresses. Complex C++ features still require the real Compiler.'));
     }else{
       target.append(create('p','trace-coverage-note','This is a local teaching interpreter for common statements, loops, functions, arrays and objects—not a complete compiler or debugger. Some library calls, classes and advanced syntax are outside its scope.'));
     }
