@@ -380,3 +380,17 @@ test('C++ template mismatch and unsatisfied concept do not produce a successful 
   const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
  }
 });
+
+test('template reference parameters update the caller variables and expose alias bindings',()=>{
+ const code='#include <iostream>\ntemplate<class T> void swapValues(T& a,T& b){T temp=a; a=b; b=temp;}\nint main(){int x=4; int y=9; swapValues(x,y); std::cout<<x<<" "<<y;}';
+ const r=engine.run(code,'cpp');assert.deepEqual(r.errors,[]);assert.equal(r.steps.at(-1).output,'9 4');assert.ok(r.steps.some(s=>s.frames.some(f=>f.vars['ref a']==='x (caller variable)')));
+});
+test('template loops, const reference parameters, and specialization selection',()=>{
+ const code='#include <iostream>\ntemplate<class T> T repeat(T x,int n){T total=0; while(n>0){total+=x; n--;} return total;}\ntemplate<class T> T identity(const T& a){return a;}\ntemplate<> int identity<int>(const int& a){return a+1;}\nint main(){std::cout<<repeat(2,3)<<" "<<identity(4)<<" "<<identity(2.5);}';
+ const r=engine.run(code,'cpp');assert.deepEqual(r.errors,[]);assert.equal(r.steps.at(-1).output,'6 5 2.5');
+});
+test('template tracing rejects mutation of const references and private member access',()=>{
+ for(const code of ['template<class T> void f(const T& a){a=2;} int main(){int a=1; f(a);}','template<class T> class Box{T x;}; int main(){Box<int> b; return b.x;}']){
+ const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
+ }
+});
