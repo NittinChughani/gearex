@@ -408,3 +408,13 @@ test('uncaught and noexcept exceptions never become successful output',()=>{
  const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);assert.ok(!r.steps.some(s=>/Program ended/.test(s.note)));
  }
 });
+
+test('unsupported slicing and implementation-defined exception messages do not invent results',()=>{
+ for(const code of ['#include <stdexcept>\nint main(){try{throw std::runtime_error("bad");}catch(std::exception e){}}','#include <exception>\n#include <iostream>\nint main(){try{throw std::exception();}catch(const std::exception& e){std::cout<<e.what();}}']){
+   const r=engine.run(code,'cpp');assert.ok(r.errors.length,code);
+ }
+});
+test('standalone type traits and scalar vectors are routed to the advanced interpreter',()=>{
+ const r=engine.run('#include <iostream>\n#include <type_traits>\n#include <vector>\nint main(){std::vector<int> a(3,4);std::cout<<a.size()<<" "<<a[1]<<" "<<std::is_pointer_v<int*>;}','cpp');
+ assert.deepEqual(r.errors,[],JSON.stringify(r.errors));assert.equal(r.steps.at(-1).output,'3 4 1');
+});

@@ -127,3 +127,15 @@ for(const item of expandedTraceCases)test('extended trace agrees with native run
  try{const cpp=item.lang==='cpp',file=cpp?'main.cpp':'main.c';fs.writeFileSync(path.join(dir,file),item.code);command(cpp?'g++':'gcc',[cpp?'-std=c++20':'-std=c11',file,'-o','program'],dir);assert.equal(normalize(trace.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)));}
  finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('standalone STL range loops, vector constructors and sort agree with native C++',()=>{
+ const engine=require('../assets/gearex-engine.js');
+ const cases=vm.runInNewContext(source+'\nLESSONS.filter(l=>["cpp-vectors","cpp-array","cpp-algorithms"].includes(l.id))');
+ const code='#include <iostream>\n#include <vector>\n#include <array>\n#include <algorithm>\nint main(){std::vector<int> a(3,4); a.push_back(2); std::sort(a.begin(),a.end()); for(int n:a) std::cout<<n<<" "; std::array<int,2> b{5,7}; for(auto n:b) std::cout<<n<<" ";}';
+ for(const item of [...cases,{id:'standalone STL',code}]){
+  const r=engine.run(item.code,'cpp');assert.deepEqual(r.errors,[],item.id+': '+JSON.stringify(r.errors));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-stl-'));
+  try{fs.writeFileSync(path.join(dir,'main.cpp'),item.code);command('g++',['-std=c++20','main.cpp','-o','program'],dir);assert.equal(normalize(r.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)),item.id);}
+  finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }
+});

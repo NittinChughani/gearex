@@ -359,3 +359,7 @@ body[data-mode="dark"] .lesson-teaching-segment p{color:var(--gx-ink);opacity:.9
  .lesson-teaching-heading h4{font-size:15px}
  .lesson-teaching-segment p{font-size:13.5px;line-height:1.8}
 }
+
+/* Source timeline is always a dark code surface; keep code readable in either mode. */
+.trace-code-lines .trace-code-text{color:#E6EAEB;background:transparent}
+.trace-code-lines .trace-code-row.active .trace-code-text{color:#FFFFFF}

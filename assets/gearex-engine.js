@@ -214,7 +214,7 @@ function preprocessCpp(source){
    for(let i=0;i<ts.length;i++){
      if(ts[i]!=='defined'){a.push(ts[i]);continue;}
      const par=ts[i+1]==='(';if(par)i++;const name=ts[++i];ok(/^[A-Za-z_]\w*$/.test(name||''),'Invalid defined operand.');
-     if(par)ok(ts[++i]===')','Invalid defined expression.');a.push(macros.has(name)?'1':'0');
+     if(par)ok(ts[++i]===')','Invalid defined expression.');ok(!/^__/.test(name),'Implementation-defined predefined macros are not modeled.');a.push(macros.has(name)?'1':'0');
    }
    ts=expand(a);let p=0;
    const prec={'||':1,'&&':2,'==':3,'!=':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6};
@@ -242,7 +242,7 @@ function preprocessCpp(source){
      const s=clean(raw),m=/^\s*#\s*(\w+)\b(.*)$/.exec(s);
      if(!m){if(!active())continue;if(/^\s*#/.test(s))fail('Malformed preprocessor directive.');
        const before=tokens(s),after=expand(before);if(before.join('\0')!==after.join('\0')){
-         const expanded=after.join(' ').replace(/\s*::\s*/g,'::');out[line-1]=expanded;note('Expand macro tokens on line '+line+'.',expanded);
+         const expanded=after.join(' ');out[line-1]=expanded;note('Expand macro tokens on line '+line+'.',expanded);
        }else out[line-1]=s;continue;}
      const [,cmd,rest]=m,arg=rest.trim();
      if(['if','ifdef','ifndef'].includes(cmd)){
@@ -278,7 +278,7 @@ function preprocessCpp(source){
 }
 
 function hasCppTemplates(code){
- return /\btemplate\s*<|\b(?:try\s*\{|catch\s*\(|throw\b)|\b(?:std::)?(?:is_integral_v|is_floating_point_v|is_same_v|is_integral|is_floating_point|is_same)\s*</.test(String(code).replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,' '));
+ return /\btemplate\s*<|\b(?:try\s*\{|catch\s*\(|throw\b)|\b(?:std::)?(?:is_integral_v|is_floating_point_v|is_same_v|is_arithmetic_v|is_pointer_v|is_integral|is_floating_point|is_same|is_arithmetic|is_pointer)\s*<|\bstd::(?:vector|array)\s*</.test(String(code).replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,' '));
 }
 function cppTemplateTrace(source,parseOnly=false){
  const steps=[],warnings=[],errors=[],frames=[{name:'Global',vars:Object.create(null),bindings:Object.create(null)}],lines=String(source).split(/\r?\n/);
@@ -292,7 +292,9 @@ function cppTemplateTrace(source,parseOnly=false){
  const exceptionMatches=(from,to)=>{for(let n=from;n;n=exceptionParent(n)){if(n===to)return true;}return false;};
  const fail=(message,at=line,kind='unsupported')=>{const e=new Error(message);e.line=at;e.kind=kind;throw e;};
  const requireOk=(ok,msg,at=line,kind='unsupported')=>{if(!ok)fail(msg,at,kind);};
- const result=()=>({lang:'cpp',mode:'cpp-template-subset',steps,warnings,errors,pendingInput:null,consumedInputs:0,lines});
+ const cleanSource=String(source).replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,' ');
+ const feature=/\btemplate\s*</.test(cleanSource)?'template':/\b(?:try\s*\{|throw\b|catch\s*\()/.test(cleanSource)?'exception':'standard-library';
+ const result=()=>({lang:'cpp',mode:'cpp-template-subset',feature,steps,warnings,errors,pendingInput:null,consumedInputs:0,lines});
  const scalarTypes=new Set(['int','long','short','double','float','bool','char','void','auto','std::size_t','size_t','std::string','string','char*']);
  const integer=t=>['int','long','short','std::size_t','size_t','char','bool'].includes(t);
  const numeric=t=>integer(t)||t==='double'||t==='float';
@@ -328,7 +330,7 @@ function cppTemplateTrace(source,parseOnly=false){
    // A reference may be read as a scalar, but reference parameters are rejected below.
    const ref=eat('&');return {name:norm(name),ref,immutable};
   }
-  function typeArg(){if(/^\d+$/.test(peek()||''))return take();return type().name;}
+  function typeArg(){if(/^\d+$/.test(peek()||''))return take();const t=type();requireOk(!t.immutable&&!t.ref,'Qualified and reference template arguments are outside this subset.');return t.name;}
   function angleArgs(){need('<');const args=[];if(peek()!=='>'&&peek()!=='>>'){do{args.push(typeArg());}while(eat(','));}angleEnd();return args;}
   function templateParams(){
    need('template');need('<');const list=[];
@@ -391,13 +393,14 @@ function cppTemplateTrace(source,parseOnly=false){
    need(')');return list;
   }
   function body(){need('{');const nodes=[];while(peek()!=='}'){if(!peek())fail('Unclosed function body.',at(),'syntax');nodes.push(statement());}need('}');return nodes;}
-  function typeOfCatch(){const t=type();return t.name;}
+  function typeOfCatch(){return type();}
   function statement(){
    const loc=at();
    if(eat('{')){i--;return {k:'block',nodes:body(),line:loc};}
-   if(eat('try')){const nodes=body(),handlers=[];while(eat('catch')){const row=line;need('(');let type=null,name=null;if(!eat('...')){type=typeOfCatch();if(peek()!==')')name=ident();}need(')');handlers.push({type,name,nodes:body(),line:row});}requireOk(handlers.length&&handlers.every((h,j)=>h.type!==null||j===handlers.length-1),'try requires handlers; catch(...) must be last.',loc);return {k:'try',nodes,handlers,line:loc};}
+   if(eat('try')){const nodes=body(),handlers=[];while(eat('catch')){const row=line;need('(');let type=null,name=null,byRef=false,immutable=false;if(!eat('...')){const t=typeOfCatch();type=t.name;byRef=t.ref;immutable=t.immutable;if(peek()!==')')name=ident();}need(')');handlers.push({type,name,byRef,immutable,nodes:body(),line:row});}requireOk(handlers.length&&handlers.every((h,j)=>h.type!==null||j===handlers.length-1),'try requires handlers; catch(...) must be last.',loc);return {k:'try',nodes,handlers,line:loc};}
    if(eat('throw')){const expr=peek()===';'?null:expression();need(';');return {k:'throw',expr,line:loc};}
    if(eat('static_assert')){need('(');const test=expression();if(eat(',')){const msg=take();requireOk(msg[0]==='"','static_assert message must be a string.');}need(')');need(';');return {k:'assert',test,line:loc};}
+   if(eat('for')){need('(');const t=type();requireOk(!t.ref,'Reference range loops are outside this subset.');const name=ident();need(':');const iterable=expression();need(')');return {k:'range',type:t.name,name,iterable,body:statement(),line:loc};}
    if(eat('while')){need('(');const test=expression();need(')');return {k:'while',test,body:statement(),line:loc};}
    if(eat('return')){const expr=peek()===';'?null:expression();need(';');return {k:'return',expr,line:loc};}
    if(eat('if')){eat('constexpr');need('(');const test=expression();need(')');const yes=statement(),no=eat('else')?statement():null;return {k:'if',test,yes,no,line:loc};}
@@ -408,11 +411,11 @@ function cppTemplateTrace(source,parseOnly=false){
      if(/^[A-Za-z_]\w*$/.test(peek(1)||'')||peek(1)==='<'){
        try{t=type();}catch{t=null;}
        if(t&&/^[A-Za-z_]\w*$/.test(peek()||'')){
-         const name=ident();requireOk(!t.ref,'Local reference declarations are outside this subset.');let init=null,args=null;
-         if(eat('=')){if(eat('{')){args=[];if(peek()!=='}'){do{args.push(expression());}while(eat(','));}need('}');}else init=expression();}
-         else if(eat('(')){args=[];if(peek()!==')'){do{args.push(expression());}while(eat(','));}need(')');}
-         else if(eat('{')){args=[];if(peek()!=='}'){do{args.push(expression());}while(eat(','));}need('}');}
-         need(';');return {k:'decl',type:t.name,name,init,args,immutable:t.immutable,line:loc};
+         const name=ident();requireOk(!t.ref,'Local reference declarations are outside this subset.');let init=null,args=null,style='default';
+         if(eat('=')){if(eat('{')){style='list';args=[];if(peek()!=='}'){do{args.push(expression());}while(eat(','));}need('}');}else init=expression();}
+         else if(eat('(')){style='paren';args=[];if(peek()!==')'){do{args.push(expression());}while(eat(','));}need(')');}
+         else if(eat('{')){style='list';args=[];if(peek()!=='}'){do{args.push(expression());}while(eat(','));}need('}');}
+         need(';');return {k:'decl',type:t.name,name,init,args,style,immutable:t.immutable,line:loc};
        }
      }
      i=save;
@@ -494,7 +497,7 @@ function cppTemplateTrace(source,parseOnly=false){
      const f=active();if(Object.hasOwn(f.vars,node.name)){requireOk(readOnly||!f.readonly?.has(node.name),'Cannot modify const variable '+node.name,line,'semantic');return f.aliases?.[node.name]||[f.vars,node.name,f.types[node.name]];}
      if(f.object&&Object.hasOwn(f.object.fields,node.name))return [f.object.fields,node.name,f.object.types[node.name]];
    }
-   if(node.k==='index'){const owner=evaluate(node.owner),key=evaluate(node.key);const j=checkedIndex(owner,key);return [owner.array,j,owner.element||owner.array[j].type];}
+   if(node.k==='index'){requireOk(readOnly||node.owner.k!=='name'||!active().readonly?.has(node.owner.name),'Cannot modify a const container.');const owner=evaluate(node.owner),key=evaluate(node.key);const j=checkedIndex(owner,key);return [owner.array,j,owner.element||owner.array[j].type];}
    if(node.k==='member'){const owner=evaluate(node.owner);if(owner.object&&Object.hasOwn(owner.object.fields,node.name)){requireOk(owner.object.def.fields.find(x=>x.name===node.name)?.access==='public','Field is not public: '+node.name,line,'semantic');return [owner.object.fields,node.name,owner.object.types[node.name]];}}
    fail('Assignment target outside this template subset.');
   }
@@ -549,6 +552,7 @@ function cppTemplateTrace(source,parseOnly=false){
      if(p.pack){values.push({name:p.name,value:{type:'pack',pack:args.slice(k)}});k=args.length;continue;}
      const target=substitute(p.type,b),a=args[k],slot=slots[k++];if(target!==a.type)rank++;
      if(p.ref&&!p.immutable&&(!slot||slot.readonly||slot[2]!==target))return null;
+     if((a.object||a.array||a.iterator)&&!p.ref)return null;
      const alias=p.ref&&slot&&slot[2]===target?slot:null;
      values.push({name:p.name,value:convert(a,target),alias,immutable:p.immutable});
    }}catch{return null;}
@@ -623,10 +627,10 @@ function cppTemplateTrace(source,parseOnly=false){
    }finally{frames.pop();}
    return {type:c.name,object};
   }
-  function makeException(type,args){requireOk(isException(type),'Unknown exception type '+type);requireOk(args.length<=1&&(!args.length||['char*','std::string'].includes(args[0].type)),'Only standard message constructors are modeled.');return {...v(type,args.length?args[0].value:type),exception:true};}
-  function trait(name,args){const key=name.replace(/^std::/,'').replace(/_v$/,'');const types=(args||[]).map(x=>substitute(x));requireOk(types.length===(key==='is_same'?2:1),'Wrong number of type trait arguments.');const answer=key==='is_integral'?integer(types[0]):key==='is_floating_point'?['float','double'].includes(types[0]):key==='is_same'?types[0]===types[1]:key==='is_arithmetic'?numeric(types[0]):key==='is_pointer'?types[0].endsWith('*'):null;requireOk(answer!==null,'Type trait not modeled: '+name);snapshot(line,'Evaluate '+name+'<'+types.join(', ')+'> → '+answer+'.');return v('bool',answer);}
+  function makeException(type,args){requireOk(isException(type),'Unknown exception type '+type);const messageRequired=exceptionMatches(type,'std::logic_error')||exceptionMatches(type,'std::runtime_error');requireOk(messageRequired?args.length===1&&['char*','std::string'].includes(args[0].type):args.length===0,'No matching modeled standard exception constructor.');return {...v(type,args.length?args[0].value:type),exception:true,messageKnown:messageRequired};}
+  function trait(name,args){const key=name.replace(/^std::/,'').replace(/_v$/,'');const types=(args||[]).map(x=>substitute(x));requireOk(types.every(x=>scalarTypes.has(x)||scalarTypes.has(x.replace(/\*$/,''))||Boolean(classes[x])||isException(x)),'Type trait argument is outside the modeled type set.');requireOk(types.length===(key==='is_same'?2:1),'Wrong number of type trait arguments.');const answer=key==='is_integral'?integer(types[0]):key==='is_floating_point'?['float','double'].includes(types[0]):key==='is_same'?types[0]===types[1]:key==='is_arithmetic'?numeric(types[0]):key==='is_pointer'?types[0].endsWith('*'):null;requireOk(answer!==null,'Type trait not modeled: '+name);snapshot(line,'Evaluate '+name+'<'+types.join(', ')+'> → '+answer+'.');return v('bool',answer);}
   function checkedIndex(owner,key){requireOk(owner.array&&integer(key.type),'Indexed access requires a supported container and integral index.');const j=Number(key.value);requireOk(Number.isInteger(j)&&j>=0&&j<owner.array.length,'Index outside modeled container bounds.',line,'runtime');return j;}
-  function container(t,args){const m=/^std::(vector|array)<([^,<>]+)(?:,(\d+))?>$/.exec(t);requireOk(m&&scalarTypes.has(m[2])&&m[2]!=='auto'&&m[2]!=='void','Only scalar std::vector/std::array are modeled.');const size=m[1]==='array'?Number(m[3]):args.length;requireOk(Number.isInteger(size)&&size<=80&&args.length<=size,'Container exceeds teaching limit or has invalid size.');return {type:t,element:m[2],array:Array.from({length:size},(_,i)=>i<args.length?convert(args[i],m[2]):zero(m[2]))};}
+  function container(t,args,style){const m=/^std::(vector|array)<([^,<>]+)(?:,(\d+))?>$/.exec(t);requireOk(m&&scalarTypes.has(m[2])&&m[2]!=='auto'&&m[2]!=='void','Only scalar std::vector/std::array are modeled.');requireOk(m[1]!=='array'||style==='list','std::array requires list initialization in this trace subset.');let size=m[1]==='array'?Number(m[3]):args.length;if(m[1]==='vector'&&style==='paren'){requireOk(args.length>=1&&args.length<=2&&integer(args[0].type),'Unsupported vector size constructor.');size=Number(args[0].value);requireOk(Number.isInteger(size)&&size>=0&&size<=80,'Container size exceeds teaching limit.');const fill=args.length===2?convert(args[1],m[2]):zero(m[2]);args=Array.from({length:size},()=>({...fill}));}requireOk(Number.isInteger(size)&&size>=0&&size<=80&&args.length<=size,'Container exceeds teaching limit or has invalid size.');return {type:t,element:m[2],array:Array.from({length:size},(_,i)=>i<args.length?convert(args[i],m[2]):zero(m[2]))};}
   function evaluate(n){
    line=n.line;
    if(n.k==='lit')return n.value;
@@ -648,16 +652,20 @@ function cppTemplateTrace(source,parseOnly=false){
      if(callee.k==='name'){
        if(isException(callee.name))return makeException(callee.name,args);
        if(['std::min','std::max'].includes(callee.name)){requireOk(args.length===2&&args[0].type===args[1].type,'min/max require two equal supported types.');return truth(binary(callee.name==='std::min'?'<':'>',args[0],args[1]))?args[0]:args[1];}
+       if(callee.name==='std::sort'){requireOk(args.length===2&&args[0].iterator&&args[1].iterator,'sort requires a modeled begin/end range.');const a=args[0].iterator,b=args[1].iterator;requireOk(a.owner===b.owner&&a.mutable&&b.mutable&&a.index<=b.index&&b.index<=a.owner.array.length,'Invalid or const sort range.');const items=a.owner.array.slice(a.index,b.index);requireOk(items.every(x=>numeric(x.type)||x.type==='std::string'),'sort element type outside scalar subset.');items.sort((x,y)=>truth(binary('<',x,y))?-1:truth(binary('>',x,y))?1:0);a.owner.array.splice(a.index,items.length,...items);snapshot(n.line,'Sort the modeled range in ascending order.');return v('void',null);}
        if(callee.name==='std::swap'){requireOk(slots.length===2&&slots.every(x=>x&&!x.readonly)&&slots[0][2]===slots[1][2]&&numeric(args[0].type),'std::swap requires two mutable same-type scalar variables.');slots[0][0][slots[0][1]]=args[1];slots[1][0][slots[1][1]]=args[0];snapshot(n.line,'Swap caller variable values.');return v('void',null);}
        return invoke(selectFunction(callee.name,callee.explicit,args,slots));
      }
      if(callee.k==='static'){const c=classInstance(callee.owner.name,callee.owner.explicit);const methods=c.def.methods.filter(m=>m.name===callee.name&&m.isStatic&&m.access==='public'&&m.params.length===args.length);requireOk(methods.length===1,'No unique static member '+callee.name);snapshot(n.line,'Select '+c.selected+' for '+c.name+'.');return invoke(methodMatch(methods[0],c.b,args),null,c.name+'::'+callee.name+'()');}
      if(callee.k==='member'){const obj=evaluate(callee.owner);
-       if(obj.exception&&callee.name==='what'&&!args.length)return v('char*',obj.value);
-       if(obj.array){const method=callee.name;
+       if(obj.exception&&callee.name==='what'&&!args.length){requireOk(obj.messageKnown,'The native what() message is implementation-defined for this exception.');return v('char*',obj.value);}
+       if(obj.array){const method=callee.name;const mutable=callee.owner.k!=='name'||!active().readonly?.has(callee.owner.name);
+         if(['begin','end'].includes(method)&&!args.length)return {type:'iterator',iterator:{owner:obj,index:method==='begin'?0:obj.array.length,mutable}};
+         if(['front','back'].includes(method)&&!args.length){requireOk(obj.array.length,'Cannot access empty container.');return obj.array[method==='front'?0:obj.array.length-1];}
+         if(['push_back','pop_back'].includes(method))requireOk(mutable,'Cannot modify a const container.');
          if(method==='size'&&!args.length)return v('std::size_t',obj.array.length);
          if(method==='empty'&&!args.length)return v('bool',obj.array.length===0);
-         if(method==='at'&&args.length===1){if(!integer(args[0].type)||Number(args[0].value)<0||Number(args[0].value)>=obj.array.length)throw new CppThrown(makeException('std::out_of_range',[v('char*','container index out of range')]));return obj.array[checkedIndex(obj,args[0])];}
+         if(method==='at'&&args.length===1){if(!integer(args[0].type)||Number(args[0].value)<0||Number(args[0].value)>=obj.array.length)throw new CppThrown({...makeException('std::out_of_range',[v('char*','container index out of range')]),messageKnown:false});return obj.array[checkedIndex(obj,args[0])];}
          if(method==='push_back'&&args.length===1&&obj.type.startsWith('std::vector<')){requireOk(obj.array.length<80,'Container size limit reached.');obj.array.push(convert(args[0],obj.element));snapshot(n.line,'Append a vector element.');return v('void',null);}
          if(method==='pop_back'&&!args.length&&obj.type.startsWith('std::vector<')){requireOk(obj.array.length,'Cannot pop an empty vector.');obj.array.pop();snapshot(n.line,'Remove last vector element.');return v('void',null);}
          fail('Unsupported container member '+method+'.');
@@ -671,17 +679,18 @@ function cppTemplateTrace(source,parseOnly=false){
   function execute(nodes){
    for(const n of nodes){line=n.line;if(++work>550)fail('Template trace step limit reached.');
      const f=active();
-     if(n.k==='throw'){const value=n.expr?evaluate(n.expr):handled.at(-1)?.value;requireOk(value,'Rethrow requires an active handled exception.',n.line,'semantic');requireOk(!value.object&&!value.array&&!value.pack&&value.type!=='void','Unsupported thrown object.');snapshot(n.line,(n.expr?'Throw ':'Rethrow ')+value.type+': '+show(value)+'.');throw new CppThrown(value);}
-     if(n.k==='try'){try{const r=executeScope(n.nodes);if(r)return r;}catch(e){if(!(e instanceof CppThrown))throw e;const h=n.handlers.find(h=>h.type===null||exceptionMatches(e.value.type,h.type));if(!h)throw e;snapshot(h.line,'Catch '+e.value.type+' with '+(h.type||'...')+'.');handled.push(e);try{if(h.name){requireOk(!Object.hasOwn(f.vars,h.name),'Catch-variable shadowing is outside this subset.');f.vars[h.name]=e.value;f.types[h.name]=h.type;f.readonly?.add(h.name);}const r=executeScope(h.nodes);if(r)return r;}finally{if(h.name){delete f.vars[h.name];delete f.types[h.name];f.readonly?.delete(h.name);}handled.pop();}}continue;}
+     if(n.k==='throw'){const value=n.expr?evaluate(n.expr):handled.at(-1)?.value;requireOk(value,'Rethrow requires an active handled exception.',n.line,'semantic');requireOk(!value.object&&!value.array&&!value.pack&&value.type!=='void'&&value.type!=='char*','Unsupported thrown object or pointer.');snapshot(n.line,(n.expr?'Throw ':'Rethrow ')+value.type+': '+show(value)+'.');throw new CppThrown(value);}
+     if(n.k==='try'){try{const r=executeScope(n.nodes);if(r)return r;}catch(e){if(!(e instanceof CppThrown))throw e;const h=n.handlers.find(h=>h.type===null||exceptionMatches(e.value.type,h.type));if(!h)throw e;requireOk(!h.type||h.byRef||h.type===e.value.type,'Catching a derived exception by base value (object slicing) is outside this subset.',h.line);snapshot(h.line,'Catch '+e.value.type+' with '+(h.type||'...')+'.');handled.push(e);try{if(h.name){requireOk(!Object.hasOwn(f.vars,h.name),'Catch-variable shadowing is outside this subset.');f.vars[h.name]=e.value;f.types[h.name]=h.type;f.readonly?.add(h.name);}const r=executeScope(h.nodes);if(r)return r;}finally{if(h.name){delete f.vars[h.name];delete f.types[h.name];f.readonly?.delete(h.name);}handled.pop();}}continue;}
      if(n.k==='assert'){requireOk(truth(evaluate(n.test)),'static_assert condition failed.',n.line,'semantic');snapshot(n.line,'static_assert condition satisfied.');continue;}
      if(n.k==='return'){const value=n.expr?evaluate(n.expr):v('void',null);snapshot(n.line,'Return '+show(value)+'.');return {value};}
      if(n.k==='block'){const r=executeScope(n.nodes);if(r)return r;continue;}
      if(n.k==='if'){const yes=truth(evaluate(n.test));snapshot(n.line,yes?'Condition true.':'Condition false.');const branch=yes?n.yes:n.no;if(branch){const r=executeScope([branch]);if(r)return r;}continue;}
+     if(n.k==='range'){const iterable=evaluate(n.iterable);requireOk(iterable.array,'Range loop requires a modeled container.');requireOk(!Object.hasOwn(f.vars,n.name),'Range variable shadowing is outside this subset.');const items=iterable.array.slice();for(let j=0;j<items.length;j++){const x=items[j],type=substitute(n.type);f.vars[n.name]=convert(x,type);f.types[n.name]=type==='auto'?x.type:type;snapshot(n.line,'Range loop: '+n.name+' = '+show(f.vars[n.name])+'.');try{const r=executeScope([n.body]);if(r)return r;requireOk(iterable.array.length===items.length,'Container size changed during range loop.');}finally{delete f.vars[n.name];delete f.types[n.name];}}continue;}
      if(n.k==='while'){let iterations=0;for(;;){const yes=truth(evaluate(n.test));snapshot(n.line,yes?'While condition true.':'While condition false.');if(!yes)break;requireOk(++iterations<=160,'Template loop iteration limit reached.');const r=executeScope([n.body]);if(r)return r;}continue;}
      if(n.k==='decl'){
        requireOk(!Object.hasOwn(f.vars,n.name),'Variable shadowing is outside this template subset.');
        let t=substitute(n.type),value=null;
-       if(/^std::(?:vector|array)</.test(t)){requireOk(!n.init,'Container copy initialization is outside this subset.');value=container(t,(n.args||[]).map(evaluate));}
+       if(/^std::(?:vector|array)</.test(t)){requireOk(!n.init,'Container copy initialization is outside this subset.');value=container(t,(n.args||[]).map(evaluate),n.style);}
        else if(isException(t)){value=makeException(t,(n.args||[]).map(evaluate));requireOk(!n.init,'Exception copy initialization is outside this subset.');}
        else if(/^[A-Za-z_]\w*</.test(t)||classes[t]){requireOk(!n.init,'Class copy initialization is outside this subset.');value=construct(t,(n.args||[]).map(evaluate));t=value.type;}
        else{requireOk(scalarTypes.has(t),'Unsupported declaration type '+t);if(n.init)value=convert(evaluate(n.init),t);else if(n.args!==null){requireOk(n.args.length<=1,'Scalar initialization requires at most one value.');value=n.args.length?convert(evaluate(n.args[0]),t):zero(t);}else if(t==='std::string')value=zero(t);}
@@ -689,7 +698,7 @@ function cppTemplateTrace(source,parseOnly=false){
        f.vars[n.name]=value;f.types[n.name]=t;if(n.immutable)f.readonly?.add(n.name);snapshot(n.line,'Declare '+t+' '+n.name+(value?' = '+show(value):' (uninitialized)')+'.');continue;
      }
      if(n.k==='assign'){const [store,key,t]=targetSlot(n.target);let value=evaluate(n.value);if(n.add){requireOk(store[key]!==null,'Read of an uninitialized value.');value=binary('+',store[key],value);}store[key]=convert(value,t);snapshot(n.line,'Assign '+key+' = '+show(store[key])+'.');continue;}
-     if(n.k==='print'){for(const arg of n.args){const value=evaluate(arg);requireOk(!value.object&&!value.array&&!value.pack&&value.type!=='void','Stream insertion for this type is outside the template subset.');output+=stream(value);}requireOk(output.length<=20000,'Output limit reached.');snapshot(n.line,'Write to standard output.');continue;}
+     if(n.k==='print'){for(const arg of n.args){const value=evaluate(arg);requireOk(!value.object&&!value.array&&!value.pack&&!value.iterator&&!value.exception&&value.type!=='void','Stream insertion for this type is outside the template subset.');output+=stream(value);}requireOk(output.length<=20000,'Output limit reached.');snapshot(n.line,'Write to standard output.');continue;}
      if(n.k==='expr'){evaluate(n.expr);snapshot(n.line,'Complete function call.');continue;}
      fail('Unsupported statement in template trace.');
    }

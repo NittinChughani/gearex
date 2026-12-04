@@ -118,7 +118,7 @@ For example, the **C Variables & Data Types** lesson explains why an `int` holds
 | C# | Generic classes/methods, constraints and variance, exception filters and rethrow, using and async task failures |
 | SQL (SQLite) | Transactions and rollback, constraints/upsert, reusable queries and host-API parameter binding |
 
-**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, with a bounded C++ template interpreter, not a general compiler, generic type checker or exception unwinder. Ten C++ template and exception extension examples now support local visualization; other advanced extensions use the real Compiler. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. The Compiler defaults to C++20 in its C++ standard selector and retains C++17 for compatibility. It sends `g++-15-cpp20` for C++20 and `g++-15` for C++17; C++20 concepts require the former. Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
+**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, with a bounded C++ template interpreter, not a general compiler, generic type checker or native debugger. Ten C++ template and exception extension examples now support local visualization; other advanced extensions use the real Compiler. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. The Compiler defaults to C++20 in its C++ standard selector and retains C++17 for compatibility. It sends `g++-15-cpp20` for C++20 and `g++-15` for C++17; C++20 concepts require the former. Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
 
 ## Meet the Code Visualizer
 
@@ -144,9 +144,32 @@ Use a short example from a lesson, write your own source, or click **Trace my co
 
 **Validation scope:** the local preflight identifies common missing semicolons in C, C++, Java and C# declarations, assignments, output statements and returns—not just variable declarations. It also checks malformed initializers, unmatched brackets, unclosed string literals and common Python colon/indentation mistakes. JavaScript and Python do not require semicolons at the end of ordinary statements. It also checks for runtime and unsupported-subset issues that can be observed without additional input. The visualizer supports grouped declarations like `int a,b;` and `int a=3, b=5;`. These are **basic checks, not a complete compiler or language syntax certification**; other errors may be discovered after input is provided. Use **Compiler** for full language diagnostics.
 
-**Headers and namespaces:** The visualizer recognizes C/C++ `#include` and `using namespace std;` directives as setup steps. Some common math functions such as `sqrt`, `pow`, `abs` and `sin` can be traced in simple examples, but it **does not execute arbitrary header implementations or third-party libraries**. Full compilation uses the remote Compiler with whichever headers the provider actually has installed.
+**Headers and namespaces:** The visualizer recognizes literal C/C++ system `#include` and `using namespace std;` as setup syntax and models selected library APIs. It does not open native or local header files. Some common math functions such as `sqrt`, `pow`, `abs` and `sin` can be traced in simple examples, but it **does not execute arbitrary header implementations or third-party libraries**. Full compilation uses the remote Compiler with whichever headers the provider actually has installed.
 
 **Accuracy and scope:** the visualizer is a browser-based *educational interpreter* for supported foundational features, **not a full debugger or complete language runtime**. Advanced operations and unsupported library calls can stop with a coverage note. For SQL, the visualizer explains query stages; use the Compiler to run SQL queries and see actual results.
+
+### C/C++ preprocessor, exceptions and standard-library models
+
+The visualizer now performs bounded single-file preprocessing for object-like and named function-like macros, `#undef`, `#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`, and `#pragma once`. Active directives and expansions appear as trace steps with original source lines. Literal system includes are recognized; the browser does not read native headers, user files or compiler-defined macros. Token pasting, stringification, variadic macros, arbitrary pragmas and full preprocessor arithmetic are outside this subset.
+
+The typed C++ trace models scalar and selected standard exception values, `try` / typed `catch` / `catch (...)`, rethrowing, public inherited exception constructors, scope destruction and unwinding, and non-throwing function violations. It also models `std::is_integral`, `is_floating_point`, `is_same`, `is_arithmetic`, `is_pointer` and their `_v` forms, `if constexpr`, simple `static_assert`, scalar vector/array construction, indexing, size, push/pop, range loops, front/back and modeled begin/end sorting, plus scalar `std::min`, `max`, `swap`. These are teaching models of selected library APIs, not full native header implementations, STL allocators, compiler metaprogramming or a general debugger. Unsupported behavior is diagnosed; use the real Compiler for full native execution. Ten advanced C++ lesson examples now have visualization buttons; course totals and certificate eligibility are unchanged.
+
+### C++ template tracing
+
+The Code Visualizer now executes a bounded C++ template subset locally: scalar function template deduction, explicit arguments, simple overload resolution, explicit function specialization, scalar reference parameters and while loops, basic class templates with scalar fields and constructors, default and non-type integer parameters, exact and pointer-pattern class specializations, arithmetic parameter-pack folds, and `std::integral` / `std::floating_point` constraints. All eleven published template and advanced exception lesson examples are tested against native C++20 output; selected standalone STL examples are also compared. The stack shows concrete template bindings, arguments, returns and modeled object values, not actual machine memory addresses. No source is evaluated with JavaScript eval or sent to a remote compiler for tracing. Unsupported constructs still report a coverage or semantic diagnostic; this is not a general C++ compiler/debugger. General C++ exception semantics, arbitrary templates, inheritance, complex overload ranking, full STL internals and other language features remain outside the supported trace subset. Use Compiler for these programs.
+
+
+#### See the advanced visualizer in action
+
+The following are actual screenshots captured by the repository's Chromium browser tests from the working GearEx interface, using public demonstration programs. They show the source timeline, step explanation, modeled call stack and output at representative execution steps.
+
+| Capture | What to look for |
+|:--|:--|
+| **Macro expansion** | The original source is preserved while the preprocessor step displays the expanded expression. |
+| **Exception unwinding** | The throwing function's stack frame and local guard are shown as destruction begins. |
+| **Type traits and containers** | The template binding and vector's updated elements appear together in the call stack. |
+
+<!-- GEAREX_ADVANCED_CAPTURE_PLACEHOLDER -->
 
 ## A learning flow that measures understanding
 
@@ -316,12 +339,3 @@ Contributions that improve lesson quality, compiler reliability, tracing coverag
   <p>A Computer Science &amp; Engineering student building useful open-source tools that help people learn and solve everyday problems.</p>
   <sub>Made for people who learn by building · MIT License</sub>
 </div>
-### C/C++ preprocessor, exceptions and standard-library models
-
-The visualizer now performs bounded single-file preprocessing for object-like and named function-like macros, `#undef`, `#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`, and `#pragma once`. Active directives and expansions appear as trace steps with original source lines. Literal system includes are recognized; the browser does not read native headers, user files or compiler-defined macros. Token pasting, stringification, variadic macros, arbitrary pragmas and full preprocessor arithmetic are outside this subset.
-
-The typed C++ trace models scalar and selected standard exception values, `try` / typed `catch` / `catch (...)`, rethrowing, public inherited exception constructors, scope destruction and unwinding, and non-throwing function violations. It also models `std::is_integral`, `is_floating_point`, `is_same`, `is_arithmetic`, `is_pointer` and their `_v` forms, `if constexpr`, simple `static_assert`, selected scalar vector/array operations, and scalar `std::min`, `max`, `swap`. These are teaching models of selected library APIs, not full native header implementations, STL allocators, compiler metaprogramming or a general debugger. Unsupported behavior is diagnosed; use the real Compiler for full native execution. Ten advanced C++ lesson examples now have visualization buttons; course totals and certificate eligibility are unchanged.
-
-### C++ template tracing
-
-The Code Visualizer now executes a bounded C++ template subset locally: scalar function template deduction, explicit arguments, simple overload resolution, explicit function specialization, scalar reference parameters and while loops, basic class templates with scalar fields and constructors, default and non-type integer parameters, exact and pointer-pattern class specializations, arithmetic parameter-pack folds, and `std::integral` / `std::floating_point` constraints. The seven template lesson examples are tested against native C++20 output. The stack shows concrete template bindings, arguments, returns and modeled object values, not actual machine memory addresses. No source is evaluated with JavaScript eval or sent to a remote compiler for tracing. Unsupported constructs still report a coverage or semantic diagnostic; this is not a general C++ compiler/debugger. General C++ exception semantics, arbitrary templates, inheritance, complex overload ranking, full STL internals and other language features remain outside the supported trace subset. Use Compiler for these programs.
