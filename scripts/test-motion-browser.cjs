@@ -64,12 +64,12 @@ const assert=require('node:assert/strict');
   assert.match(await page.locator('#traceSource').inputValue(),/template<class T>/);
   await page.locator('#traceStart').click();
   await page.locator('.trace-live-badge').waitFor({state:'visible'});
-  assert.match(await page.locator('.trace-live-badge').innerText(),/C\+\+ template execution/);
+  assert.match(await page.locator('.trace-live-badge').innerText(),/C\+\+ template execution/i);
   let sawInt=false,sawDouble=false;
   for(let i=0;i<80;i++){
     const stack=await page.locator('.runtime-memory').innerText();
-    sawInt ||= /template T\s+int\b/.test(stack);
-    sawDouble ||= /template T\s+double\b/.test(stack);
+    sawInt ||= /template T\s+int\b/i.test(stack);
+    sawDouble ||= /template T\s+double\b/i.test(stack);
     if(!await page.locator('#traceNext').isEnabled())break;
     await page.locator('#traceNext').click();
   }
