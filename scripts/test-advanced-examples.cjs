@@ -19,7 +19,7 @@ function command(program,args,cwd,timeout=90000){
 test('all 34 extensions have a dedicated quiz and all seven languages are represented',()=>{
  assert.equal(lessons.length,34);assert.equal(questions.length,34);
  assert.equal(new Set(lessons.map(l=>l.lang)).size,7);
- for(const lesson of lessons){assert.equal(lesson.execution,'compiler');assert.ok(questions.some(q=>q.id===lesson.id+'-q'));}
+ for(const lesson of lessons){assert.ok(['compiler','trace'].includes(lesson.execution));assert.ok(questions.some(q=>q.id===lesson.id+'-q'));}
 });
 for(const lesson of lessons)test('native example: '+lesson.id,()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-advanced-'));
@@ -53,4 +53,19 @@ for(const lesson of lessons)test('native example: '+lesson.id,()=>{
    }
    assert.equal(normalize(output),normalize(lesson.output));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('every published C++ template lesson matches native C++20 output in local visualization',()=>{
+ const engine=require('../assets/gearex-engine.js');
+ const examples=vm.runInNewContext(source+'\nLESSONS.filter(l=>l.id==="cpp-templates"||l.execution==="trace")');
+ assert.equal(examples.length,7);
+ for(const lesson of examples){
+   const check=engine.validate(lesson.code,'cpp');assert.equal(check.ok,true,lesson.id+': '+JSON.stringify(check.issues));
+   const trace=engine.run(lesson.code,'cpp');assert.deepEqual(trace.errors,[],lesson.id);
+   assert.equal(normalize(trace.steps.at(-1).output),normalize(lesson.output),lesson.id);
+   assert.ok(trace.steps.some(s=>s.frames.length>1),lesson.id);
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-template-'));
+   try{fs.writeFileSync(path.join(dir,'main.cpp'),lesson.code);command('g++',['-std=c++20','main.cpp','-o','program'],dir);assert.equal(normalize(trace.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)),lesson.id);}
+   finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }
 });

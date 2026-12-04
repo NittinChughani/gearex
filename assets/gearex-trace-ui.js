@@ -136,7 +136,7 @@
     prev.disabled=index===0;next.disabled=index===last;
     target.replaceChildren();
     const head=create('div','trace-live-heading');
-    head.append(create('span','trace-live-badge',result.mode==='sql-plan'?'Query outline':'Native execution · teaching subset'),
+    head.append(create('span','trace-live-badge',result.mode==='sql-plan'?'Query outline':result.mode==='cpp-template-subset'?'C++ template execution · teaching subset':'Native execution · teaching subset'),
       create('span','trace-live-counter','Step '+String(index).padStart(2,'0')+' / '+String(last).padStart(2,'0')));
     target.append(head);
     const explanation=create('div','trace-explanation');
