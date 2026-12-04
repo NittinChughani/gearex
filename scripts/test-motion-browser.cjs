@@ -77,38 +77,131 @@ const assert=require('node:assert/strict');
   assert.match(await page.locator('.runtime-console').innerText(),/7\s+4\.5/);
   assert.equal(await page.locator('#traceNext').isEnabled(),false);
 
-  // Capture actual rendered trace panels for documentation, using only local public demo code.
-  // CI log chunks are retrieved by the documentation maintainer and committed as JPEG blobs.
-  async function captureTrace(name,source,when,expected){
+  // Exercise advanced C++ behavior without publishing lesson-specific screenshots.
+  async function verifyAdvancedTrace(name,source,when,expected){
     await page.locator('#traceLanguage').selectOption('cpp');
     await page.locator('#traceSource').fill(source);
     await page.locator('#traceStart').click();
     await page.locator('.trace-live-badge').waitFor({state:'visible'});
-    let capture=null;
+    let observed=false;
     for(let i=0;i<160;i++){
       const info=await page.locator('.trace-explanation').innerText();
-      if(!capture&&when.test(info)){
-        await page.locator('#traceSteps').scrollIntoViewIfNeeded();
-        capture=await page.locator('#traceSteps').screenshot({type:'jpeg',quality:72,animations:'disabled',scale:'css'});
-      }
+      if(when.test(info))observed=true;
       if(!await page.locator('#traceNext').isEnabled())break;
       await page.locator('#traceNext').click();
     }
-    assert.ok(capture,name+' representative step not found');
+    assert.ok(observed,name+' representative step not found');
     assert.equal(await page.locator('#traceNext').isEnabled(),false,name+' did not finish');
     assert.match(await page.locator('.runtime-console').innerText(),expected);
-    if(process.env.GEAREX_CAPTURE_README==='1'){
-      const b64=capture.toString('base64'),parts=b64.match(/.{1,3000}/g);
-      parts.forEach((chunk,index)=>console.log('GEAREX_CAPTURE '+name+' '+index+'/'+parts.length+' '+chunk));
-    }
+
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await captureTrace('preprocessor','#include <iostream>\n#define SIZE 5\n#define SCALE(x) ((x) * SIZE)\n#if SIZE == 5\ntemplate<class T> T scale(T x) {\n  return SCALE(x);\n}\n#else\n#error wrong size\n#endif\nint main() { std::cout << scale(10); }',/Expand macro tokens on line 6/,/50/);
-  await captureTrace('exception','#include <iostream>\n#include <stdexcept>\nstruct Guard {\n  Guard() { std::cout << "Acquire\\n"; }\n  ~Guard() { std::cout << "Release\\n"; }\n};\nvoid work() {\n  Guard g;\n  throw std::runtime_error("Failed");\n}\nint main() {\n  try { work(); }\n  catch (const std::exception& e) {\n    std::cout << e.what();\n  }\n}',/Stack unwinding: destroy g/,/Acquire\s+Release\s+Failed/);
-  await captureTrace('traits-stl','#include <iostream>\n#include <vector>\n#include <type_traits>\ntemplate<class T> T total() {\n  static_assert(std::is_integral_v<T>);\n  std::vector<T> values{2, 4};\n  values.push_back(6);\n  return values[0] + values[1] + values[2];\n}\nint main() { std::cout << total<int>(); }',/Append a vector element/,/12/);
+  await verifyAdvancedTrace('preprocessor','#include <iostream>\n#define SIZE 5\n#define SCALE(x) ((x) * SIZE)\n#if SIZE == 5\ntemplate<class T> T scale(T x) {\n  return SCALE(x);\n}\n#else\n#error wrong size\n#endif\nint main() { std::cout << scale(10); }',/Expand macro tokens on line 6/,/50/);
+  await verifyAdvancedTrace('exception','#include <iostream>\n#include <stdexcept>\nstruct Guard {\n  Guard() { std::cout << "Acquire\\n"; }\n  ~Guard() { std::cout << "Release\\n"; }\n};\nvoid work() {\n  Guard g;\n  throw std::runtime_error("Failed");\n}\nint main() {\n  try { work(); }\n  catch (const std::exception& e) {\n    std::cout << e.what();\n  }\n}',/Stack unwinding: destroy g/,/Acquire\s+Release\s+Failed/);
+  await verifyAdvancedTrace('traits-stl','#include <iostream>\n#include <vector>\n#include <type_traits>\ntemplate<class T> T total() {\n  static_assert(std::is_integral_v<T>);\n  std::vector<T> values{2, 4};\n  values.push_back(6);\n  return values[0] + values[1] + values[2];\n}\nint main() { std::cout << total<int>(); }',/Append a vector element/,/12/);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.setViewportSize({width:1280,height:900});
+
+  // Optional documentation-only captures: isolated dark-mode product features.
+  if(process.env.GEAREX_CAPTURE_README==='1'){
+    await page.setViewportSize({width:1440,height:1000});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    if(await page.locator('body').getAttribute('data-mode')!=='dark')await page.locator('.mode-control').click();
+    assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
+    const emit=(name,buffer)=>{
+      const chunks=buffer.toString('base64').match(/.{1,3000}/g);
+      chunks.forEach((chunk,index)=>console.log('GEAREX_CAPTURE '+name+' '+index+'/'+chunks.length+' '+chunk));
+    };
+    const shot=async(name,selector)=>{
+      const panel=page.locator(selector);
+      await panel.waitFor({state:'visible'});
+      await panel.scrollIntoViewIfNeeded();
+      emit(name,await panel.screenshot({type:'jpeg',quality:82,animations:'disabled',scale:'css'}));
+    };
+    await page.evaluate(()=>location.hash='trace');
+    await page.locator('#traceSource').waitFor({state:'visible'});
+    await page.locator('#traceLanguage').selectOption('py');
+    await page.locator('#traceSource').fill('values = [2, 4]\nalias = values\nalias.append(6)\nprint(values)');
+    await page.locator('#traceStart').click();
+    await page.locator('.gear-runtime-grid').waitFor({state:'visible'});
+    for(let i=0;i<60;i++){
+      if((await page.locator('.runtime-console').innerText()).includes('[2, 4, 6]'))break;
+      assert.equal(await page.locator('#traceNext').isEnabled(),true,'Trace should reach output');
+      await page.locator('#traceNext').click();
+    }
+    assert.match(await page.locator('.runtime-console').innerText(),/\[2,\s*4,\s*6\]/);
+    assert.ok(await page.locator('.heap-card').count()>0);
+    await shot('feature-visualizer','.gear-runtime-grid');
+
+    // A small animated GIF of actual local playback, not a synthetic screen or page recording.
+    // Capture a fixed rectangular feature region so frames are stable despite changing stack height.
+    {
+      const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+      const {PNG}=require('pngjs');
+      const {GIFEncoder,quantize,applyPalette}=require('gifenc');
+      const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-readme-motion-'));
+      try{
+        // The actual home product preview has a short execution/memory animation.
+        await page.evaluate(()=>location.hash='home');
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const panel=page.locator('#home .hero-simulator');
+        await panel.waitFor({state:'visible'});
+        await panel.scrollIntoViewIfNeeded();
+        await panel.evaluate(el=>{
+          // Restart the genuine CSS animations in their natural state.
+          for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=0;}
+        });
+        // Wait for fonts, then sample the native animation timeline.
+        await page.evaluate(()=>document.fonts.ready);
+        const times=[220,500,750,1000,1250,1500,1800,2100];
+        for(let i=0;i<times.length;i++){
+          await panel.evaluate((el,t)=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=t;}},times[i]);
+          await panel.screenshot({path:path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'),scale:'css'});
+        }
+        // Encode real PNG captures with small, capture-only JavaScript dependencies.
+        const frames=times.map((_,i)=>PNG.sync.read(fs.readFileSync(path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'))));
+        const width=Math.max(...frames.map(f=>f.width)),height=Math.max(...frames.map(f=>f.height));
+        const encoder=GIFEncoder();
+        for(let i=0;i<frames.length;i++){
+          const f=frames[i],rgba=new Uint8Array(width*height*4);
+          for(let k=0;k<rgba.length;k+=4){rgba[k]=17;rgba[k+1]=18;rgba[k+2]=20;rgba[k+3]=255;}
+          const x=Math.floor((width-f.width)/2),y=Math.floor((height-f.height)/2);
+          for(let row=0;row<f.height;row++)rgba.set(f.data.subarray(row*f.width*4,(row+1)*f.width*4),((row+y)*width+x)*4);
+          const palette=quantize(rgba,96);
+          encoder.writeFrame(applyPalette(rgba,palette),width,height,{palette,delay:i===frames.length-1?1400:300,repeat:-1});
+        }
+        encoder.finish();
+        const gif=Buffer.from(encoder.bytes());
+        assert.equal(gif.subarray(0,6).toString(),'GIF89a');
+        assert.ok(gif.length<350000,'Keep the README animation compact');
+        emit('feature-motion',gif);
+      }finally{fs.rmSync(dir,{recursive:true,force:true});}
+      await page.emulateMedia({reducedMotion:'reduce'});
+    }
+
+    await page.evaluate(()=>location.hash='playground');
+    await page.locator('#editorLanguage').waitFor({state:'visible'});
+    await page.locator('#editorLanguage').selectOption('cpp');
+    await page.locator('#codeEditor').fill('#include <iostream>\n\nint main() {\n    int numbers[] = {2, 4, 6};\n    int total = 0;\n\n    for (int n : numbers) {\n        total += n;\n    }\n\n    std::cout << total << "\\n";\n    return 0;\n}');
+    await page.locator('.playground-toolbar').scrollIntoViewIfNeeded();
+    await page.locator('#codeEditor').blur();
+    const toolbar=await page.locator('.playground-toolbar').boundingBox(),bottom=await page.locator('.editor-bottom').boundingBox();
+    assert.ok(toolbar&&bottom);
+    await page.evaluate(()=>document.activeElement?.blur());
+    // Crop the editor and its own controls, not page navigation or unrelated panels.
+    const bounds=await page.locator('.playground-card').evaluate(el=>{const a=el.querySelector('.playground-toolbar').getBoundingClientRect(),b=el.querySelector('.editor-bottom').getBoundingClientRect();return {x:Math.round(a.left+scrollX),y:Math.round(a.top+scrollY),width:Math.floor(a.width),height:Math.floor(b.bottom-a.top)};});
+    emit('feature-compiler',await page.screenshot({type:'jpeg',quality:82,animations:'disabled',scale:'css',clip:bounds}));
+    await page.evaluate(()=>location.hash='visualize');
+    await page.locator('.visualizer-panel').waitFor({state:'visible'});
+    await page.locator('[data-visual="pointers"]').click();
+    await shot('feature-concepts','.visualizer-panel');
+    // Restore normal browser test state.
+    await page.locator('.mode-control').click();
+    assert.equal(await page.locator('body').getAttribute('data-mode'),'light');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.setViewportSize({width:1280,height:900});
+  }
   await page.locator('a[href="#quiz"]').first().click();
   await page.locator('#quizContent .option').first().click();
   await page.locator('#quizContent .feedback').waitFor({state:'visible'});

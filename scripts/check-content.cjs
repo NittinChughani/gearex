@@ -134,11 +134,15 @@ for(const id of expectedViews){
  assert.ok(re.test(html),'A single-view section is missing: '+id);
 }
 assert.ok(html.includes('class="benefits-strip" data-view="home"'),'The home feature strip must be part of the Home view');
-for(const pathName of ['assets/readme/visualizer-preview.svg','assets/readme/learning-journey.svg']){
+for(const pathName of ['assets/readme/feature-visualizer.jpg','assets/readme/feature-compiler.jpg','assets/readme/feature-concepts.jpg','assets/readme/feature-motion.gif']){
  assert.ok(fs.existsSync(path.join(root,pathName)),'Missing README graphics: '+pathName);
- assert.ok(readme.includes(pathName),'README must display original graphic: '+pathName);
+ assert.ok(readme.includes(pathName),'README must display product graphic: '+pathName);
 }
 assert.ok(readme.includes('built-in **Code Visualizer**'),'README must explain GearEx visualizer');
+for(const retired of ['certificate-showcase.svg','advanced-exception.jpg','advanced-preprocessor.jpg','advanced-traits-stl.jpg']){
+ assert.ok(!readme.includes(retired),'Retired README asset is still referenced: '+retired);
+ assert.ok(!fs.existsSync(path.join(root,'assets/readme',retired)),'Retired showcase asset remains in the current tree: '+retired);
+}
 console.log('Shell and README checks OK: fixed copper brand, light/dark preference and route panels.');
 
 const compilerModule=fs.readFileSync(path.join(root,'assets/compiler-service.js'),'utf8');
