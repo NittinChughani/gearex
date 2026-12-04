@@ -807,4 +807,211 @@ Object.assign(GEAR_LESSON_GUIDES,{
   ]
 });
 
+Object.assign(GEAR_LESSON_GUIDES,{
+  "c-extension-status": [
+    "C has no native try, catch or throw. A function can return a status separately from its result, using a pointer parameter to write a value on success. The caller checks the status before consuming the result.",
+    "The first call writes 4 through out and returns 1. The second call returns 0 before division or assignment. The caller prints an error message instead of using an invalid quotient.",
+    "Status codes are common in C libraries, file operations and functions that must report more than one outcome.",
+    "Change the function to return distinct status codes for a null output pointer and zero divisor. Handle both at the call site."
+  ],
+  "c-extension-errno": [
+    "Some C library functions set errno on specified failures, but a nonzero errno alone is not a universal failure indicator. strtol also returns an end pointer that tells where conversion stopped.",
+    "strtol reads 42 and stops at x. errno is not necessarily set for trailing characters. The end pointer check rejects that input even if the numerical prefix converted successfully.",
+    "Validate numeric input from forms, files and configuration strings before using it.",
+    "Try \"42\", an empty string and a number larger than LONG_MAX. Explain which check rejects each invalid input."
+  ],
+  "c-extension-generic": [
+    "C does not have C++ templates. C11 generic selection chooses an expression using the type of its controlling expression. A macro can provide a convenient interface to separate typed functions.",
+    "The integer literal selects int_name. The double literal selects double_name. Each selected function accepts the matching argument and returns a string.",
+    "Generic selection is useful for type-aware APIs without C++ template instantiation.",
+    "Add a float function and association, then test 2.5f as well as 2.5."
+  ],
+  "c-extension-macros": [
+    "A function-like macro substitutes tokens before compilation. It may look generic because it accepts expressions of different types, but it is not a type-safe template. Parentheses preserve intended grouping.",
+    "SQUARE(n + 1) expands to ((n + 1) * (n + 1)), so 4 multiplied by 4 produces 16. Both uses of the argument are evaluated.",
+    "Small compile-time expressions may use macros; typed inline functions or _Generic are preferable for many reusable APIs.",
+    "Compare the expansion with an unparenthesized macro using n + 1. Replace the macro with an inline integer function."
+  ],
+  "c-extension-callbacks": [
+    "A void pointer can refer to objects of different types, but it does not carry a runtime type tag. qsort receives the element size and calls a user-supplied comparator.",
+    "The comparator casts the two object addresses to const int pointers. It compares values without subtracting them, avoiding overflow in a subtraction-based comparator. qsort orders the array ascending.",
+    "Generic library APIs use callbacks and explicit element sizes to process different collections.",
+    "Reverse the comparator to sort descending. Explain why the element size must match the array type."
+  ],
+  "c-extension-nonlocal": [
+    "setjmp saves an execution environment and longjmp returns control to it. This is not a typed exception system and does not perform C++ destructor unwinding. Ordinary status returns are generally easier to reason about.",
+    "The first setjmp returns zero and prints Start. fail invokes longjmp, making the saved setjmp return a nonzero value. The recovery branch prints Recovered.",
+    "Some low-level C libraries use controlled nonlocal jumps for recovery, but ownership and cleanup must be designed explicitly.",
+    "Replace the nonlocal jump with a normal status return and compare how the caller handles failure."
+  ],
+  "cpp-extension-deduction": [
+    "A function template describes a family of functions. Template argument deduction infers type parameters from the arguments; conflicting deductions can require explicit parameters or a different template signature. Ordinary overload resolution still applies.",
+    "The first call deduces int for T. The second explicitly chooses double, allowing 3 to convert to double. Each instantiation compares values of its chosen type.",
+    "Reusable algorithms can handle multiple comparable types without duplicating the implementation.",
+    "Create an overload for strings and compare calls with explicit and deduced template arguments."
+  ],
+  "cpp-extension-class-templates": [
+    "A class template defines a family of class types, such as Box<int> and Box<std::string>. The parameter T can be used for fields, constructor arguments and member return types.",
+    "Each Box stores its own typed value. The initializer list initializes that value, and get returns a const reference. The two objects belong to distinct instantiated class types.",
+    "Containers, smart pointers and reusable data structures frequently use class templates.",
+    "Add a set(T value) member and update the integer box. Explain why the string box has a different instantiated type."
+  ],
+  "cpp-extension-non-type": [
+    "Template parameters can be types or supported compile-time values. Defaults allow callers to omit arguments, while a non-type parameter N can encode the capacity in the type itself.",
+    "Buffer<> uses int and size 3. Buffer<double,5> selects double and size 5. The std::array storage has the corresponding compile-time length.",
+    "Fixed-size buffers and dimensioned data structures use value parameters to make size information available during compilation.",
+    "Instantiate Buffer<char,8> and print its size. Compare it with a dynamically sized std::vector."
+  ],
+  "cpp-extension-specialization": [
+    "The primary class template handles general types. A full specialization handles a precise set of arguments; a partial specialization matches a pattern, such as pointer types. Function templates instead use overloads for partial matching.",
+    "Kind<double> uses the primary template, Kind<int> selects the full specialization, and Kind<int*> matches the pointer partial specialization. Each returns its distinct label.",
+    "Type traits and library customization use specializations to distinguish related categories at compile time.",
+    "Add a partial specialization for const T* and predict which specialization wins for const int*."
+  ],
+  "cpp-extension-variadic": [
+    "A variadic template accepts a parameter pack containing zero or more arguments. A C++17 fold expression expands an operator over that pack, making the operation concise.",
+    "The binary fold starts with zero. It adds 1, 2 and 3 to produce 6, combines int and double to produce 2.5, and returns the initial zero for an empty pack.",
+    "Variadic templates support formatting, forwarding constructors and generic functions accepting different numbers of arguments.",
+    "Write a product fold with initial value 1. Test an empty pack and mixed numeric arguments."
+  ],
+  "cpp-extension-constraints": [
+    "A concept describes a compile-time requirement on template arguments. C++20 constrained templates can express intended type properties directly, improving overload selection and diagnostics compared with unconstrained templates.",
+    "The std::integral concept accepts the int argument 6. The instantiated twice function adds it to itself and prints 12. A floating-point argument would not satisfy this constraint.",
+    "Use concepts in generic algorithms whose operations require a particular family of types or capabilities.",
+    "Try twice(2.5) and inspect the compiler diagnostic. Then design a separate floating-point overload."
+  ],
+  "cpp-extension-custom-exceptions": [
+    "C++ exceptions can be objects from an exception hierarchy. Custom types convey domain-specific failures. Catching by const reference preserves dynamic type and avoids copying or slicing.",
+    "Throw constructs an InvalidScore. The first matching handler catches it by const reference and prints what(). The general std::exception handler does not run.",
+    "Use custom exceptions to distinguish errors a caller can recover from without parsing error-message strings.",
+    "Add a second custom error type and a separate handler. Move the base handler first to see why order matters."
+  ],
+  "cpp-extension-propagation": [
+    "An exception can propagate through function calls until a matching handler is found. A handler can log or clean up and rethrow the current exception with bare throw; so an outer boundary can recover.",
+    "inner throws. middle catches and prints Logged, then rethrows the same exception. main catches it and prints Failed. Normal statements after the failing call are skipped.",
+    "Layered systems often log failures near their origin and let a higher-level caller decide what to do.",
+    "Insert a statement after inner() and predict whether it runs. Remove the rethrow and compare output."
+  ],
+  "cpp-extension-raii-unwinding": [
+    "RAII ties resource lifetime to object lifetime. During exception propagation, C++ destroys fully constructed automatic objects in scopes that are exited, in reverse construction order.",
+    "work constructs Guard and prints Acquire. Throwing leaves the function, so Guard is destroyed and prints Release before the handler in main prints Handled.",
+    "Use RAII wrappers for files, locks, memory and other resources rather than relying on manual cleanup after every return.",
+    "Create two guards in nested scopes and predict the destruction order during unwinding."
+  ],
+  "cpp-extension-exception-guarantees": [
+    "The basic guarantee preserves invariants and avoids leaks; the strong guarantee leaves observable state unchanged if an operation fails; the no-throw guarantee promises no exception escapes. noexcept expresses a non-throwing contract; violating it calls terminate.",
+    "prepare validates before mutating balance. It throws for -1, so commit is skipped. The handler prints Rejected and the unchanged balance 10. commit performs a simple non-throwing assignment.",
+    "Transactions and container operations often prepare a new state before committing it to protect invariants.",
+    "Use a valid value and observe the successful commit. Explain which state would change if validation occurred afterward."
+  ],
+  "py-extension-finally": [
+    "Python's try handles exceptional paths; except catches matching exceptions; else runs if the try suite finishes without an exception; finally runs as control leaves the construct.",
+    "The first conversion succeeds and prints 7 through else. The second raises ValueError and prints Invalid. Each iteration runs finally and prints Done.",
+    "Use finally for cleanup when a context manager is unavailable, and else to keep success-only work outside the protected region.",
+    "Add another input and predict which branches run. Move an operation that can fail from else into try and compare handling."
+  ],
+  "py-extension-custom-errors": [
+    "Python exceptions are classes; subclassing an appropriate exception communicates domain-specific failure. Raising from a cause preserves the underlying exception explicitly. A bare raise inside a handler re-raises the active exception.",
+    "int raises ValueError. read_score converts it to InvalidScore while attaching the cause. The outer handler prints the new message and the underlying cause's type.",
+    "API boundaries can translate low-level failures into stable domain errors while preserving diagnostic context.",
+    "Add a bounds check for negative scores and raise InvalidScore. Compare an error with a chained cause to one without."
+  ],
+  "py-extension-typing": [
+    "Python is dynamically typed. TypeVar expresses a generic relationship for static type checkers; annotations do not create separate runtime implementations or enforce values by themselves.",
+    "The same first function returns the first item of both sequences. A type checker can infer int for the first call and str for the second. The interpreter executes ordinary Python code.",
+    "Generic type hints improve reusable functions and editor assistance while keeping Python's dynamic execution model.",
+    "Annotate a function returning the last item of a sequence and test integers and strings."
+  ],
+  "py-extension-generic-classes": [
+    "Generic classes express how fields and methods share a type parameter. TypeVar can also have bounds or constraints for static checking, but these do not automatically validate data at runtime.",
+    "Box accepts a typed value and returns it through get. Box[int] and Box[str] describe different static uses of the same runtime class.",
+    "Use generic classes for typed containers, results and repositories.",
+    "Create a generic Pair with two type parameters. Explore how a static type checker describes its members."
+  ],
+  "js-extension-custom-errors": [
+    "JavaScript can throw any value, but Error objects provide meaningful messages and stack context. A custom subclass helps callers distinguish domain failures. finally runs when control exits the protected operation.",
+    "read throws InputError for a negative value. The catch block handles that type and prints Negative. A different error would be rethrown. finally prints Done.",
+    "Handle validation failures near a user-facing boundary without masking unexpected implementation bugs.",
+    "Call read(5), then throw a different Error and observe the difference in control flow."
+  ],
+  "js-extension-async-errors": [
+    "An async function returns a Promise. A throw inside it rejects that Promise; awaiting it turns rejection into a thrown error at the awaiting expression. A synchronous try around an unawaited call does not generally catch a later rejection.",
+    "task rejects with Offline. main awaits it within try, so catch prints Offline and finally prints Finished. No network is required.",
+    "Async error handling is important when loading data or interacting with asynchronous APIs.",
+    "Replace await with a .catch handler and compare how errors are handled. Do not leave a rejection unhandled."
+  ],
+  "js-extension-reusable-functions": [
+    "Plain JavaScript has no C++-style type templates or TypeScript generic syntax. Functions can operate on multiple kinds of values through dynamic typing; template literals interpolate expressions and are unrelated to generic types.",
+    "mapValues delegates to Array.map and doubles each number using a callback. format interpolates the string GearEx into a backtick-delimited string.",
+    "Reusable higher-order functions and readable string interpolation are common in application code. TypeScript generics require a separate TypeScript toolchain, not the plain JavaScript runtime.",
+    "Use mapValues with strings and a callback that returns their lengths. Compare interpolation with concatenation."
+  ],
+  "java-extension-generic-methods": [
+    "Java generics provide compile-time type safety for classes and methods. Bounds constrain reference type arguments to suitable classes or interfaces. Java generics use type erasure rather than C++-style specialization.",
+    "The generic method accepts Integer or Double through autoboxing. Both extend Number, so doubleValue is available and the results are 6.0 and 5.0.",
+    "Generic collections and algorithms use bounds to safely call capabilities guaranteed by a type parameter.",
+    "Define a generic Box<T> and add a bounded utility method. Try passing a String to twice and inspect the compiler error."
+  ],
+  "java-extension-wildcards": [
+    "Java generic types are invariant. A bounded wildcard lets an API accept a family of compatible parameterizations: extends is useful when reading values, super when adding values of a known type. Most generic type arguments are erased at runtime.",
+    "total reads a List<Integer> through an extends Number wildcard. addOne writes an Integer into a List<Number> through a super Integer wildcard.",
+    "Use wildcards for flexible collection APIs without unsafe casts.",
+    "Try total with List<Double>, then explain why adding a Double to List<? extends Number> is not generally safe."
+  ],
+  "java-extension-checked-errors": [
+    "Checked exceptions must be caught or declared in a method's throws clause. RuntimeException subclasses are unchecked; Error generally represents serious failures not intended for ordinary recovery. Custom checked or unchecked types express an API's failure contract.",
+    "check declares a checked InputFailure and throws it for a negative score. main catches that specific type, prints its message, and runs finally.",
+    "Checked exceptions are useful for explicitly documented recoverable API failures; choose the type according to the contract.",
+    "Change InputFailure to extend RuntimeException and examine which throws declarations become optional."
+  ],
+  "java-extension-resources": [
+    "Try-with-resources closes AutoCloseable objects when the block exits, even on failure. If the body and close both throw, the close failure can be recorded as suppressed on the primary exception. A cause can also be attached when translating an exception.",
+    "The body throws IllegalStateException. Resource.close runs first and prints Closed. The catch handler then prints Failed.",
+    "Use try-with-resources for readers, database handles and other AutoCloseable resources.",
+    "Open two resources and observe reverse close order. Add a cause when wrapping an exception."
+  ],
+  "cs-extension-generic-classes": [
+    "C# generics parameterize types and methods while retaining runtime generic type information. Generic value types and reference types are supported; method type arguments may often be inferred.",
+    "Box<int> stores an integer. Identity infers string from GearEx and returns the same value. Neither API needs an untyped object cast.",
+    "Generic classes are used in collections, dependency abstractions and result containers.",
+    "Add a generic Pair<TFirst,TSecond> and construct an integer/string pair."
+  ],
+  "cs-extension-constraints": [
+    "A where constraint states requirements on a generic type argument. The compiler permits operations guaranteed by that constraint. Covariance (out) and contravariance (in) apply to eligible generic interfaces and delegates, not arbitrary generic classes.",
+    "Larger requires IComparable<T>, so CompareTo is available. The integer and double calls infer their own T and return the larger value.",
+    "Constrained generics help express reusable algorithms and flexible interface contracts.",
+    "Create an interface IProducer<out T> and explore reference-type covariance. Try Larger with a type that lacks the required interface."
+  ],
+  "cs-extension-exception-filters": [
+    "C# uses try, catch, throw and finally. A catch filter selects a handler using a condition; it does not convert exceptions into return codes. Custom exception types communicate domain failures. Bare throw inside catch preserves the active exception's original stack information.",
+    "The thrown InputError matches both the type and filter, so the handler prints Negative. finally runs afterward and prints Done. A false filter would let another handler or caller handle it.",
+    "Filters are useful for recovering from particular cases while allowing unexpected cases to propagate.",
+    "Change the message and add a second handler for other InputError instances. Compare bare throw with throw e."
+  ],
+  "cs-extension-disposal-async": [
+    "using ensures IDisposable.Dispose is called when a scope is exited. Exceptions from an awaited Task are observed at await and can be caught by the surrounding try. Asynchronous disposable resources can use await using when supported.",
+    "Work yields and then throws. The await observes the task failure inside using, so disposal prints Disposed before the outer handler prints Failed.",
+    "Use structured cleanup and await-based exception handling in applications that manage resources and asynchronous work.",
+    "Make Work complete normally and predict the output. Explore how await using differs for IAsyncDisposable."
+  ],
+  "sql-extension-transactions": [
+    "SQLite has transactions rather than C++-style templates and exception handlers in ordinary SQL statements. A transaction groups changes; COMMIT persists them, while ROLLBACK discards the uncommitted changes.",
+    "The initial row has balance 10. UPDATE changes it within the transaction, but ROLLBACK discards that update. The query returns the original 10.",
+    "Use transactions for multi-step updates that must succeed together.",
+    "Replace ROLLBACK with COMMIT and predict the new value. Explore savepoints for partial rollback."
+  ],
+  "sql-extension-conflicts": [
+    "SQLite constraints protect data invariants. ON CONFLICT supports specific uniqueness-conflict handling with an upsert, while other constraint failures require appropriate handling. Ordinary SQLite SQL does not have a general TRY/CATCH construct.",
+    "The second insert conflicts with the existing primary key. Its explicit upsert updates the row to excluded.value, which is 9. The CHECK constraint still applies.",
+    "Use upserts for intentional insert-or-update operations while handling unrelated failures at the application boundary.",
+    "Try a negative value separately and inspect the constraint error. Compare DO NOTHING with DO UPDATE."
+  ],
+  "sql-extension-reuse": [
+    "SQLite views and common table expressions help reuse or organize query logic, but they are not programming-language templates. Prepared statements use host API parameter binding to supply data safely, not string interpolation.",
+    "The CTE names the result of filtering products by price. The final SELECT reads the matching identifier 2. A real host application could bind the threshold as a parameter rather than build SQL text.",
+    "Use CTEs for readable statements and prepared statements with bound values when an application sends user-supplied data.",
+    "Change the threshold and predict the rows. In a host application, replace the literal threshold with a bound parameter."
+  ]
+});
+
 Object.freeze(GEAR_LESSON_GUIDES);

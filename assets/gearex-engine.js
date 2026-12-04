@@ -168,6 +168,29 @@ function parse(code,lang){
  }
  return root;
 }
+/* The local interpreter is not a complete language runtime. Detect explicit unsupported
+ * control-flow/generic constructs before execution so they cannot produce a false trace. */
+function advancedCoverageIssue(code,lang){
+ const raw=String(code||'');
+ const pattern=lang==='py'?/("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|#[^\r\n]*)/g:/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+ const masked=raw.replace(pattern,m=>m.replace(/[^\r\n]/g,' '));
+ const rules=[];
+ if(lang==='cpp')rules.push([/\btemplate\s*</,'C++ template instantiation, specialization and constraints are outside this educational tracer. Use Compiler for real compilation.']);
+ if(['cpp','js','java','cs'].includes(lang))rules.push([/\b(?:try\s*[{(]|catch\s*[{(]|throw\b|finally\s*\{)/,'Exception handling and stack unwinding are outside this educational tracer. Use Compiler to execute the program.']);
+ if(lang==='py')rules.push([/^\s*(?:try\s*:|except\b|raise\b|finally\s*:)/m,'Python exception handling is outside this educational tracer. Use Compiler to execute the program.']);
+ if(lang==='c')rules.push([/\b(?:_Generic|setjmp\s*\(|longjmp\s*\(|qsort\s*\(|strtol\s*\(|errno\s*(?:==|=|!=))/,'This C generic or error-handling library operation is outside this educational tracer. Use Compiler.']);
+ if(['java','cs'].includes(lang))rules.push([/\b(?:class|interface|struct|record)\s+\w+\s*<|\b(?:List|ArrayList|Map|HashMap|Dictionary|Set|IEnumerable|IComparable|Task)\s*<|\b\w+\s*<\s*\w+\s+extends\s+\w+\s*>/,'Generic type semantics are outside this educational tracer. Use Compiler for the actual language runtime.']);
+ if(lang==='py')rules.push([/\b(?:TypeVar|Generic)\s*[\[(]/,'Python generic typing is outside this educational tracer. Use Compiler to execute the example.']);
+ if(lang==='js')rules.push([/\b(?:async\s+function|await\b|Promise\b)/,'Asynchronous Promise execution is outside this educational tracer. Use Compiler.']);
+ let first=null;
+ for(const [pattern,message] of rules){
+   const match=pattern.exec(masked);
+   if(match&&(!first||match.index<first.index))first={index:match.index,line:masked.slice(0,match.index).split(/\r?\n/).length,message,kind:'unsupported'};
+ }
+ if(!first)return null;
+ const {index,...issue}=first;return issue;
+}
+
 /* A deliberately scoped preflight. This does not claim to compile an entire language. */
 function validate(code,selected='auto'){
  const source=String(code||''),lang=selected==='auto'?detect(source):LABEL[selected]?selected:detect(source);
@@ -178,6 +201,8 @@ function validate(code,selected='auto'){
  };
  if(!source.trim()){add(1,'Enter source code before building a trace.');return {ok:false,lang,issues,scope:'supported-subset'};}
  if(lang==='sql')return {ok:true,lang,issues,scope:'sql-outline'};
+ const unsupported=advancedCoverageIssue(source,lang);
+ if(unsupported){issues.push(unsupported);return {ok:false,lang,issues,scope:'supported-subset'};}
  const stack=[];
  let blockComment=false,blockStart=0;
  for(let i=0;i<rows.length;i++){
@@ -379,6 +404,8 @@ function validate(code,selected='auto'){
 function run(code,selected='auto',options={}){
  const lang=selected==='auto'?detect(code):LABEL[selected]?selected:detect(code);
  if(lang==='sql')return sqlWalkthrough(code);
+ const unsupported=advancedCoverageIssue(code,lang);
+ if(unsupported)return {lang,mode:'interpreted-subset',steps:[],warnings:[unsupported.message],errors:[unsupported],pendingInput:null,consumedInputs:0,lines:String(code).split(/\r?\n/)};
  const warnings=[],errors=[],steps=[],frames=[{name:'Global',vars:{}}],heap={},functions={},output=[];
  const supplied=Array.isArray(options?.inputs)?options.inputs.slice(0,80).map(v=>String(v)):[];
  let consumed=0,currentLine=0,pendingInput=null;

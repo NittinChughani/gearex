@@ -81,12 +81,12 @@ function renderRoadmap() {
   const grid=$('#roadmapGrid');grid.replaceChildren();
   const next=all.find(l=>!state.completed.has(l.id));
   all.forEach((l,i)=>{const done=state.completed.has(l.id);const card=make('a',`roadmap-step ${done?'is-done':''} ${next&&next.id===l.id?'is-next':''}`);card.href='#lesson/'+l.id;
-    const idx=make('span','step-num',done?'✓':String(i+1).padStart(2,'0'));const info=make('span','step-copy');info.append(make('strong','',l.title),make('small','',`${l.level}${next&&next.id===l.id?' · Up next':''}`));card.append(idx,info,make('span','roadmap-arrow','↗'));grid.append(card);});
+    const idx=make('span','step-num',done?'✓':String(i+1).padStart(2,'0'));const info=make('span','step-copy');info.append(make('strong','',l.title),make('small','',`${l.level}${l.extension?' · Extension':''}${next&&next.id===l.id?' · Up next':''}`));card.append(idx,info,make('span','roadmap-arrow','↗'));grid.append(card);});
 }
 function renderLessons() {
   const q=state.lessonSearch.toLowerCase();const matched=LESSONS.filter(l=>(state.lessonFilter==='all'||l.lang===state.lessonFilter||(state.lessonFilter==='bookmarks'&&state.bookmarks.has(l.id)))&&[l.title,l.description,l.level,...l.points].join(' ').toLowerCase().includes(q));
   const grid=$('#lessonGrid');grid.replaceChildren();$('#emptyState').hidden=matched.length!==0;
-  for(const l of matched){const card=make('article','lesson-card');const top=make('div','card-top');top.append(make('span',`tag ${l.lang}`,l.lang==='c'?'C':l.lang==='cpp'?'C++':GEAREX_LANGUAGES[l.lang]),make('span','check',state.completed.has(l.id)?'✓ Completed':l.level));card.append(top,make('h3','',l.title),make('p','',l.description));const actions=make('div','card-actions');actions.append(linkButton('Open lesson →','#lesson/'+l.id,'card-link'));const saved=state.bookmarks.has(l.id);const bookmark=make('button','bookmark-button',saved?'★ Saved':'☆ Save');bookmark.type='button';bookmark.setAttribute('aria-label',`${saved?'Remove bookmark':'Save lesson'}: ${l.title}`);bookmark.addEventListener('click',()=>{saved?state.bookmarks.delete(l.id):state.bookmarks.add(l.id);persist();updateStats();renderLessons();});actions.append(bookmark);card.append(actions);grid.append(card);}
+  for(const l of matched){const card=make('article','lesson-card');const top=make('div','card-top');top.append(make('span',`tag ${l.lang}`,l.lang==='c'?'C':l.lang==='cpp'?'C++':GEAREX_LANGUAGES[l.lang]),make('span','check',state.completed.has(l.id)?'✓ Completed':l.extension?'Advanced · Extension':l.level));card.append(top,make('h3','',l.title),make('p','',l.description));const actions=make('div','card-actions');actions.append(linkButton('Open lesson →','#lesson/'+l.id,'card-link'));const saved=state.bookmarks.has(l.id);const bookmark=make('button','bookmark-button',saved?'★ Saved':'☆ Save');bookmark.type='button';bookmark.setAttribute('aria-label',`${saved?'Remove bookmark':'Save lesson'}: ${l.title}`);bookmark.addEventListener('click',()=>{saved?state.bookmarks.delete(l.id):state.bookmarks.add(l.id);persist();updateStats();renderLessons();});actions.append(bookmark);card.append(actions);grid.append(card);}
 }
 function renderLessonDetail(id) {
   const lesson=LESSONS.find(l=>l.id===id);if(!lesson)return false;
@@ -114,6 +114,7 @@ function renderLessonDetail(id) {
    const goals=make('div','lesson-info');goals.append(make('h3','','What you will learn'));addList(goals,lesson.points);article.append(goals);
   article.append(make('h3','','Syntax essentials'),make('p','',lesson.syntax||lesson.points[0]));article.append(make('h3','','Example source code'),plainCodeBlock(lesson.code));
   const actions=make('div','lesson-actions');const copy=make('button','button secondary compact','Copy example');copy.type='button';copy.dataset.original='Copy example';copy.addEventListener('click',()=>copyContent(lesson.code,copy));const tryIt=make('button','button primary compact','▶ Try in compiler');tryIt.type='button';tryIt.addEventListener('click',()=>{loadIntoEditor(lesson.code,lesson.lang,`Lesson: ${lesson.title}`,null);location.hash='playground';});const trace=make('button','button secondary compact','◎ Visualize step by step');trace.type='button';trace.addEventListener('click',()=>{window.gearexTraceLesson(lesson.code,lesson.lang);location.hash='trace';});actions.append(copy,tryIt,trace);article.append(actions);
+  if(lesson.extension){trace.remove();article.append(make('p','muted-small','Advanced extension · optional for the original course certificate. Run this example in Compiler: the local educational visualizer does not model these full language features.'));}
   if(lesson.output){const out=make('div','example-output');out.append(make('strong','','Example output'));if(typeof INPUT_EXAMPLES!=='undefined'&&INPUT_EXAMPLES[id])out.append(make('p','muted-small','Example input: '+INPUT_EXAMPLES[id]));out.append(make('pre','',lesson.output));article.append(out);}
   const walkthrough=make('div','lesson-info');walkthrough.append(make('h3','','Walkthrough'),make('p','',lesson.walkthrough||'Read the code from top to bottom, tracing how each value changes.'));article.append(walkthrough);
   const mistake=make('div','tips');mistake.append(make('strong','','⚠ Common mistake'),make('p','',lesson.pitfalls||'Watch for types and boundary conditions.'));article.append(mistake);
@@ -158,7 +159,8 @@ const examples={
 };
 Object.assign(examples,GEAREX_STARTERS);
 let editorSaveTimer=null;
-function loadIntoEditor(code,lang,label,challengeId=null){if($('#compilerInputWizard'))closeCompilerInputWizard();const select=$('#editorLanguage');select.value=lang;$('#codeEditor').value=code;$('#stdinInput').value='';state.currentChallenge=challengeId;text('#editorStatus',label);$('#runResult').replaceChildren();text('#compilerOutput','Your program output appears here after you press Run code.');updateEditorView();}
+function updateCppStandardControl(lang){const control=$('#cppStandardControl');if(control)control.hidden=lang!=='cpp';}
+function loadIntoEditor(code,lang,label,challengeId=null){if($('#compilerInputWizard'))closeCompilerInputWizard();const select=$('#editorLanguage');select.value=lang;updateCppStandardControl(lang);$('#codeEditor').value=code;$('#stdinInput').value='';state.currentChallenge=challengeId;text('#editorStatus',label);$('#runResult').replaceChildren();text('#compilerOutput','Your program output appears here after you press Run code.');updateEditorView();}
 function updateEditorView(){const source=$('#codeEditor').value,code=$('#editorHighlight code');code.replaceChildren();const tokens=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|^\s*#\s*\w+|\b(?:alignas|auto|bool|break|case|catch|char|class|const|constexpr|continue|default|delete|do|double|else|enum|explicit|extern|false|float|for|friend|if|inline|int|long|namespace|new|nullptr|operator|override|private|protected|public|return|short|signed|sizeof|static|struct|switch|template|this|throw|true|try|typedef|typename|unsigned|using|virtual|void|volatile|while)\b|\b\d+(?:\.\d+)?\b/gm;let position=0,match;while((match=tokens.exec(source))){if(match.index>position)code.append(document.createTextNode(source.slice(position,match.index)));let style='token-keyword';if(match[0].startsWith('//')||match[0].startsWith('/*'))style='token-comment';else if(match[0].includes('#')&&match[0].trimStart().startsWith('#'))style='token-directive';else if(match[0][0]==='"'||match[0][0]==="'")style='token-string';else if(/^\d/.test(match[0]))style='token-number';code.append(make('span',style,match[0]));position=tokens.lastIndex;}code.append(document.createTextNode(source.slice(position)));if(source.endsWith('\n'))code.append(document.createTextNode(' '));const lineCount=Math.min(1200,source.split('\n').length);$('#editorLines').textContent=Array.from({length:lineCount},(_,i)=>i+1).join('\n');}
 function saveEditorSoon(){if(editorSaveTimer)clearTimeout(editorSaveTimer);editorSaveTimer=setTimeout(()=>{const key=state.currentChallenge?'challenge:'+state.currentChallenge:'scratch:'+$('#editorLanguage').value;state.drafts[key]=$('#codeEditor').value.slice(0,24000);persist();},500);}
 function editorSync(){const e=$('#codeEditor');$('#editorHighlight').scrollTop=e.scrollTop;$('#editorHighlight').scrollLeft=e.scrollLeft;$('#editorLines').scrollTop=e.scrollTop;}
@@ -211,6 +213,7 @@ async function runEditor(inputsConfirmed=false){
  if(Object.hasOwn(names,inferred)&&inferred!==lang){
    lang=inferred;
    $('#editorLanguage').value=lang;
+   updateCppStandardControl(lang);
    text('#editorStatus','Detected '+names[lang]+' from your code');
  }
  if(!window.GearExCompiler?.isConfigured()){
@@ -235,15 +238,16 @@ async function runEditor(inputsConfirmed=false){
  resultBox.append(info);
  text('#compilerOutput','Starting '+names[lang]+' runtime…');
  const startTime=performance.now();
+ const cppStandard=lang==='cpp'?$('#cppStandard')?.value:'17';
  try{
    const result=await window.GearExCompiler.compile(source,lang,stdin,message=>{
      text('#compilerOutput',message);
      info.textContent='Detected '+names[lang]+' · '+message;
-   });
+   },{cppStandard});
    text('#compilerOutput',result.output.slice(0,20000));
    focusCompilerOutput();
    const seconds=((performance.now()-startTime)/1000).toFixed(1);
-   info.textContent=names[lang]+' · '+result.backend+' · '+seconds+'s';
+   info.textContent=names[lang]+(lang==='cpp'?' · C++'+cppStandard:'')+' · '+result.backend+' · '+seconds+'s';
    resultBox.append(make('p',result.success?'run-success':'run-error',
      result.success?'✓ Program finished successfully.':'The compiler reported a program error. Check the output above.'));
    if(state.currentChallenge){

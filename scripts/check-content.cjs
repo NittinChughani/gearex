@@ -37,7 +37,10 @@ for (const c of CHALLENGES) {
   assert.ok(typeof c.hint==='string'&&c.hint.length>10,`${c.id}: missing hint`);
 }
 for(const p of PROJECTS){assert.ok(p.steps.length>=3&&p.acceptance.length>=2&&p.starter.length>30,`${p.id}: missing project guidance`);}
-assert.equal(LESSONS.length,131);assert.equal(QUESTIONS.length,113);assert.equal(CHALLENGES.length,138);assert.equal(PROJECTS.length,12);
+assert.equal(LESSONS.length,165);assert.equal(QUESTIONS.length,147);
+assert.equal(LESSONS.filter(l=>!l.extension).length,131,'Original certificate core must remain intact');
+assert.equal(QUESTIONS.filter(q=>!q.extension).length,113,'Original final assessment bank must remain intact');
+assert.equal(LESSONS.filter(l=>l.extension&&l.execution==='compiler').length,34);assert.equal(CHALLENGES.length,138);assert.equal(PROJECTS.length,12);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 for (const selector of ['lessonGrid','challengeGrid','quizContent','codeEditor','compilerOutput','visualContent','dashboardLessons','projectContent','modeSwitch','traceSource','traceSteps','certificateGrid','certificateExam','certificateView'])assert.ok(html.includes(`id="${selector}"`),`Missing DOM node ${selector}`);
 for (const filename of ['data.js','gearex-courses.js','gearex-courses-advanced.js','challenges.js','projects.js','lesson-guides.js','app.js','compiler-service.js','lesson-assessments.js','gearex-engine.js','gearex-trace-ui.js','gearex-features.js','studio-motion.js'])assert.ok(html.includes(`assets/${filename}`),`Missing script tag ${filename}`);
@@ -70,7 +73,7 @@ const sandbox={
  persist(){},updateStats(){},renderRoadmap(){},renderLessons(){}
 };
 const verified=vm.runInNewContext(source+'\n'+checks+'\nLESSONS.map(lesson=>({id:lesson.id,items:window.gearexLessonQuestions(lesson)}))',sandbox);
-assert.equal(verified.length,131,'Must generate lesson checks for all 131 lessons');
+assert.equal(verified.length,165,'Must generate lesson checks for all 165 lessons');
 for(const lesson of verified){
  assert.equal(lesson.items.length,5,lesson.id+': exactly five questions required');
  for(const question of lesson.items){
@@ -102,7 +105,7 @@ for(const file of publicFiles){
  assert.ok(!/<iframe\b/i.test(contents),'Embedded third-party visualizer detected in '+file);
 }
 assert.ok(!html.includes('<iframe'),'An embedded third-party visualizer must not be present');
-console.log('GearEx validation OK: 7 language tracks, 655 lesson checks, original trace engine, local controls, and new design.');
+console.log('GearEx validation OK: 7 language tracks, 825 lesson checks, original trace engine, local controls, and new design.');
 
 const css=fs.readFileSync(path.join(root,'assets','navigation-shell.css'),'utf8');
 const studio=fs.readFileSync(path.join(root,'assets','studio.css'),'utf8');
@@ -166,7 +169,7 @@ console.log('Feedback checks OK: responsive alerts, account progress UI and guid
 const guideContent=fs.readFileSync(path.join(root,'assets','lesson-guides.js'),'utf8');
 const guides=vm.runInNewContext(guideContent+'\nGEAR_LESSON_GUIDES;');
 const guideIds=Object.keys(guides);
-assert.equal(guideIds.length,131,'Every lesson needs a topic-specific detailed guide');
+assert.equal(guideIds.length,165,'Every lesson needs a topic-specific detailed guide');
 for(const lesson of LESSONS){
  const guide=guides[lesson.id];
  assert.ok(Array.isArray(guide)&&guide.length===4,lesson.id+': each lesson needs four explained stages');
@@ -179,4 +182,4 @@ assert.ok(traceUI.includes('Program ended')&&traceUI.includes('traceRunAgain'),'
 assert.ok(css.includes('height:420px'),'Visualizer editor must be enlarged');
 assert.ok(engine.includes('Using namespace')&&engine.includes('Header '),'Header and namespace trace stage missing');
 assert.ok(!readme.includes('Judge0 CE'),'README has outdated compiler setup');
-console.log('Lesson depth OK: 131 beginner-friendly guides, four teaching sections each, updated visualization and compiler.');
+console.log('Lesson depth OK: 165 beginner-friendly guides, four teaching sections each, updated visualization and compiler.');

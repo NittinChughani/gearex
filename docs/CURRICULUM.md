@@ -1,6 +1,6 @@
 # GearEx — Curriculum
 
-The course currently has **131 lessons** (25 C, 26 C++, and 16 each in Python, JavaScript, Java, C# and SQL), **113 quiz questions**, **138 C/C++ challenges** and **12 C/C++ mini-projects**. You can filter lessons by language, bookmark an item and complete its required five-question assessment (at least 4/5 correct).
+The course currently has **165 lessons** (31 C, 36 C++, 20 Python, 19 JavaScript, 20 Java, 20 C#, 19 SQL), **147 quiz questions**, **138 C/C++ challenges** and **12 C/C++ mini-projects**. You can filter lessons by language, bookmark an item and complete its required five-question assessment (at least 4/5 correct).
 
 ## C learning track (25 lessons)
 
@@ -75,7 +75,7 @@ Suggested method: read a lesson, predict the example output, run it, solve a rel
 
 ## New GearEx learning tracks
 
-The five additional tracks have eight guided lessons each. Each lesson includes an introduction, core syntax, runnable example, key points, walkthrough and a practice task.
+The five additional tracks started with eight foundation lessons each. Each lesson includes an introduction, core syntax, runnable example, key points, walkthrough and a practice task.
 
 - **Python:** Hello World, variables, conditions, loops, functions, lists, dictionaries, classes.
 - **JavaScript:** Hello World, let/const, conditions, loops, functions, arrays, objects, async/await.
@@ -85,9 +85,81 @@ The five additional tracks have eight guided lessons each. Each lesson includes 
 
 ### Assessment and awards
 
-Complete each lesson's five-question check (minimum 4/5), finish every lesson in the track, and pass the final assessment with at least 70%. Your certificate lists best lesson scores weighted to 70 marks and final assessment weighted to 30, for a total out of 100. Recipient name is confirmed once in this browser. Records remain local and are not independently verified or accredited.
+Complete each lesson's five-question check (minimum 4/5), finish every core lesson in the track, and pass the final assessment with at least 70%. Your certificate lists best lesson scores weighted to 70 marks and final assessment weighted to 30, for a total out of 100. Recipient name is confirmed once in this browser. Records are local and optionally synchronized to signed-in accounts and are not independently verified or accredited.
 
 
 ## Expanded courses and certificates
 
-Python, JavaScript, Java, C#, and SQL now have 16 lessons each, including practical intermediate and advanced concepts. Each new lesson has a runnable example, predicted output, an exercise, a four-part teaching guide and five automatically generated lesson-check questions. The five new course tracks use their existing lesson IDs unchanged and append new IDs `*-gearex-9` through `*-gearex-16`. The certificate requirement remains all verified lesson checks in a track plus at least 70% on its final assessment. Certificates retain the original GearEx logo and share a common credible score record, while each language has its own understated visual theme.
+Before the optional advanced extensions, Python, JavaScript, Java, C#, and SQL had 16 core lessons each, including practical intermediate and advanced concepts. Each new lesson has a runnable example, predicted output, an exercise, a four-part teaching guide and five automatically generated lesson-check questions. The five new course tracks use their existing lesson IDs unchanged and append new IDs `*-gearex-9` through `*-gearex-16`. The certificate requirement remains all verified core lesson checks in a track plus at least 70% on its final assessment. Certificates retain the original GearEx logo and share a common credible score record, while each language has its own understated visual theme.
+
+
+## Advanced templates, generics and error handling
+
+34 optional compiler-backed advanced lessons add 34 topic quiz questions and 170 lesson checks without changing the original certificate requirements.
+
+| Language | Topics |
+|:--|:--|
+| C | Status codes, errno and conversion validation, C11 generic selection, macros, void-pointer callbacks, setjmp/longjmp limitations |
+| C++ | Deduction/overloads, class templates, non-type/default parameters, full/partial specialization, variadic templates/folds, C++20 concepts, custom exceptions, propagation/rethrow, RAII/unwinding, noexcept and exception guarantees |
+| Python | try/except/else/finally, custom errors and chaining, TypeVar and generic classes |
+| JavaScript | Error subclasses, async/await and Promise rejection, reusable dynamic functions and template literals (not TypeScript generics) |
+| Java | Generic methods/bounds, wildcards and erasure, checked/unchecked exceptions, try-with-resources |
+| C# | Generic classes/methods, constraints and variance, exception filters and rethrow, using and async task failures |
+| SQL (SQLite) | Transactions and rollback, constraints/upsert, reusable queries and host-API parameter binding |
+
+**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, not a general template instantiation engine, generic type checker or exception unwinder. New extension examples are compiler-only. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. C++20 concepts need a compiler configured for C++20 or newer; Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
+
+### C extensions (6)
+
+- Error codes and output parameters
+- errno and checked conversions
+- C11 _Generic selection
+- Generic macros and evaluation hazards
+- Generic callbacks and void pointers
+- Nonlocal control flow and cleanup
+
+### CPP extensions (10)
+
+- Template deduction and overloads
+- Class templates and member functions
+- Non-type and default template parameters
+- Full and partial specialization
+- Variadic templates and fold expressions
+- C++20 concepts and constrained templates
+- Custom exceptions and handler order
+- Exception propagation and rethrowing
+- RAII and stack unwinding
+- noexcept and exception safety guarantees
+
+### PY extensions (4)
+
+- try, except, else and finally
+- Custom exceptions, chaining and re-raising
+- Generic functions with TypeVar
+- Generic classes and bounded type variables
+
+### JS extensions (3)
+
+- Error subclasses and finally
+- Asynchronous exceptions and Promise rejection
+- Reusable JavaScript functions and template literals
+
+### JAVA extensions (4)
+
+- Generic classes, methods and bounds
+- Wildcards, variance and type erasure
+- Checked, unchecked and custom exceptions
+- Try-with-resources and exception chaining
+
+### CS extensions (4)
+
+- Generic classes and methods in C#
+- Generic constraints and variance
+- Custom exceptions, filters and rethrow
+- using, disposal and asynchronous exceptions
+
+### SQL extensions (3)
+
+- SQLite transactions and rollback
+- SQLite constraints and conflict policies
+- Reusable SQL queries and bound parameters

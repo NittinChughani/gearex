@@ -83,9 +83,9 @@ The chosen `mode` persists in the versioned progress object and survives reloads
 
 ## Learning and certification
 
-Every language track consists of lessons with a detailed explanation of its concept, worked-example reasoning, a real-world use, a specific prediction task, syntax references, executable source and practice. The four teaching paragraphs for each of the 91 lesson IDs live in `assets/lesson-guides.js` and are rendered before the shorter quick-reference teaching points. When adding a lesson, always create its four paragraphs with source-specific explanation; the content check requires all guides to be present. The `lesson-assessments.js` module derives **five multiple-choice questions from the specific lesson content** and requires 4/5 to verify a lesson. Best scores are stored in `gearex-lesson-checks-v1` and included in imported/exported progress.
+Every language track consists of lessons with a detailed explanation of its concept, worked-example reasoning, a real-world use, a specific prediction task, syntax references, executable source and practice. The four teaching paragraphs for each of the 165 lesson IDs live in `assets/lesson-guides.js` and are rendered before the shorter quick-reference teaching points. When adding a lesson, always create its four paragraphs with source-specific explanation; the content check requires all guides to be present. The `lesson-assessments.js` module derives **five multiple-choice questions from the specific lesson content** and requires 4/5 to verify a lesson. Best scores are stored in `gearex-lesson-checks-v1` and included in imported/exported progress.
 
-Certificates unlock when all lessons for a language have verified checks and the final assessment reaches 70%. A certificate receives up to 70 marks from lesson checks and 30 from the final assessment, for a combined score out of 100. The recipient enters their name once; the website stores it in browser localStorage and does not provide an editing control afterward.
+Certificates unlock when all core lessons for a language have verified checks and the final assessment reaches 70%. A certificate receives up to 70 marks from lesson checks and 30 from the final assessment, for a combined score out of 100. The recipient enters their name once; the website stores it in browser localStorage and does not provide an editing control afterward.
 
 **Browser-only limitation:** this cannot prevent browser-data resets, manual edits or identity substitution. This is a self-paced, creator-issued record, not secure or accredited verification. Do not market it as tamper-proof.
 
@@ -113,7 +113,7 @@ The `.github/workflows/validate.yml` workflow also checks the syntax of every pr
 
 GearEx keeps its original editor and connects directly to [OnlineCompiler.io](https://onlinecompiler.io/docs/websocket) over Socket.IO using **domain-scoped public widget keys**, not the provider's embedded `widget.js` editor. `assets/compiler-config.js` contains two independently restricted keys: one for `https://gearex.vercel.app` and one for `https://nittinchughani.github.io`. The config selects the key from `window.location.origin` and deliberately returns no key for unrecognized domains. Because the provider permits only one website per widget key, never reuse one site's key on the other site. Widget keys are publicly embeddable but cannot call the provider's REST API; do not commit private REST API keys or other server secrets.
 
-The client maps the seven existing learning tracks to the provider's current runtime identifiers: `gcc-15`, `g++-15`, `python-3.14`, `nodejs-24`, `openjdk-25`, `dotnet-csharp-10`, and `sqlite-3`. On opening Compiler, GearEx may preconnect to the WebSocket. Each execution emits one `runcode` event; the `codeoutput` event supplies actual stdout, compiler errors, exit codes and timing. The client uses the same source and stdin editor and keeps all existing navigation and lesson links. JavaScript `prompt()` receives the documented Node stdin adapter.
+The client maps the seven existing learning tracks to the provider's current runtime identifiers: `gcc-15`, `g++-15` (C++17) / `g++-15-cpp20` (C++20), `python-3.14`, `nodejs-24`, `openjdk-25`, `dotnet-csharp-10`, and `sqlite-3`. On opening Compiler, GearEx may preconnect to the WebSocket. Each execution emits one `runcode` event; the `codeoutput` event supplies actual stdout, compiler errors, exit codes and timing. The client uses the same source and stdin editor and keeps all existing navigation and lesson links. JavaScript `prompt()` receives the documented Node stdin adapter.
 
 **Warm and cold response budgets:** after a successful preconnect, a run has a 7-second result budget. A new browser session can use up to 18 seconds for connection startup and a first result. The client can retry an interrupted **connection handshake** once, but never retries a submitted execution. Socket.IO can try both WebSocket and long polling. The provider can still be unavailable or reach its own account limits; never invent output or blame the user's code for a service failure.
 
@@ -147,6 +147,25 @@ The teaching interpreter now supports **comma-separated typed variables** with o
 
 ## Extended beginner curriculum and program completion
 
-Each lesson renders a four-stage authored guide from `GEAR_LESSON_GUIDES[lesson.id]`: **What does it mean?**, **Let's unpack the example**, **Where is it useful?**, and **Think before you run**. All 91 lessons (C 25, C++ 26, plus 8 each in Python, JavaScript, Java, C#, and SQL) have individual prose. The new guidance does not change lesson IDs, assessments, progress storage or certificates.
+Each lesson renders a four-stage authored guide from `GEAR_LESSON_GUIDES[lesson.id]`: **What does it mean?**, **Let's unpack the example**, **Where is it useful?**, and **Think before you run**. All 165 lessons have individual prose. The new guidance does not change lesson IDs, assessments, progress storage or certificates.
 
 The Code Visualizer's source editor has a taller, resizable area. For C/C++ source, `#include` and `using namespace std;` produce explanatory setup snapshots; the interpreter also understands a small selected set of mathematical built-ins such as `sqrt()`. This does **not** mean arbitrary included library routines are executed by the local interpreter. When the final step is reached without a pending input request or warning, the visualizer shows **Program ended** and a **Run visualizer again** button. SQL remains a conceptual outline, not a database execution.
+
+
+## Advanced templates, generics and error handling
+
+34 optional compiler-backed advanced lessons add 34 topic quiz questions and 170 lesson checks without changing the original certificate requirements.
+
+| Language | Topics |
+|:--|:--|
+| C | Status codes, errno and conversion validation, C11 generic selection, macros, void-pointer callbacks, setjmp/longjmp limitations |
+| C++ | Deduction/overloads, class templates, non-type/default parameters, full/partial specialization, variadic templates/folds, C++20 concepts, custom exceptions, propagation/rethrow, RAII/unwinding, noexcept and exception guarantees |
+| Python | try/except/else/finally, custom errors and chaining, TypeVar and generic classes |
+| JavaScript | Error subclasses, async/await and Promise rejection, reusable dynamic functions and template literals (not TypeScript generics) |
+| Java | Generic methods/bounds, wildcards and erasure, checked/unchecked exceptions, try-with-resources |
+| C# | Generic classes/methods, constraints and variance, exception filters and rethrow, using and async task failures |
+| SQL (SQLite) | Transactions and rollback, constraints/upsert, reusable queries and host-API parameter binding |
+
+**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, not a general template instantiation engine, generic type checker or exception unwinder. New extension examples are compiler-only. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. The Compiler defaults to C++20 in its C++ standard selector and retains C++17 for compatibility. It sends `g++-15-cpp20` for C++20 and `g++-15` for C++17; C++20 concepts require the former. Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
+
+The extension records set `extension: true` and `execution: 'compiler'`; their quiz questions also set `extension: true`. The original certificate renderer deliberately filters out extension lessons and questions, preserving existing completion and final assessment records. `scripts/test-advanced-examples.cjs` compiles and runs each extension example with native language runtimes in CI, independent of the external compiler provider.

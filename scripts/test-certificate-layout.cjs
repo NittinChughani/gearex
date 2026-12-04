@@ -9,9 +9,10 @@ const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const asset=name=>fs.readFileSync(path.join(root,'assets',name),'utf8');
 const source=['data.js','gearex-courses.js','gearex-courses-advanced.js'].map(asset).join('\n');
-const lessons=vm.runInNewContext(source+'\nLESSONS.map(({id,lang})=>({id,lang}))');
+const lessons=vm.runInNewContext(source+'\nLESSONS.map(({id,lang,extension})=>({id,lang,extension}))');
 const langs=['c','cpp','py','js','java','cs','sql'];
-const expected={c:25,cpp:26,py:16,js:16,java:16,cs:16,sql:16};
+const expected={"c":31,"cpp":36,"py":20,"js":19,"java":20,"cs":20,"sql":19};
+const coreExpected={c:25,cpp:26,py:16,js:16,java:16,cs:16,sql:16};
 
 class Element {
   constructor(tag){
@@ -34,14 +35,14 @@ function fixture({complete=true}={}){
     '#certificateView':new Element('div'),
     '#certificateExam':new Element('div')
   };
-  const checks=Object.fromEntries(lessons.map(l=>[l.id,{best:5,attempts:1,date:'2026-11-19'}]));
+  const checks=Object.fromEntries(lessons.filter(l=>!l.extension).map(l=>[l.id,{best:5,attempts:1,date:'2026-11-19'}]));
   const certificates=Object.fromEntries(langs.map(lang=>[lang,{score:lang==='c'||lang==='cpp'?20:8,total:lang==='c'||lang==='cpp'?20:8,date:'2026-11-19'}]));
   const storage={
     'gearex-certificates-v2':JSON.stringify(certificates),
     'gearex-certificate-name-v1':'Design Review Learner'
   };
   const window={
-    gearexLessonPassed:id=>complete||id!=='c-hello',
+    gearexLessonPassed:id=>Boolean(checks[id])&&(complete||id!=='c-hello'),
     gearexLessonScores:checks,
     addEventListener(){},
     dispatchEvent(){}
@@ -62,7 +63,8 @@ function fixture({complete=true}={}){
 }
 
 test('all seven courses have the intended lesson counts',()=>{
-  assert.equal(lessons.length,131);
+  assert.equal(lessons.length,165);
+  for(const lang of langs)assert.equal(lessons.filter(l=>l.lang===lang&&!l.extension).length,coreExpected[lang],lang+' certificate core');
   for(const lang of langs)assert.equal(lessons.filter(l=>l.lang===lang).length,expected[lang],lang);
 });
 
