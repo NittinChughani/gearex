@@ -133,6 +133,43 @@ const assert=require('node:assert/strict');
     assert.match(await page.locator('.runtime-console').innerText(),/\[2,\s*4,\s*6\]/);
     assert.ok(await page.locator('.heap-card').count()>0);
     await shot('feature-visualizer','.gear-runtime-grid');
+
+    // A small animated GIF of actual local playback, not a synthetic screen or page recording.
+    // Capture a fixed rectangular feature region so frames are stable despite changing stack height.
+    {
+      const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+      const {spawnSync}=require('node:child_process');
+      const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-readme-motion-'));
+      try{
+        // The actual home product preview has a short execution/memory animation.
+        await page.evaluate(()=>location.hash='home');
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const panel=page.locator('#home .hero-simulator');
+        await panel.waitFor({state:'visible'});
+        await panel.scrollIntoViewIfNeeded();
+        await panel.evaluate(el=>{
+          // Restart the genuine CSS animations in their natural state.
+          for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=0;}
+        });
+        // Wait for fonts, then sample the native animation timeline.
+        await page.evaluate(()=>document.fonts.ready);
+        const times=[220,500,750,1000,1250,1500,1800,2100];
+        for(let i=0;i<times.length;i++){
+          await panel.evaluate((el,t)=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=t;}},times[i]);
+          await panel.screenshot({path:path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'),scale:'css'});
+        }
+        // Use a common size because the native entry animation changes the panel geometry.
+        const output=path.join(dir,'preview.gif');
+        const ff=spawnSync('ffmpeg',['-y','-v','error','-framerate','3','-i',path.join(dir,'frame-%02d.png'),'-vf','scale=640:480:force_original_aspect_ratio=decrease:flags=lanczos,pad=640:480:(ow-iw)/2:(oh-ih)/2:color=0x111214,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=3','-loop','-1',output],{encoding:'utf8',timeout:30000});
+        assert.equal(ff.status,0,'GIF generation failed: '+ff.stderr);
+        const gif=fs.readFileSync(output);
+        assert.equal(gif.subarray(0,6).toString(),'GIF89a');
+        assert.ok(gif.length<350000,'Keep the README animation compact');
+        emit('feature-motion',gif);
+      }finally{fs.rmSync(dir,{recursive:true,force:true});}
+      await page.emulateMedia({reducedMotion:'reduce'});
+    }
+
     await page.evaluate(()=>location.hash='playground');
     await page.locator('#editorLanguage').waitFor({state:'visible'});
     await page.locator('#editorLanguage').selectOption('cpp');
