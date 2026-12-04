@@ -60,7 +60,7 @@ const assert=require('node:assert/strict');
   await page.getByRole('button',{name:'◎ Visualize step by step',exact:true}).waitFor({state:'visible'});
   await page.getByRole('button',{name:'◎ Visualize step by step',exact:true}).click();
   await page.locator('#traceSource').waitFor({state:'visible'});
-  assert.equal(await page.locator('#traceLanguage').inputValue(),'cpp');
+  assert.equal(await page.locator('#traceLanguage').inputValue(),'auto'); // lesson load retains auto-detection
   assert.match(await page.locator('#traceSource').inputValue(),/template<class T>/);
   await page.locator('#traceStart').click();
   await page.locator('.trace-live-badge').waitFor({state:'visible'});
