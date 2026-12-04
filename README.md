@@ -58,7 +58,7 @@ GearEx's built-in **Code Visualizer** follows supported programs step by step, s
     <td width="50%" valign="top">
       <strong><a href="https://gearex.vercel.app/#path">Learning roadmaps</a></strong><br />
       <sub>Follow a structured path from the fundamentals onward.</sub><br /><br />
-      <a href="assets/readme/feature-roadmaps.png"><img src="assets/readme/feature-roadmaps.png" width="100%" alt="Dark-mode GearEx learning roadmaps interface" /></a>
+      <a href="assets/readme/feature-roadmaps.png"><img src="assets/readme/feature-roadmaps-motion.gif" width="100%" alt="Dark-mode learning roadmap animation switching between Python, C++ and JavaScript" /></a>
     </td>
     <td width="50%" valign="top">
       <strong><a href="https://gearex.vercel.app/#learn">Lessons</a></strong><br />
@@ -82,7 +82,7 @@ GearEx's built-in **Code Visualizer** follows supported programs step by step, s
     <td width="50%" valign="top">
       <strong><a href="https://gearex.vercel.app/#quiz">Quizzes</a></strong><br />
       <sub>Check understanding with instant feedback and explanations.</sub><br /><br />
-      <a href="assets/readme/feature-quizzes.jpg"><img src="assets/readme/feature-quizzes.jpg" width="100%" alt="Dark-mode GearEx quizzes interface" /></a>
+      <a href="assets/readme/feature-quizzes.jpg"><img src="assets/readme/feature-quizzes-motion.gif" width="100%" alt="Dark-mode quiz animation showing a question, answer feedback and the next question" /></a>
     </td>
     <td width="50%" valign="top">
       <strong><a href="https://gearex.vercel.app/#dashboard">Learning dashboard</a></strong><br />
@@ -95,12 +95,12 @@ GearEx's built-in **Code Visualizer** follows supported programs step by step, s
 **Saved programs** — keep useful code and reopen it from your personal dashboard.
 
 <p align="center">
-  <a href="assets/readme/feature-saved-programs.jpg"><img src="assets/readme/feature-saved-programs.jpg" width="100%" alt="Dark-mode saved programs panel with two reusable example programs" /></a>
+  <a href="assets/readme/feature-saved-programs.jpg"><img src="assets/readme/feature-saved-programs-motion.gif" width="100%" alt="Dark-mode saved programs animation showing two programs added through the save action" /></a>
 </p>
 
 **Certificates:** each of the seven languages has its own original certificate identity and layout. Complete the core lesson checks and final assessment to earn yours.
 
-The interface uses a restrained copper-and-charcoal design, light and dark modes, and meaningful motion with reduced-motion support. All captures above are from the actual interface using public demonstration data.
+The interface uses a restrained copper-and-charcoal design, light and dark modes, and meaningful motion with reduced-motion support. All captures above are from the actual interface using public demonstration data; click a gallery animation for a still preview.
 
 ## How it works
 

@@ -221,6 +221,26 @@ const assert=require('node:assert/strict');
       PNG.bitblt(png,cropped,0,0,png.width,height,0,0);
       emit(name,PNG.sync.write(cropped));
     };
+    // Capture a changing roadmap, including the actual language tabs and progress.
+    // The crop is bounded by the controls and the fourth card, not the full page.
+    const roadmapFrames=[];
+    for(const lang of ['py','cpp','js']){
+      const tab=page.locator('[data-roadmap="'+lang+'"]');
+      await tab.click();
+      assert.equal(await tab.getAttribute('aria-pressed'),'true');
+      await page.locator('#roadmapGrid .roadmap-step').nth(3).waitFor({state:'visible'});
+      await page.locator('.roadmap-controls').scrollIntoViewIfNeeded();
+      const clip=await page.evaluate(()=>{
+        const top=document.querySelector('.roadmap-controls').getBoundingClientRect();
+        const grid=document.querySelector('#roadmapGrid').getBoundingClientRect();
+        const bottom=document.querySelectorAll('#roadmapGrid .roadmap-step')[3].getBoundingClientRect();
+        return {x:Math.floor(grid.left+scrollX),y:Math.floor(top.top+scrollY),width:Math.floor(grid.width),height:Math.ceil(bottom.bottom-top.top)};
+      });
+      roadmapFrames.push(await page.screenshot({clip,animations:'disabled',scale:'css'}));
+    }
+    assert.equal(new Set(roadmapFrames.map(b=>b.toString('base64'))).size,3,'Roadmap languages must render distinct states');
+    encodeLoop('feature-roadmaps-motion',roadmapFrames,[1700,1700,1700]);
+    await page.locator('[data-roadmap="py"]').click();
     // First roadmap row(s) are a contiguous part of the actual grid.
     const roadmap=page.locator('#roadmapGrid');
     const roadmapHeight=await roadmap.locator('.roadmap-step').nth(3).evaluate((el)=>Math.ceil(el.getBoundingClientRect().bottom-el.parentElement.getBoundingClientRect().top));
@@ -253,19 +273,33 @@ const assert=require('node:assert/strict');
     await page.evaluate(()=>location.hash='quiz');
     await page.locator('#quizContent .option').first().waitFor({state:'visible'});
     await page.locator('#quizLanguage').selectOption('py');
+    const quizPanel=page.locator('.quiz-shell'),quizFrames=[];
+    quizFrames.push(await quizPanel.screenshot({animations:'disabled',scale:'css'}));
+    const firstQuestion=await page.locator('#quizProgress').innerText();
     await page.locator('#quizContent .option').first().click();
     await page.locator('#quizContent .feedback').waitFor({state:'visible'});
     await shot('feature-quizzes','.quiz-shell');
+    quizFrames.push(await quizPanel.screenshot({animations:'disabled',scale:'css'}));
     await page.locator('#quizContent .quiz-next').click();
+    await page.locator('#quizContent .option').first().waitFor({state:'visible'});
+    assert.notEqual(await page.locator('#quizProgress').innerText(),firstQuestion);
+    quizFrames.push(await quizPanel.screenshot({animations:'disabled',scale:'css'}));
+    assert.equal(new Set(quizFrames.map(b=>b.toString('base64'))).size,3,'Quiz must show question, feedback and next question');
+    encodeLoop('feature-quizzes-motion',quizFrames,[1700,2600,1500]);
     await page.evaluate(()=>location.hash='playground');
     await page.locator('#editorLanguage').waitFor({state:'visible'});
     await page.locator('#editorLanguage').selectOption('py');
     await page.locator('#codeEditor').fill('values = [2, 4, 6]\nprint(sum(values))');
     await page.evaluate(()=>location.hash='dashboard');
     await page.locator('#saveCurrentProgram').waitFor({state:'visible'});
+    const savedPanel=page.locator('.saved-programs'),savedFrames=[];
+    assert.equal(await page.locator('#savedProgramsList .saved-program').count(),0);
+    savedFrames.push(await savedPanel.screenshot({animations:'disabled',scale:'css'}));
     page.once('dialog',d=>d.accept('List totals'));
     await page.locator('#saveCurrentProgram').click();
     await page.locator('#savedProgramsList .saved-program').first().waitFor({state:'visible'});
+    assert.equal(await page.locator('#savedProgramsList .saved-program').count(),1);
+    savedFrames.push(await savedPanel.screenshot({animations:'disabled',scale:'css'}));
     // Save a second genuine program using the public UI.
     await page.evaluate(()=>location.hash='playground');
     await page.locator('#codeEditor').waitFor({state:'visible'});
@@ -277,6 +311,9 @@ const assert=require('node:assert/strict');
     await page.locator('#saveCurrentProgram').click();
     assert.equal(await page.locator('#savedProgramsList .saved-program').count(),2);
     await shot('feature-saved-programs','.saved-programs');
+    savedFrames.push(await savedPanel.screenshot({animations:'disabled',scale:'css'}));
+    assert.equal(new Set(savedFrames.map(b=>b.toString('base64'))).size,3,'Saved programs must show real additions');
+    encodeLoop('feature-saved-programs-motion',savedFrames,[1500,1800,2300]);
     await shot('feature-dashboard','.dashboard-grid-full');
     // Reset quiz to its untouched first question for the regular checks below.
     await page.locator('a[href="#quiz"]').first().click();

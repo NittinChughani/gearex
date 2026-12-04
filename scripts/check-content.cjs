@@ -134,19 +134,19 @@ for(const id of expectedViews){
  assert.ok(re.test(html),'A single-view section is missing: '+id);
 }
 assert.ok(html.includes('class="benefits-strip" data-view="home"'),'The home feature strip must be part of the Home view');
-for(const pathName of ["assets/readme/feature-motion.gif","assets/readme/feature-trace-motion.gif","assets/readme/feature-roadmaps.png","assets/readme/feature-lessons.png","assets/readme/feature-challenges.png","assets/readme/feature-projects.png","assets/readme/feature-quizzes.jpg","assets/readme/feature-dashboard.jpg","assets/readme/feature-saved-programs.jpg","assets/readme/feature-visualizer.jpg","assets/readme/feature-compiler.jpg","assets/readme/feature-concepts.jpg"]){
+for(const pathName of ["assets/readme/feature-motion.gif","assets/readme/feature-trace-motion.gif","assets/readme/feature-roadmaps.png","assets/readme/feature-lessons.png","assets/readme/feature-challenges.png","assets/readme/feature-projects.png","assets/readme/feature-quizzes.jpg","assets/readme/feature-dashboard.jpg","assets/readme/feature-saved-programs.jpg","assets/readme/feature-visualizer.jpg","assets/readme/feature-compiler.jpg","assets/readme/feature-concepts.jpg","assets/readme/feature-roadmaps-motion.gif","assets/readme/feature-quizzes-motion.gif","assets/readme/feature-saved-programs-motion.gif"]){
  assert.ok(fs.existsSync(path.join(root,pathName)),'Missing README graphics: '+pathName);
  assert.ok(readme.includes(pathName),'README must display product graphic: '+pathName);
 }
 assert.ok(readme.includes('built-in **Code Visualizer**'),'README must explain GearEx visualizer');
 const infiniteLoop=Buffer.from([0x21,0xff,0x0b,...Buffer.from('NETSCAPE2.0'),0x03,0x01,0x00,0x00,0x00]);
-for(const name of ['feature-motion.gif','feature-trace-motion.gif']){
+for(const name of ['feature-motion.gif','feature-trace-motion.gif','feature-roadmaps-motion.gif','feature-quizzes-motion.gif','feature-saved-programs-motion.gif']){
  const gif=fs.readFileSync(path.join(root,'assets/readme',name));
  assert.equal(gif.subarray(0,6).toString(),'GIF89a');
  assert.ok(gif.includes(infiniteLoop),name+' must loop infinitely');
  assert.ok(gif.length<500000,name+' is too large for a compact README');
 }
-assert.equal((readme.match(/<img[^>]+src="assets\/readme\/[^"]+\.gif"/g)||[]).length,2,'README should display exactly two meaningful animations');
+assert.equal((readme.match(/<img[^>]+src="assets\/readme\/[^"]+\.gif"/g)||[]).length,5,'README should display exactly five approved feature animations');
 for(const retired of ['certificate-showcase.svg','advanced-exception.jpg','advanced-preprocessor.jpg','advanced-traits-stl.jpg']){
  assert.ok(!readme.includes(retired),'Retired README asset is still referenced: '+retired);
  assert.ok(!fs.existsSync(path.join(root,'assets/readme',retired)),'Retired showcase asset remains in the current tree: '+retired);
