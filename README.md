@@ -169,7 +169,25 @@ The following are actual screenshots captured by the repository's Chromium brows
 | **Exception unwinding** | The throwing function's stack frame and local guard are shown as destruction begins. |
 | **Type traits and containers** | The template binding and vector's updated elements appear together in the call stack. |
 
-<!-- GEAREX_ADVANCED_CAPTURE_PLACEHOLDER -->
+<p align="center">
+  <img src="assets/readme/advanced-preprocessor.jpg" width="100%" alt="GearEx C/C++ preprocessing trace showing SCALE(x) expanded to multiplication by 5 at the original source line" />
+  <br />
+  <em>Macro expansion — the selected instruction remains linked to the original source.</em>
+</p>
+
+<p align="center">
+  <img src="assets/readme/advanced-exception.jpg" width="100%" alt="GearEx C++ exception execution showing the Guard object and function stack at the start of destructor unwinding" />
+  <br />
+  <em>Exception handling — the guard is destroyed while the exception propagates.</em>
+</p>
+
+<p align="center">
+  <img src="assets/readme/advanced-traits-stl.jpg" width="100%" alt="GearEx C++ template trace showing the int template binding and vector contents after push_back" />
+  <br />
+  <em>Type traits and STL — concrete type bindings and container changes appear together.</em>
+</p>
+
+<sub>Actual Chromium captures from the [advanced visualizer browser regression run](https://github.com/NittinChughani/gearex/actions/runs/47424503127). The memory panels show educational models, not native debugger addresses.</sub>
 
 ## A learning flow that measures understanding
 
