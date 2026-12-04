@@ -134,7 +134,7 @@ for(const id of expectedViews){
  assert.ok(re.test(html),'A single-view section is missing: '+id);
 }
 assert.ok(html.includes('class="benefits-strip" data-view="home"'),'The home feature strip must be part of the Home view');
-for(const pathName of ['assets/readme/feature-visualizer.jpg','assets/readme/feature-compiler.jpg','assets/readme/feature-concepts.jpg','assets/readme/learning-journey.svg']){
+for(const pathName of ['assets/readme/feature-visualizer.jpg','assets/readme/feature-compiler.jpg','assets/readme/feature-concepts.jpg','assets/readme/feature-motion.gif']){
  assert.ok(fs.existsSync(path.join(root,pathName)),'Missing README graphics: '+pathName);
  assert.ok(readme.includes(pathName),'README must display product graphic: '+pathName);
 }

@@ -24,7 +24,7 @@ GearEx is a free, open-source, guest-first learning platform that connects guide
 </div>
 
 <p align="center">
-  <img src="assets/readme/learning-journey.svg" width="100%" alt="Learn, check your understanding, complete the final assessment and earn a certificate" />
+  <img src="assets/readme/feature-motion.gif" width="623" alt="Animated dark-mode GearEx product preview showing a Python list, two shared references and a highlighted memory update" />
 </p>
 
 **C · C++ · Python · JavaScript · Java · C# · SQL** — from first principles to advanced concepts, with dedicated learning paths. [Explore the full curriculum](docs/CURRICULUM.md).

@@ -24,7 +24,7 @@ jobs:
       - run: npx playwright install chromium --with-deps
       - name: Exercise local GearEx learning views
         env:
-          GEAREX_CAPTURE_README: ${{ (inputs.capture_readme || github.head_ref == 'docs/readme-product-showcase') && '1' || '0' }}
+          GEAREX_CAPTURE_README: ${{ inputs.capture_readme && '1' || '0' }}
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/gearex-motion-server.log 2>&1 &
           server=$!
