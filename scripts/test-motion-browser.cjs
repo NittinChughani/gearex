@@ -134,52 +134,60 @@ const assert=require('node:assert/strict');
     assert.ok(await page.locator('.heap-card').count()>0);
     await shot('feature-visualizer','.gear-runtime-grid');
 
-    // A small animated GIF of actual local playback, not a synthetic screen or page recording.
-    // Capture a fixed rectangular feature region so frames are stable despite changing stack height.
-    {
-      const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-      const {PNG}=require('pngjs');
-      const {GIFEncoder,quantize,applyPalette}=require('gifenc');
-      const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-readme-motion-'));
-      try{
-        // The actual home product preview has a short execution/memory animation.
-        await page.evaluate(()=>location.hash='home');
-        await page.emulateMedia({reducedMotion:'no-preference'});
-        const panel=page.locator('#home .hero-simulator');
-        await panel.waitFor({state:'visible'});
-        await panel.scrollIntoViewIfNeeded();
-        await panel.evaluate(el=>{
-          // Restart the genuine CSS animations in their natural state.
-          for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=0;}
-        });
-        // Wait for fonts, then sample the native animation timeline.
-        await page.evaluate(()=>document.fonts.ready);
-        const times=[220,500,750,1000,1250,1500,1800,2100];
-        for(let i=0;i<times.length;i++){
-          await panel.evaluate((el,t)=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=t;}},times[i]);
-          await panel.screenshot({path:path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'),scale:'css'});
-        }
-        // Encode real PNG captures with small, capture-only JavaScript dependencies.
-        const frames=times.map((_,i)=>PNG.sync.read(fs.readFileSync(path.join(dir,'frame-'+String(i).padStart(2,'0')+'.png'))));
-        const width=Math.max(...frames.map(f=>f.width)),height=Math.max(...frames.map(f=>f.height));
-        const encoder=GIFEncoder();
-        for(let i=0;i<frames.length;i++){
-          const f=frames[i],rgba=new Uint8Array(width*height*4);
-          for(let k=0;k<rgba.length;k+=4){rgba[k]=17;rgba[k+1]=18;rgba[k+2]=20;rgba[k+3]=255;}
-          const x=Math.floor((width-f.width)/2),y=Math.floor((height-f.height)/2);
-          for(let row=0;row<f.height;row++)rgba.set(f.data.subarray(row*f.width*4,(row+1)*f.width*4),((row+y)*width+x)*4);
-          const palette=quantize(rgba,96);
-          encoder.writeFrame(applyPalette(rgba,palette),width,height,{palette,delay:i===frames.length-1?1400:300,repeat:0});
-        }
-        encoder.finish();
-        const gif=Buffer.from(encoder.bytes());
-        assert.equal(gif.subarray(0,6).toString(),'GIF89a');
-        assert.ok(gif.includes(Buffer.from([0x21,0xff,0x0b,...Buffer.from('NETSCAPE2.0'),0x03,0x01,0x00,0x00,0x00])),'GIF must loop forever');
-        assert.ok(gif.length<350000,'Keep the README animation compact');
-        emit('feature-motion',gif);
-      }finally{fs.rmSync(dir,{recursive:true,force:true});}
-      await page.emulateMedia({reducedMotion:'reduce'});
+    // Encode actual UI frames, with a fixed canvas and verified infinite-loop metadata.
+    const {PNG}=require('pngjs');
+    const {GIFEncoder,quantize,applyPalette}=require('gifenc');
+    const encodeLoop=(name,images,delays)=>{
+      const frames=images.map(buffer=>PNG.sync.read(buffer));
+      const width=Math.max(...frames.map(f=>f.width)),height=Math.max(...frames.map(f=>f.height));
+      const encoder=GIFEncoder();
+      for(let i=0;i<frames.length;i++){
+        const f=frames[i],rgba=new Uint8Array(width*height*4);
+        for(let k=0;k<rgba.length;k+=4){rgba[k]=17;rgba[k+1]=18;rgba[k+2]=20;rgba[k+3]=255;}
+        const x=Math.floor((width-f.width)/2),y=0;
+        for(let row=0;row<f.height;row++)rgba.set(f.data.subarray(row*f.width*4,(row+1)*f.width*4),((row+y)*width+x)*4);
+        const palette=quantize(rgba,96);
+        encoder.writeFrame(applyPalette(rgba,palette),width,height,{palette,delay:delays[i],repeat:0});
+      }
+      encoder.finish();
+      const gif=Buffer.from(encoder.bytes());
+      assert.equal(gif.subarray(0,6).toString(),'GIF89a');
+      assert.ok(gif.includes(Buffer.from([0x21,0xff,0x0b,...Buffer.from('NETSCAPE2.0'),0x03,0x01,0x00,0x00,0x00])),'GIF must loop forever');
+      assert.ok(gif.length<500000,'Keep the README animation compact');
+      emit(name,gif);
+    };
+    // Actual trace controls step through code and memory changes. No fabricated states.
+    await page.setViewportSize({width:1100,height:1000});
+    await page.locator('#traceStart').click();
+    await page.locator('.gear-runtime-grid').waitFor({state:'visible'});
+    const traceImages=[],traceDelays=[];
+    for(let i=0;i<20;i++){
+      const panel=page.locator('.gear-runtime-grid');
+      await panel.scrollIntoViewIfNeeded();
+      traceImages.push(await panel.screenshot({animations:'disabled',scale:'css'}));
+      const more=await page.locator('#traceNext').isEnabled();
+      traceDelays.push(more?850:1600);
+      if(!more)break;
+      await page.locator('#traceNext').click();
     }
+    assert.match(await page.locator('.runtime-console').innerText(),/\[2,\s*4,\s*6\]/);
+    assert.ok(traceImages.length>=4&&traceImages.length<=20,'Expected multiple meaningful trace frames');
+    encodeLoop('feature-trace-motion',traceImages,traceDelays);
+    // Record the homepage's original native motion, sampled without decorative effects.
+    await page.setViewportSize({width:1440,height:1000});
+    await page.evaluate(()=>location.hash='home');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const hero=page.locator('#home .hero-simulator');
+    await hero.waitFor({state:'visible'});
+    await hero.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>document.fonts.ready);
+    const times=[220,500,750,1000,1250,1500,1800,2100],heroImages=[];
+    for(const time of times){
+      await hero.evaluate((el,t)=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=t;}},time);
+      heroImages.push(await hero.screenshot({scale:'css'}));
+    }
+    encodeLoop('feature-motion',heroImages,times.map((_,i)=>i===times.length-1?1400:300));
+    await page.emulateMedia({reducedMotion:'reduce'});
 
     await page.evaluate(()=>location.hash='playground');
     await page.locator('#editorLanguage').waitFor({state:'visible'});
@@ -198,41 +206,50 @@ const assert=require('node:assert/strict');
     await page.locator('[data-visual="pointers"]').click();
     await shot('feature-concepts','.visualizer-panel');
 
-    // Show real product states in a fresh, isolated guest session. No account data,
-    // certificate artwork, full-page shots or simulated compiler responses.
+    // Actual feature panels, captured at readable gallery-friendly widths.
+    await page.setViewportSize({width:1000,height:900});
     await page.evaluate(()=>location.hash='path');
     await page.locator('#roadmapGrid .roadmap-step').first().waitFor({state:'visible'});
     await page.locator('[data-roadmap="py"]').click();
-    await page.locator('#roadmapGrid .roadmap-step').first().waitFor({state:'visible'});
-    // Only the first few roadmap steps, plus the real language tabs.
-    const crop=async(name,first,last)=>{
-      const a=page.locator(first).first(),b=page.locator(last).last();
-      await a.waitFor({state:'visible'});await b.waitFor({state:'visible'});await a.scrollIntoViewIfNeeded();
-      const box=await page.evaluate(({first,last})=>{const x=document.querySelector(first).getBoundingClientRect(),all=document.querySelectorAll(last),y=all[all.length-1].getBoundingClientRect();return {x:Math.floor(x.left+scrollX),y:Math.floor(x.top+scrollY),width:Math.ceil(x.width),height:Math.ceil(y.bottom-x.top)};},{first,last});
-      assert.ok(box.height>0&&box.height<1200,name+' invalid feature crop');
-      emit(name,await page.screenshot({type:'jpeg',quality:82,animations:'disabled',scale:'css',clip:box}));
+    // Capture the first roadmap cards, not the whole route or a clipped viewport.
+    const croppedElement=async(name,selector,maxHeight)=>{
+      const panel=page.locator(selector).first();
+      await panel.waitFor({state:'visible'});
+      const png=PNG.sync.read(await panel.screenshot({animations:'disabled',scale:'css'}));
+      const height=Math.min(maxHeight,png.height);
+      const cropped=new PNG({width:png.width,height});
+      PNG.bitblt(png,cropped,0,0,png.width,height,0,0);
+      emit(name,PNG.sync.write(cropped));
     };
-    // Use the roadmap's real width and the first three visible items.
-    await crop('feature-roadmaps','.roadmap-controls','#roadmapGrid .roadmap-step:nth-child(-n+3)');
+    // First roadmap row(s) are a contiguous part of the actual grid.
+    const roadmap=page.locator('#roadmapGrid');
+    const roadmapHeight=await roadmap.locator('.roadmap-step').nth(3).evaluate((el)=>Math.ceil(el.getBoundingClientRect().bottom-el.parentElement.getBoundingClientRect().top));
+    await croppedElement('feature-roadmaps','#roadmapGrid',roadmapHeight);
     await page.evaluate(()=>location.hash='learn');
     await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
     await page.locator('[data-filter="py"]').click();
     await page.locator('#lessonGrid .bookmark-button').first().click();
-    const lessonLink=page.locator('#lessonGrid .card-link').first();
-    await lessonLink.click();
-    await page.locator('#lessonContent .lesson-teaching').waitFor({state:'visible'});
-    await crop('feature-lessons','#lessonContent .lesson-body','#lessonContent .lesson-teaching-segment:nth-of-type(2)');
+    // Limit visible catalog results using the real search control.
+    await page.locator('#search').fill('variables');
+    await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
+    const lessonGrid=page.locator('#lessonGrid');
+    const lessonCount=await lessonGrid.locator('.lesson-card').count();
+    const lessonHeight=await lessonGrid.locator('.lesson-card').nth(Math.min(lessonCount-1,3)).evaluate(el=>Math.ceil(el.getBoundingClientRect().bottom-el.parentElement.getBoundingClientRect().top));
+    await croppedElement('feature-lessons','#learn',Math.min(650,await page.locator('#lessonGrid').evaluate((el)=>Math.ceil(el.getBoundingClientRect().top-el.closest('section').getBoundingClientRect().top))+lessonHeight));
+    await page.locator('#search').fill('');
     await page.evaluate(()=>location.hash='practice');
     await page.locator('#challengeGrid .challenge-card').first().waitFor({state:'visible'});
     await page.locator('[data-cfilter="cpp"]').click();
     await page.locator('#challengeGrid .card-link').first().click();
     await page.locator('#challengeContent .samples').waitFor({state:'visible'});
-    await crop('feature-challenges','#challengeContent .lesson-body','#challengeContent .lesson-actions');
+    const challengeHeight=await page.locator('#challengeContent .lesson-actions').evaluate(el=>Math.ceil(el.getBoundingClientRect().bottom-el.closest('.lesson-body').getBoundingClientRect().top)+20);
+    await croppedElement('feature-challenges','#challengeContent .lesson-body',challengeHeight);
     await page.evaluate(()=>location.hash='projects');
     await page.locator('#projectsGrid .card-link').first().waitFor({state:'visible'});
     await page.locator('#projectsGrid .card-link').first().click();
     await page.locator('#projectContent .milestone-list').waitFor({state:'visible'});
-    await crop('feature-projects','#projectContent .lesson-body','#projectContent .milestone-list');
+    const projectHeight=await page.locator('#projectContent .milestone-list').evaluate(el=>Math.ceil(el.getBoundingClientRect().bottom-el.closest('.lesson-body').getBoundingClientRect().top)+20);
+    await croppedElement('feature-projects','#projectContent .lesson-body',projectHeight);
     await page.evaluate(()=>location.hash='quiz');
     await page.locator('#quizContent .option').first().waitFor({state:'visible'});
     await page.locator('#quizLanguage').selectOption('py');
@@ -249,8 +266,18 @@ const assert=require('node:assert/strict');
     page.once('dialog',d=>d.accept('List totals'));
     await page.locator('#saveCurrentProgram').click();
     await page.locator('#savedProgramsList .saved-program').first().waitFor({state:'visible'});
+    // Save a second genuine program using the public UI.
+    await page.evaluate(()=>location.hash='playground');
+    await page.locator('#codeEditor').waitFor({state:'visible'});
+    await page.locator('#editorLanguage').selectOption('cpp');
+    await page.locator('#codeEditor').fill('#include <iostream>\nint main(){std::cout << "GearEx";}');
+    await page.evaluate(()=>location.hash='dashboard');
+    await page.locator('#saveCurrentProgram').waitFor({state:'visible'});
+    page.once('dialog',d=>d.accept('Console greeting'));
+    await page.locator('#saveCurrentProgram').click();
+    assert.equal(await page.locator('#savedProgramsList .saved-program').count(),2);
     await shot('feature-saved-programs','.saved-programs');
-    await crop('feature-dashboard','.dashboard-continue','.dashboard-progress');
+    await shot('feature-dashboard','.dashboard-grid-full');
     // Reset quiz to its untouched first question for the regular checks below.
     await page.locator('a[href="#quiz"]').first().click();
     await page.locator('#restartQuiz').click();
