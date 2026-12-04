@@ -31,35 +31,76 @@ GearEx is a free, open-source, guest-first learning platform that connects guide
 
 ## See what happens inside your code
 
-GearEx's built-in **Code Visualizer** follows supported programs step by step, highlighting active instructions, function frames, memory references and output. Manual and automatic playback, syntax checks and input-aware traces make invisible execution state easier to understand.
+GearEx's built-in **Code Visualizer** follows supported programs step by step, showing active instructions, function frames, memory references and output. Manual and automatic playback make execution easier to understand.
 
 <p align="center">
-  <img src="assets/readme/feature-visualizer.jpg" width="100%" alt="Dark-mode GearEx visualizer showing source highlighting, shared references, heap memory and output" />
+  <img src="assets/readme/feature-trace-motion.gif" width="100%" alt="Looping GearEx Code Visualizer playback showing source lines, shared list references and changing memory" />
 </p>
 
-<div align="center"><sub>Actual GearEx interface · code, call stack and memory in one view</sub></div>
+<div align="center"><sub>Actual local trace playback · <a href="assets/readme/feature-visualizer.jpg">Still preview</a> · <a href="https://gearex.vercel.app/#trace">Try it live</a></sub></div>
 
-## Write, run and experiment
+## Explore the workbench
 
-The [Compiler](https://gearex.vercel.app/#playground) offers syntax highlighting, standard input, real execution in all seven languages and a direct path to visualization. C++17 and C++20 are available.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#playground">Compiler</a></strong><br />
+      <sub>Write and execute code in seven languages; choose C++17 or C++20.</sub><br /><br />
+      <a href="assets/readme/feature-compiler.jpg"><img src="assets/readme/feature-compiler.jpg" width="100%" alt="Dark-mode GearEx compiler interface" /></a>
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#visualize">Interactive concept models</a></strong><br />
+      <sub>Explore loops, arrays and pointers with interactive models.</sub><br /><br />
+      <a href="assets/readme/feature-concepts.jpg"><img src="assets/readme/feature-concepts.jpg" width="100%" alt="Dark-mode GearEx interactive concept models interface" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#path">Learning roadmaps</a></strong><br />
+      <sub>Follow a structured path from the fundamentals onward.</sub><br /><br />
+      <a href="assets/readme/feature-roadmaps.png"><img src="assets/readme/feature-roadmaps.png" width="100%" alt="Dark-mode GearEx learning roadmaps interface" /></a>
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#learn">Lessons</a></strong><br />
+      <sub>Search, filter and bookmark guided lessons with worked examples.</sub><br /><br />
+      <a href="assets/readme/feature-lessons.png"><img src="assets/readme/feature-lessons.png" width="100%" alt="Dark-mode GearEx lessons interface" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#practice">Coding challenges</a></strong><br />
+      <sub>Solve C/C++ problems with samples, hints and optional online testing.</sub><br /><br />
+      <a href="assets/readme/feature-challenges.png"><img src="assets/readme/feature-challenges.png" width="100%" alt="Dark-mode GearEx coding challenges interface" /></a>
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#projects">Guided projects</a></strong><br />
+      <sub>Build practical C/C++ projects with milestones and starter code.</sub><br /><br />
+      <a href="assets/readme/feature-projects.png"><img src="assets/readme/feature-projects.png" width="100%" alt="Dark-mode GearEx guided projects interface" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#quiz">Quizzes</a></strong><br />
+      <sub>Check understanding with instant feedback and explanations.</sub><br /><br />
+      <a href="assets/readme/feature-quizzes.jpg"><img src="assets/readme/feature-quizzes.jpg" width="100%" alt="Dark-mode GearEx quizzes interface" /></a>
+    </td>
+    <td width="50%" valign="top">
+      <strong><a href="https://gearex.vercel.app/#dashboard">Learning dashboard</a></strong><br />
+      <sub>Track your lessons, challenges, bookmarks and achievements.</sub><br /><br />
+      <a href="assets/readme/feature-dashboard.jpg"><img src="assets/readme/feature-dashboard.jpg" width="100%" alt="Dark-mode GearEx learning dashboard interface" /></a>
+    </td>
+  </tr>
+</table>
+
+**Saved programs** — keep useful code and reopen it from your personal dashboard.
 
 <p align="center">
-  <img src="assets/readme/feature-compiler.jpg" width="100%" alt="Dark-mode GearEx code editor with language and C++ standard controls and run actions" />
+  <a href="assets/readme/feature-saved-programs.jpg"><img src="assets/readme/feature-saved-programs.jpg" width="100%" alt="Dark-mode saved programs panel with two reusable example programs" /></a>
 </p>
 
-## Learn beyond the editor
+**Certificates:** each of the seven languages has its own original certificate identity and layout. Complete the core lesson checks and final assessment to earn yours.
 
-<p align="center">
-  <img src="assets/readme/feature-concepts.jpg" width="100%" alt="Dark-mode interactive pointer concept model showing a variable and its dereferenced value" />
-</p>
-
-- **Roadmaps & lessons:** structured paths, worked examples, explanations and knowledge checks.
-- **Challenges & projects:** practical C/C++ exercises, sample testing, guided project milestones and saved programs.
-- **Interactive concept models:** experiment with loops, arrays and pointers.
-- **Quizzes & dashboard:** track learning progress, review mistakes, bookmark topics and optionally sync across devices.
-- **Certificates:** each language has its own original certificate identity and layout. Earn a course-completion certificate after verifying core lessons and passing the final assessment.
-
-The interface uses a restrained copper-and-charcoal design, light and dark modes, and meaningful motion with reduced-motion support.
+The interface uses a restrained copper-and-charcoal design, light and dark modes, and meaningful motion with reduced-motion support. All captures above are from the actual interface using public demonstration data.
 
 ## How it works
 
