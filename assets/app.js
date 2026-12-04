@@ -159,7 +159,8 @@ const examples={
 };
 Object.assign(examples,GEAREX_STARTERS);
 let editorSaveTimer=null;
-function loadIntoEditor(code,lang,label,challengeId=null){if($('#compilerInputWizard'))closeCompilerInputWizard();const select=$('#editorLanguage');select.value=lang;$('#codeEditor').value=code;$('#stdinInput').value='';state.currentChallenge=challengeId;text('#editorStatus',label);$('#runResult').replaceChildren();text('#compilerOutput','Your program output appears here after you press Run code.');updateEditorView();}
+function updateCppStandardControl(lang){const control=$('#cppStandardControl');if(control)control.hidden=lang!=='cpp';}
+function loadIntoEditor(code,lang,label,challengeId=null){if($('#compilerInputWizard'))closeCompilerInputWizard();const select=$('#editorLanguage');select.value=lang;updateCppStandardControl(lang);$('#codeEditor').value=code;$('#stdinInput').value='';state.currentChallenge=challengeId;text('#editorStatus',label);$('#runResult').replaceChildren();text('#compilerOutput','Your program output appears here after you press Run code.');updateEditorView();}
 function updateEditorView(){const source=$('#codeEditor').value,code=$('#editorHighlight code');code.replaceChildren();const tokens=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|^\s*#\s*\w+|\b(?:alignas|auto|bool|break|case|catch|char|class|const|constexpr|continue|default|delete|do|double|else|enum|explicit|extern|false|float|for|friend|if|inline|int|long|namespace|new|nullptr|operator|override|private|protected|public|return|short|signed|sizeof|static|struct|switch|template|this|throw|true|try|typedef|typename|unsigned|using|virtual|void|volatile|while)\b|\b\d+(?:\.\d+)?\b/gm;let position=0,match;while((match=tokens.exec(source))){if(match.index>position)code.append(document.createTextNode(source.slice(position,match.index)));let style='token-keyword';if(match[0].startsWith('//')||match[0].startsWith('/*'))style='token-comment';else if(match[0].includes('#')&&match[0].trimStart().startsWith('#'))style='token-directive';else if(match[0][0]==='"'||match[0][0]==="'")style='token-string';else if(/^\d/.test(match[0]))style='token-number';code.append(make('span',style,match[0]));position=tokens.lastIndex;}code.append(document.createTextNode(source.slice(position)));if(source.endsWith('\n'))code.append(document.createTextNode(' '));const lineCount=Math.min(1200,source.split('\n').length);$('#editorLines').textContent=Array.from({length:lineCount},(_,i)=>i+1).join('\n');}
 function saveEditorSoon(){if(editorSaveTimer)clearTimeout(editorSaveTimer);editorSaveTimer=setTimeout(()=>{const key=state.currentChallenge?'challenge:'+state.currentChallenge:'scratch:'+$('#editorLanguage').value;state.drafts[key]=$('#codeEditor').value.slice(0,24000);persist();},500);}
 function editorSync(){const e=$('#codeEditor');$('#editorHighlight').scrollTop=e.scrollTop;$('#editorHighlight').scrollLeft=e.scrollLeft;$('#editorLines').scrollTop=e.scrollTop;}
@@ -212,6 +213,7 @@ async function runEditor(inputsConfirmed=false){
  if(Object.hasOwn(names,inferred)&&inferred!==lang){
    lang=inferred;
    $('#editorLanguage').value=lang;
+   updateCppStandardControl(lang);
    text('#editorStatus','Detected '+names[lang]+' from your code');
  }
  if(!window.GearExCompiler?.isConfigured()){
@@ -236,15 +238,16 @@ async function runEditor(inputsConfirmed=false){
  resultBox.append(info);
  text('#compilerOutput','Starting '+names[lang]+' runtime…');
  const startTime=performance.now();
+ const cppStandard=lang==='cpp'?$('#cppStandard')?.value:'17';
  try{
    const result=await window.GearExCompiler.compile(source,lang,stdin,message=>{
      text('#compilerOutput',message);
      info.textContent='Detected '+names[lang]+' · '+message;
-   });
+   },{cppStandard});
    text('#compilerOutput',result.output.slice(0,20000));
    focusCompilerOutput();
    const seconds=((performance.now()-startTime)/1000).toFixed(1);
-   info.textContent=names[lang]+' · '+result.backend+' · '+seconds+'s';
+   info.textContent=names[lang]+(lang==='cpp'?' · C++'+cppStandard:'')+' · '+result.backend+' · '+seconds+'s';
    resultBox.append(make('p',result.success?'run-success':'run-error',
      result.success?'✓ Program finished successfully.':'The compiler reported a program error. Check the output above.'));
    if(state.currentChallenge){

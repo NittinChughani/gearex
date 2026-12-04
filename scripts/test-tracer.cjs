@@ -358,3 +358,12 @@ test('advanced language constructs stop with an honest coverage diagnostic',()=>
  const samples=[['cpp','template<class T> T identity(T v) { return v; }'],['cpp','int main() { try { throw 1; } catch(int n) {} }'],['py','try:\n    raise ValueError("bad")\nexcept ValueError:\n    pass'],['js','try { throw new Error("bad"); } catch(e) {}'],['java','class Box<T> {}'],['cs','class Box<T> {}'],['c','int main(void) { return _Generic(1, int: 0); }']];
  for(const [lang,code] of samples){const check=engine.validate(code,lang),trace=engine.run(code,lang);assert.equal(check.ok,false,lang);assert.equal(check.issues[0].kind,'unsupported',lang);assert.equal(trace.steps.length,0,lang);assert.equal(trace.errors[0].kind,'unsupported',lang);assert.match(trace.errors[0].message,/Compiler/);}
 });
+
+test('advanced coverage recognizes multiline try and does not match ordinary quoted text or comments',()=>{
+ const unsupported=engine.validate('int main() {\n try\n {\n  return 0;\n }\n catch(int n){}\n}', 'cpp');
+ assert.equal(unsupported.ok,false);
+ assert.equal(unsupported.issues[0].kind,'unsupported');
+ const normal=engine.run('print("try: throw template")\n# raise ValueError("example")\nprint(3)','py');
+ assert.equal(normal.warnings.length,0);
+ assert.match(normal.steps.at(-1).output,/3/);
+});

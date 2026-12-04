@@ -164,3 +164,18 @@ test('service budget, original GearEx UI, and explicit provider setup are wired 
  assert.ok(src.includes('tryAllTransports:true'),'Transport fallback must be enabled');
  assert.ok(src.includes('First connection delayed. Trying an alternate connection'),'Only connection retries should be described');
 });
+
+test('selectable C++20 sends the documented runtime ID and preserves the C++17 option',async()=>{
+ const {compiler,sockets}=runner((payload,reply)=>reply(response('12\n')));
+ const code='#include <concepts>\ntemplate<std::integral T> T twice(T n){return n+n;}\nint main(){return twice(6)==12?0:1;}';
+ const modern=await compiler.compile(code,'cpp','',undefined,{cppStandard:'20'});
+ assert.equal(modern.compiler,'g++-15-cpp20');
+ assert.equal(sockets[0].runs[0].compiler,'g++-15-cpp20');
+ assert.equal(sockets[0].runs[0].code,code);
+ const legacy=await compiler.compile('int main(){}','cpp','',undefined,{cppStandard:'17'});
+ assert.equal(legacy.compiler,'g++-15');
+ assert.equal(sockets[0].runs[1].compiler,'g++-15');
+ assert.equal(compiler.runtimeFor('py',{cppStandard:20}),'python-3.14');
+ assert.ok(html.includes('id="cppStandard"'));
+ assert.ok(app.includes('},{cppStandard})'));
+});

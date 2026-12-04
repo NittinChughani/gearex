@@ -118,7 +118,7 @@ For example, the **C Variables & Data Types** lesson explains why an `int` holds
 | C# | Generic classes/methods, constraints and variance, exception filters and rethrow, using and async task failures |
 | SQL (SQLite) | Transactions and rollback, constraints/upsert, reusable queries and host-API parameter binding |
 
-**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, not a general template instantiation engine, generic type checker or exception unwinder. New extension examples are compiler-only. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. C++20 concepts need a compiler configured for C++20 or newer; Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
+**Execution scope:** the real online Compiler sends source to the language runtime; the local Code Visualizer is a bounded teaching interpreter, not a general template instantiation engine, generic type checker or exception unwinder. New extension examples are compiler-only. Explicit unsupported constructs produce a coverage diagnostic instead of a misleading trace. The Compiler defaults to C++20 in its C++ standard selector and retains C++17 for compatibility. It sends `g++-15-cpp20` for C++20 and `g++-15` for C++17; C++20 concepts require the former. Python type hints and JavaScript dynamic functions are not C++ templates, and SQLite has no general SQL try/catch. Provider availability and actual supported standard flags remain external dependencies.
 
 ## Meet the Code Visualizer
 

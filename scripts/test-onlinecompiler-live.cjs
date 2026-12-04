@@ -55,6 +55,7 @@ function run(label,compiler,code,input,expectedSuccess,pattern){
   const cases=[
    ['C++ headers + stdin','g++-15','#include <iostream>\n#include <cmath>\nusing namespace std;\nint main(){int n;cin>>n;cout<<sqrt(n)<<endl;}','25\n',true,/5/],
    ['C++ compiler error','g++-15','#include <iostream>\nint main(){int value = ; cout << value;}','',false,/error|expected/i],
+   ['C++20 concepts + exceptions','g++-15-cpp20','#include <iostream>\n#include <concepts>\n#include <stdexcept>\ntemplate<std::integral T> T twice(T n){return n+n;}\nint main(){try{throw std::runtime_error("error");}catch(const std::exception&){std::cout<<twice(6);}}','',true,/12/],
    ['Python output','python-3.14','print(42)','',true,/42/],
    ['C stdio header','gcc-15','#include <stdio.h>\nint main(){printf("42\\n");return 0;}','',true,/42/],
    ['JavaScript output','nodejs-24','console.log(42)','',true,/42/],

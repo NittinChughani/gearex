@@ -14,6 +14,8 @@ const SOCKET_IO_CDN='https://cdn.socket.io/4.8.4/socket.io.min.js';
 const SOCKET_IO_INTEGRITY='sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1';
 const LANGUAGES={c:'C',cpp:'C++',py:'Python',js:'JavaScript',java:'Java',cs:'C#',sql:'SQL'};
 const RUNTIMES={c:'gcc-15',cpp:'g++-15',py:'python-3.14',js:'nodejs-24',java:'openjdk-25',cs:'dotnet-csharp-10',sql:'sqlite-3'};
+const CPP20_RUNTIME='g++-15-cpp20';
+function runtimeFor(lang,options={}){return lang==='cpp'&&String(options?.cppStandard)==='20'?CPP20_RUNTIME:RUNTIMES[lang];}
 const RESPONSE_BUDGET_MS=7000; // warm connection: fast execution feedback
 const COLD_RESPONSE_BUDGET_MS=18000; // first visit: allow socket library + network startup
 const SOCKET_CONNECT_BUDGET_MS=7200;
@@ -141,7 +143,7 @@ async function warmup(){
  if(!isConfigured())return false;
  try{await ensureSocket();return true;}catch{return false;}
 }
-function parseExecution(result,lang){
+function parseExecution(result,lang,runtime=RUNTIMES[lang]){
  if(!result||typeof result!=='object')throw new CompilerServiceError('Compiler returned an unreadable response.','invalid_result');
  if(result.code==='account_limit')throw new CompilerServiceError('The compiler site has reached its run limit.','usage_limit');
  if(result.exit_code===undefined||result.exit_code===null){
@@ -152,10 +154,11 @@ function parseExecution(result,lang){
  const exitCode=Number(result.exit_code);
  const output=[stdout,stderr].filter(Boolean).join(stdout&&stderr&&!stdout.endsWith('\n')?'\n':'')||'(Program finished without printing output.)';
  return {success:exitCode===0,stdout,stderr,output:output.slice(0,20000),
-  backend:'OnlineCompiler.io',compiler:RUNTIMES[lang],lang,status:exitCode};
+  backend:'OnlineCompiler.io',compiler:runtime,lang,status:exitCode};
 }
-async function compile(source,lang,stdin='',onStatus){
+async function compile(source,lang,stdin='',onStatus,options={}){
  assertLanguage(lang);
+ const runtime=runtimeFor(lang,options);
  const original=String(source||'');
  if(!original.trim())throw new Error('Enter source code before running it.');
  if(original.length>24000||String(stdin||'').length>4000)throw new Error('Source or stdin is too long.');
@@ -186,7 +189,7 @@ async function compile(source,lang,stdin='',onStatus){
    const clean=()=>{clearTimeout(timer);conn.off('codeoutput',onResult);conn.off('disconnect',onDisconnect);conn.off('connect_error',onDisconnect);};
    const done=(error,value)=>{if(settled)return;settled=true;clean();if(error)reject(error);else resolve(value);};
    const onResult=result=>{
-    try{done(null,parseExecution(result,lang));}catch(error){done(error);}
+    try{done(null,parseExecution(result,lang,runtime));}catch(error){done(error);}
    };
    const onDisconnect=()=>done(new CompilerServiceError('Connection to the compiler was interrupted.','connection_lost'));
    const timer=setTimeout(()=>{
@@ -195,7 +198,7 @@ async function compile(source,lang,stdin='',onStatus){
    conn.once('codeoutput',onResult);
    conn.once('disconnect',onDisconnect);
    conn.once('connect_error',onDisconnect);
-   try{conn.emit('runcode',{compiler:RUNTIMES[lang],code:prepareSource(original,lang),input:String(stdin||'')});}
+   try{conn.emit('runcode',{compiler:runtime,code:prepareSource(original,lang),input:String(stdin||'')});}
    catch(error){done(new CompilerServiceError('Could not submit this program to the compiler.','submission_error'));}
   });
  }finally{busy=false;}
@@ -205,5 +208,5 @@ if(root?.addEventListener)root.addEventListener('load',()=>{
  setTimeout(()=>{if(isConfigured()&&!busy)warmup();},850);
 },{once:true});
 return {compile,warmup,disconnect,getWidgetKey,isConfigured,parseExecution,
- findInputRequests,prepareSource,RUNTIMES,LANGUAGES,RESPONSE_BUDGET_MS,CompilerServiceError};
+ findInputRequests,prepareSource,RUNTIMES,CPP20_RUNTIME,runtimeFor,LANGUAGES,RESPONSE_BUDGET_MS,CompilerServiceError};
 });
