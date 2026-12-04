@@ -136,7 +136,7 @@
     prev.disabled=index===0;next.disabled=index===last;
     target.replaceChildren();
     const head=create('div','trace-live-heading');
-    head.append(create('span','trace-live-badge',result.mode==='sql-plan'?'Query outline':result.mode==='cpp-template-subset'?'C++ template execution · teaching subset':'Native execution · teaching subset'),
+    head.append(create('span','trace-live-badge',step.frames[0]?.name==='Preprocessor'?'C/C++ preprocessing · teaching subset':result.mode==='sql-plan'?'Query outline':result.mode==='cpp-template-subset'?'C++ '+(result.feature||'template')+' execution · teaching subset':'Native execution · teaching subset'),
       create('span','trace-live-counter','Step '+String(index).padStart(2,'0')+' / '+String(last).padStart(2,'0')));
     target.append(head);
     const explanation=create('div','trace-explanation');
@@ -166,7 +166,7 @@
       stack.append(card);
     }
     const heap=memoryPanel('Heap memory',step.heap.length+' allocation'+(step.heap.length===1?'':'s'));
-    if(!step.heap.length)heap.append(create('p','memory-empty',result.mode==='cpp-template-subset'?'No modeled dynamic allocations. Template objects are shown in their stack frames.':'Arrays and objects will appear here as they are allocated.'));
+    if(!step.heap.length)heap.append(create('p','memory-empty',result.mode==='cpp-template-subset'?'No modeled dynamic allocations. Objects and containers appear in stack values.':'Arrays and objects will appear here as they are allocated.'));
     for(const slot of step.heap){
       const card=create('div','heap-card');
       const label=create('div','stack-card-title');
@@ -187,7 +187,7 @@
     }else if(result.mode==='sql-plan'){
       target.append(create('p','trace-coverage-note','SQL view explains query stages only. It does not execute SQL or invent results.'));
     }else if(result.mode==='cpp-template-subset'){
-      target.append(create('p','trace-coverage-note','Concrete type bindings, caller references and object members are modeled in the stack. These are teaching values, not native memory addresses. Complex C++ features still require the real Compiler.'));
+      target.append(create('p','trace-coverage-note','Concrete type bindings, caller references, exception propagation and object members are modeled in the stack. These are teaching values, not native memory addresses. Supported macros are expanded before execution; complex C++ features still require the real Compiler.'));
     }else{
       target.append(create('p','trace-coverage-note','This is a local teaching interpreter for common statements, loops, functions, arrays and objects—not a complete compiler or debugger. Some library calls, classes and advanced syntax are outside its scope.'));
     }

@@ -55,10 +55,10 @@ for(const lesson of lessons)test('native example: '+lesson.id,()=>{
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
-test('every published C++ template lesson matches native C++20 output in local visualization',()=>{
+test('every published advanced C++ trace lesson matches native C++20 output',()=>{
  const engine=require('../assets/gearex-engine.js');
  const examples=vm.runInNewContext(source+'\nLESSONS.filter(l=>l.id==="cpp-templates"||l.execution==="trace")');
- assert.equal(examples.length,7);
+ assert.equal(examples.length,11);
  for(const lesson of examples){
    const check=engine.validate(lesson.code,'cpp');assert.equal(check.ok,true,lesson.id+': '+JSON.stringify(check.issues));
    const trace=engine.run(lesson.code,'cpp');assert.deepEqual(trace.errors,[],lesson.id);
@@ -82,5 +82,60 @@ test('reference updates, arithmetic folds and function specialization agree with
    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-template-extra-'));
    try{fs.writeFileSync(path.join(dir,'main.cpp'),code);command('g++',['-std=c++20','main.cpp','-o','program'],dir);assert.equal(normalize(trace.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)));}
    finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }
+});
+
+const expandedTraceCases=[
+  {
+    "lang": "cpp",
+    "name": "preprocessing and templates",
+    "code": "#include <iostream>\n#define SIZE 5\n#define SCALE(x) ((x) * SIZE)\n#if defined(SIZE) && SIZE == 5\ntemplate<class T> T multiply(T value) { return SCALE(value); }\n#else\nthis is not active C++\n#endif\n#undef SIZE\nint main(){ std::cout << multiply(10); }",
+    "output": "50"
+  },
+  {
+    "lang": "c",
+    "name": "C macros and conditionals",
+    "code": "#include <stdio.h>\n#define N 3\n#define SQUARE(x) ((x)*(x))\n#ifndef OTHER\n#define OTHER 2\n#endif\n#if N == 1\nbad code\n#elif N == 3\nint main(){printf(\"%d\", SQUARE(N+OTHER));return 0;}\n#else\nbad code\n#endif",
+    "output": "25"
+  },
+  {
+    "lang": "cpp",
+    "name": "type traits and constexpr branch",
+    "code": "#include <iostream>\n#include <type_traits>\ntemplate<class T> T twice(T n){static_assert(std::is_arithmetic_v<T>); if constexpr(std::is_integral_v<T>){return n+n;}else{return n*2;}}\nint main(){std::cout<<twice(4)<<\" \"<<twice(1.5)<<\" \"<<std::is_same<int,int>::value;}",
+    "output": "8 3 1"
+  },
+  {
+    "lang": "cpp",
+    "name": "container operations and catch",
+    "code": "#include <iostream>\n#include <vector>\n#include <array>\n#include <stdexcept>\ntemplate<class T> T first(){std::vector<T> values{2,4}; values.push_back(6); values[1]=5; return values[0]+values[1]+values[2];}\nint main(){std::array<int,3> a{1,2,3}; std::cout<<first<int>()<<\" \"<<a.size()<<\" \"<<a[1]; try{throw std::out_of_range(\"bad\");}catch(const std::exception& e){std::cout<<\" \"<<e.what();}}",
+    "output": "13 3 2 bad"
+  },
+  {
+    "lang": "cpp",
+    "name": "catch all and rethrow",
+    "code": "#include <iostream>\nvoid work(){try{throw 7;}catch(int n){std::cout<<n;throw;}}\nint main(){try{work();}catch(...){std::cout<<\" handled\";}}",
+    "output": "7 handled"
+  }
+];
+
+for(const item of expandedTraceCases)test('extended trace agrees with native runtime: '+item.name,()=>{
+ const engine=require('../assets/gearex-engine.js'),trace=engine.run(item.code,item.lang);
+ assert.equal(engine.validate(item.code,item.lang).ok,true,JSON.stringify(engine.validate(item.code,item.lang).issues));
+ assert.deepEqual(trace.errors,[],JSON.stringify(trace.errors));
+ assert.equal(normalize(trace.steps.at(-1).output),item.output);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-extended-'));
+ try{const cpp=item.lang==='cpp',file=cpp?'main.cpp':'main.c';fs.writeFileSync(path.join(dir,file),item.code);command(cpp?'g++':'gcc',[cpp?'-std=c++20':'-std=c11',file,'-o','program'],dir);assert.equal(normalize(trace.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)));}
+ finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('standalone STL range loops, vector constructors and sort agree with native C++',()=>{
+ const engine=require('../assets/gearex-engine.js');
+ const cases=vm.runInNewContext(source+'\nLESSONS.filter(l=>["cpp-vectors","cpp-array","cpp-algorithms"].includes(l.id))');
+ const code='#include <iostream>\n#include <vector>\n#include <array>\n#include <algorithm>\nint main(){std::vector<int> a(3,4); a.push_back(2); std::sort(a.begin(),a.end()); for(int n:a) std::cout<<n<<" "; std::array<int,2> b{5,7}; for(auto n:b) std::cout<<n<<" ";}';
+ for(const item of [...cases,{id:'standalone STL',code}]){
+  const r=engine.run(item.code,'cpp');assert.deepEqual(r.errors,[],item.id+': '+JSON.stringify(r.errors));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gearex-stl-'));
+  try{fs.writeFileSync(path.join(dir,'main.cpp'),item.code);command('g++',['-std=c++20','main.cpp','-o','program'],dir);assert.equal(normalize(r.steps.at(-1).output),normalize(command(path.join(dir,'program'),[],dir)),item.id);}
+  finally{fs.rmSync(dir,{recursive:true,force:true});}
  }
 });

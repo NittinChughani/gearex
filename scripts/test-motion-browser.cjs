@@ -76,6 +76,39 @@ const assert=require('node:assert/strict');
   assert.ok(sawInt&&sawDouble,'Concrete type bindings must appear during playback');
   assert.match(await page.locator('.runtime-console').innerText(),/7\s+4\.5/);
   assert.equal(await page.locator('#traceNext').isEnabled(),false);
+
+  // Capture actual rendered trace panels for documentation, using only local public demo code.
+  // CI log chunks are retrieved by the documentation maintainer and committed as JPEG blobs.
+  async function captureTrace(name,source,when,expected){
+    await page.locator('#traceLanguage').selectOption('cpp');
+    await page.locator('#traceSource').fill(source);
+    await page.locator('#traceStart').click();
+    await page.locator('.trace-live-badge').waitFor({state:'visible'});
+    let capture=null;
+    for(let i=0;i<160;i++){
+      const info=await page.locator('.trace-explanation').innerText();
+      if(!capture&&when.test(info)){
+        await page.locator('#traceSteps').scrollIntoViewIfNeeded();
+        capture=await page.locator('#traceSteps').screenshot({type:'jpeg',quality:72,animations:'disabled',scale:'css'});
+      }
+      if(!await page.locator('#traceNext').isEnabled())break;
+      await page.locator('#traceNext').click();
+    }
+    assert.ok(capture,name+' representative step not found');
+    assert.equal(await page.locator('#traceNext').isEnabled(),false,name+' did not finish');
+    assert.match(await page.locator('.runtime-console').innerText(),expected);
+    if(process.env.GEAREX_CAPTURE_README==='1'){
+      const b64=capture.toString('base64'),parts=b64.match(/.{1,3000}/g);
+      parts.forEach((chunk,index)=>console.log('GEAREX_CAPTURE '+name+' '+index+'/'+parts.length+' '+chunk));
+    }
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await captureTrace('preprocessor','#include <iostream>\n#define SIZE 5\n#define SCALE(x) ((x) * SIZE)\n#if SIZE == 5\ntemplate<class T> T scale(T x) {\n  return SCALE(x);\n}\n#else\n#error wrong size\n#endif\nint main() { std::cout << scale(10); }',/Expand macro tokens on line 6/,/50/);
+  await captureTrace('exception','#include <iostream>\n#include <stdexcept>\nstruct Guard {\n  Guard() { std::cout << "Acquire\\n"; }\n  ~Guard() { std::cout << "Release\\n"; }\n};\nvoid work() {\n  Guard g;\n  throw std::runtime_error("Failed");\n}\nint main() {\n  try { work(); }\n  catch (const std::exception& e) {\n    std::cout << e.what();\n  }\n}',/Stack unwinding: destroy g/,/Acquire\s+Release\s+Failed/);
+  await captureTrace('traits-stl','#include <iostream>\n#include <vector>\n#include <type_traits>\ntemplate<class T> T total() {\n  static_assert(std::is_integral_v<T>);\n  std::vector<T> values{2, 4};\n  values.push_back(6);\n  return values[0] + values[1] + values[2];\n}\nint main() { std::cout << total<int>(); }',/Append a vector element/,/12/);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('a[href="#quiz"]').first().click();
   await page.locator('#quizContent .option').first().click();
   await page.locator('#quizContent .feedback').waitFor({state:'visible'});
