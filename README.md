@@ -1,12 +1,12 @@
 <div align="center">
   <img src="assets/favicon.svg" width="94" height="94" alt="GearEx logo" />
   <h1>GearEx</h1>
-  <p><strong>Don't just run the code. Follow it.</strong></p>
+  <p><strong>Write a line. See what changes.</strong></p>
   <p>A free, open-source programming workbench built around practice, understanding, and visible progress.</p>
   <p>
-    <a href="https://gearex.vercel.app/"><img alt="Launch GearEx" src="https://img.shields.io/badge/OPEN_GEAREX-1F7B7B?style=for-the-badge&logoColor=white"></a>
-    <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/LICENSE-MIT-465863?style=for-the-badge"></a>
-    <img alt="7 Languages" src="https://img.shields.io/badge/LANGUAGES-7-2F5969?style=for-the-badge">
+    <a href="https://gearex.vercel.app/"><img alt="Launch GearEx" src="https://img.shields.io/badge/OPEN_GEAREX-B7754A?style=for-the-badge&logoColor=white"></a>
+    <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/LICENSE-MIT-985633?style=for-the-badge"></a>
+    <img alt="7 Languages" src="https://img.shields.io/badge/LANGUAGES-7-B7754A?style=for-the-badge">
   </p>
   <p><a href="https://gearex.vercel.app/">Visit the website</a> · <a href="docs/CURRICULUM.md">Explore the curriculum</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
@@ -20,6 +20,25 @@ Reading code is one thing. Understanding what happens inside a program is anothe
 **GearEx** brings guided programming lessons, practical coding challenges, a built-in **Code Visualizer**, assessments and course certificates together in one place. It helps learners trace fundamental code operations and see how variables, function calls, stack frames and heap objects change.
 
 No signup is needed. The website is open-source, built with HTML, CSS and JavaScript, and hosted primarily on Vercel, with GitHub Pages retained as a secondary deployment.
+
+## Explore the workbench
+
+GearEx organizes its learning tools into focused views, with direct links to the production website. Start anywhere without an account.
+
+| View | What you can do |
+|:--|:--|
+| [Home](https://gearex.vercel.app/#home) | Explore the animated code-and-memory demonstration and choose a learning activity. |
+| [Roadmaps](https://gearex.vercel.app/#path) | Follow a recommended sequence of lessons for each of the seven languages. |
+| [Lessons](https://gearex.vercel.app/#learn) | Filter 131 guided lessons, read worked examples, bookmark topics and complete lesson checks. |
+| [Challenges](https://gearex.vercel.app/#practice) | Practice 138 C/C++ problems with difficulty filters, sample input/output, hints and reference solutions. Online sample testing checks the first sample, not every possible case. |
+| [Compiler](https://gearex.vercel.app/#playground) | Edit and execute code in seven languages using the configured remote provider; supply standard input or trace supported examples locally. |
+| [Quizzes](https://gearex.vercel.app/#quiz) | Practice from a bank of 113 questions, see answer feedback and review results. |
+| [Concept models](https://gearex.vercel.app/#visualize) | Explore interactive illustrations of loops, array indexing and pointers, separate from the execution-based Code Visualizer. |
+| [Projects](https://gearex.vercel.app/#projects) | Build 12 guided C/C++ mini-projects with requirements, starter ideas, milestones and checklists. |
+| [Dashboard](https://gearex.vercel.app/#dashboard) | Resume learning, manage bookmarks and saved programs, review progress, export/import backups and optionally sign in. |
+| [Code Visualizer](https://gearex.vercel.app/#trace) | Step through supported programs with source highlighting, stack/heap views, input prompts and output. |
+| [Certificates](https://gearex.vercel.app/#certificate) | Complete verified lessons and a final assessment, then view or print the language-specific certificate. |
+| [About](https://gearex.vercel.app/#about) · [Privacy](https://gearex.vercel.app/#privacy) | Learn about the open-source project, local storage, cloud accounts and external code execution. |
 
 ## Motion Studio
 
@@ -35,7 +54,7 @@ For implementation details and verification, see [Motion design and verification
 
 GearEx remains entirely usable as a **guest**: all seven language tracks, the compiler, Code Visualizer, lessons, quizzes and certificates remain available without creating an account.
 
-The live website includes a personalized dashboard with a **display name, user-selected profile photo**, animated progress cards, Continue Learning recommendations, and a saved-program gallery. A signed-in Supabase account can privately synchronize completed lessons, scores, certificates and code drafts across devices. On a first sign-in, the learner explicitly chooses whether to import existing guest progress; code-draft conflicts preserve a second copy.
+The live website includes a personalized dashboard with a **display name, user-selected profile photo**, animated progress cards, Continue Learning recommendations, and a saved-program gallery. A signed-in Supabase account can privately synchronize completed lessons, scores, certificates and code drafts across devices. On a first sign-in, the learner explicitly chooses whether to import existing guest progress; code-draft conflicts are designed to preserve a separate backup. Export important programs before synchronization: the current merge implementation has a known edge case when a conflicting draft identifier reaches 130 characters.
 
 **Live status (18 November 2026):** GearEx is live at **[gearex.vercel.app](https://gearex.vercel.app/)**. Google sign-in works for public users, and cloud lesson progress persists on Vercel after refreshing. Profile name/photo persistence has been manually tested with Supabase. Automated content, compiler, account-model and guest browser checks pass; email magic-link sign-in and full multi-account privacy checks have not been confirmed end-to-end for this release.
 
@@ -51,12 +70,12 @@ The live website includes a personalized dashboard with a **display name, user-s
 |:--|--:|:--|
 | **C** | 25 | Variables, arrays, pointers, functions, memory and data structures |
 | **C++** | 26 | OOP, references, STL, templates and algorithms |
-| **Python** | 8 | Types, loops, functions, lists, dictionaries and objects |
-| **JavaScript** | 8 | Arrays, functions, objects and asynchronous fundamentals |
-| **Java** | 8 | Data types, methods, objects and inheritance |
-| **C#** | 8 | Methods, arrays, properties and LINQ |
-| **SQL** | 8 | SELECT, filters, aggregates, grouping and joins |
-| **Total** | **91** | Seven guided learning tracks |
+| **Python** | 16 | Types, loops, functions, collections, classes and intermediate programming |
+| **JavaScript** | 16 | Arrays, functions, objects, asynchronous fundamentals and intermediate programming |
+| **Java** | 16 | Data types, methods, objects, inheritance and intermediate programming |
+| **C#** | 16 | Methods, arrays, properties, LINQ and intermediate programming |
+| **SQL** | 16 | SELECT, filters, aggregates, grouping, joins and intermediate queries |
+| **Total** | **131** | Seven guided learning tracks |
 
 <details>
 <summary><strong>More ways to practice</strong></summary>
@@ -67,7 +86,7 @@ The live website includes a personalized dashboard with a **display name, user-s
 | C/C++ coding challenges | 138 |
 | Guided C/C++ projects | 12 |
 | General quiz questions | 113 |
-| Lesson-specific knowledge checks | 455 (5 per lesson) |
+| Lesson-specific knowledge checks | 655 (5 per lesson) |
 | Creator-issued course certificates | One per language, after meeting completion requirements |
 
 </details>
@@ -131,7 +150,27 @@ After all lessons in a language are verified, a final assessment opens. Learners
 
 Certificates display the learner's name, language, score breakdown, total marks, overall performance, issue date and **Certified by creator: Nittin Chughani**.
 
-Names are entered and confirmed once per browser through the normal interface. These certificates document self-paced learning; because records are saved locally, they are **not identity-verified, tamper-proof or institution-accredited**.
+Names are entered and confirmed once per browser through the normal interface. These certificates document self-paced learning; because results are controlled by the learning client (stored locally and optionally synchronized to a signed-in account), they are **not identity-verified, tamper-proof or institution-accredited**.
+
+### Seven language-specific certificate designs
+
+<p align="center">
+  <img src="assets/readme/certificate-showcase.svg" width="100%" alt="Seven illustrative GearEx certificate layouts: C ivory engineering diploma, C++ blue split editorial, Python flowing blue and gold, JavaScript yellow product studio, Java ceremonial burgundy, C# purple architecture, and SQL teal analytical report" />
+</p>
+
+*Design previews, not screenshots or issued credentials. Each reflects the language-specific layout in the current certificate renderer, uses the original GearEx emblem and contains illustrative placeholder information. The actual certificate is populated with the learner's recorded name, scores and issue date.*
+
+| Language | Design |
+|:--|:--|
+| C | Ivory engineering diploma, engraved navy seal and horizontal evidence rail |
+| C++ | Blue engineering spine with an ivory editorial award panel |
+| Python | Asymmetrical blue-and-gold flowing composition and achievement medallion |
+| JavaScript | High-contrast yellow and graphite studio composition with a browser-window motif |
+| Java | Formal burgundy ceremonial frame with symmetrical academic typography |
+| C# | Purple architectural composition with offset typography and geometric monogram |
+| SQL | Teal analytical report with a query header, evidence table and result dial |
+
+All seven use the same eligibility requirements and score weighting. Responsive layouts and print-specific styling are provided by `assets/certificate-themes.css`; the original emblem is loaded from `assets/favicon.svg`.
 
 ## Designed around your workflow
 
@@ -196,6 +235,7 @@ gearex/
 │   ├── studio.css                # Programming-studio UI
 │   ├── navigation-shell.css      # Light/dark switch and view routing
 │   ├── editorial-system.css      # Copper accents, white/charcoal surfaces
+│   ├── premium-studio.css        # Supporting component and workbench styles
 │   ├── studio-motion.js          # View animation and staggered cards
 │   ├── motion-studio.css         # Restored educational motion and SVG path drawing
 │   ├── motion-studio.js          # State-aware learning interaction feedback
@@ -207,17 +247,21 @@ gearex/
 │   ├── account-ui.css            # Personalized animated guest/account dashboard
 │   ├── gearex-account-data.js    # Normalized, conflict-aware learning snapshots
 │   ├── gearex-accounts.js        # Guest-first auth, sync and private profile photos
-│   ├── supabase-config.js        # Public project URL/key (blank until activated)
-│   ├── lesson-guides.js          # 91 detailed, topic-specific beginner explanations
+│   ├── supabase-config.js        # Public Supabase URL and publishable key (configured on production; configure separately for forks)
+│   ├── lesson-guides.js          # 131 detailed, topic-specific beginner explanations
 │   ├── gearex-engine.js          # Built-in teaching interpreter
 │   ├── gearex-trace-ui.js        # Code Visualizer stack/heap interface
 │   ├── gearex-features.js        # Assessments and certificates
+│   ├── certificate-themes.css    # Seven language-specific certificate layouts
 │   ├── lesson-assessments.js     # Five-question lesson completion tests
 │   ├── data.js                   # C/C++ curriculum
-│   ├── gearex-courses.js         # Other five language tracks
+│   ├── gearex-courses.js         # Foundation lessons for five additional tracks
+│   ├── gearex-courses-advanced.js # Forty intermediate and advanced lessons
 │   ├── challenges.js            # C/C++ practice
 │   ├── projects.js              # C/C++ project briefs
-│   └── readme/                  # Original explanatory diagrams
+│   └── readme/                  # Visualizer, learning journey and certificate illustrations
+├── robots.txt                    # Search crawler guidance
+├── sitemap.xml                   # Canonical production sitemap
 ├── docs/                          # Curriculum, setup and development notes
 ├── supabase/                      # RLS schema and secure deletion Edge Function
 ├── scripts/                       # Validation and unit tests
@@ -232,15 +276,18 @@ node --test scripts/test-tracer.cjs
 node --test scripts/test-compiler.cjs
 node --test scripts/test-accounts.cjs
 node --test scripts/test-motion.cjs
+node --test scripts/test-certificate-layout.cjs
+node --test scripts/test-shell.cjs
+node --test scripts/test-url-cleanup.cjs
 ```
 
-Local browser checks for guest profiles, code saving and responsive layout are available through `scripts/test-account-browser.cjs` and the dedicated GitHub Actions browser workflow (Playwright required).
+Local browser checks for guest profiles, code saving and responsive layout are available through `scripts/test-account-browser.cjs` and the dedicated GitHub Actions browser workflow (Playwright required). The main validation workflow also runs certificate layout, navigation, clean-URL and motion regressions; separate workflows cover browser interaction, live compiler connectivity and the account-deletion endpoint.
 
 GitHub Actions checks JavaScript syntax, curriculum integrity and visualizer behavior. GearEx remains a static website; the GitHub `main` branch is connected to Vercel for automatic deployments, and GitHub Pages remains an option.
 
 ## Progress, privacy and collaboration
 
-**Guests:** appearance preference, progress, lesson scores, bookmarks, optional photos and drafts are stored in this device's **localStorage**. The dashboard supports Export/Import progress and saved programs. **Signed-in users (after Supabase is configured):** learning snapshots and photos sync to private account records, protected by Supabase Row Level Security; email is managed by Supabase Auth. Browser code execution still sends source and program input to OnlineCompiler.io. No signup is needed. Users can remove profile photos and request secure account deletion using the project-owner-deployed Edge Function. See the in-site Privacy view.
+**Guests:** appearance preference, progress, lesson scores, bookmarks, optional photos and drafts are stored in this device's **localStorage**. The dashboard supports Export/Import progress and saved programs. **Signed-in users (Supabase is configured on production; forks require setup):** learning snapshots and photos sync to private account records, protected by Supabase Row Level Security; email is managed by Supabase Auth. Browser code execution still sends source and program input to OnlineCompiler.io. No signup is needed. Users can remove profile photos and request secure account deletion using the project-owner-deployed Edge Function. See the in-site Privacy view.
 
 Contributions that improve lesson quality, compiler reliability, tracing coverage, accessibility, testing and translations are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
