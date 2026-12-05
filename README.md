@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/favicon.svg" width="76" height="76" alt="GearEx logo" />
   <h1>GearEx</h1>
-  <p><strong>Write a line. See what changes.</strong></p>
+  <p><strong>Understand code from the inside.</strong></p>
   <p>Learn programming by reading, writing and seeing code come to life.</p>
   <p>
     <a href="https://gearex.vercel.app/"><img alt="Launch GearEx" src="https://img.shields.io/badge/OPEN_GEAREX-B7754A?style=for-the-badge&logoColor=white"></a>

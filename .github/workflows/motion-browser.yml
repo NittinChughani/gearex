@@ -20,7 +20,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 gifenc@1.0.3 pngjs@7.0.0
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 gifenc@1.0.3 pngjs@7.0.0 @fontsource/ibm-plex-sans@5.0.18
+      - name: Stage licensed self-hosted landing typeface
+        run: |
+          mkdir -p assets/fonts
+          for weight in 400 600 700; do cp node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-${weight}-normal.woff2 assets/fonts/; done
+          cp node_modules/@fontsource/ibm-plex-sans/LICENSE assets/fonts/IBM-Plex-Sans-LICENSE.txt
+          node -e 'const fs=require("node:fs");for(const name of fs.readdirSync("assets/fonts")){const data=fs.readFileSync("assets/fonts/"+name).toString("base64");const parts=data.match(/.{1,3000}/g);parts.forEach((part,i)=>console.log("GX_FONT "+name+" "+(i+1)+"/"+parts.length+" "+part));}'
       - run: npx playwright install chromium --with-deps
       - name: Exercise local GearEx learning views
         env:
@@ -31,3 +37,4 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node scripts/test-motion-browser.cjs
+          node scripts/capture-landing-review.cjs

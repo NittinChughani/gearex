@@ -38,7 +38,7 @@ test('only actual changed rendered trace values get motion; reduced motion cance
 
 test('interaction recipes preserve native controls and reduced-motion policy',()=>{
  const html=read('index.html'),css=read('assets/interaction-design.css'),js=read('assets/interaction-design.js'),app=read('assets/app.js');
- assert.ok(html.includes('assets/interaction-design.css?v=2')&&html.includes('assets/interaction-design.js?v=1'));
+ assert.ok(html.includes('assets/interaction-design.css?v=2')&&html.includes('assets/interaction-design.js?v=2'));
  assert.ok(html.includes('gx-mode-sun')&&html.includes('gx-mode-moon')&&html.includes('id="compilerExtraOptions"'));
  for(const term of ['gx-confirm-pulse','gx-mask-reveal','gx-stage-focus','min-height:44px','prefers-reduced-motion'])assert.ok(css.includes(term),term);
  assert.ok(js.includes("document.addEventListener('toggle'")&&js.includes('Math.exp')&&js.includes('passive:true'));
@@ -62,4 +62,14 @@ test('skeleton states are scoped to real loading and honor motion settings',()=>
  assert.ok(feedback.includes('loadingLeases')&&app.includes('endLoading?.()')&&accounts.includes('endLoading?.()'));
  assert.ok(trace.includes('stageCheckFeedback()')&&trace.includes('focusSourceLine(issue.line)'));
  new vm.Script(feedback,{filename:'gearex-feedback.js'});
+});
+
+test('editorial landing uses real routes, contextual stats and preserves the animated demo',()=>{
+ const html=read('index.html'),css=read('assets/landing-editorial.css'),js=read('assets/landing-editorial.js');
+ assert.equal((html.match(/data-nav-group="/g)||[]).length,4);
+ assert.equal((html.match(/data-home-language="/g)||[]).length,7);
+ assert.ok(html.includes('id="gxSampleLessonLink"')&&html.includes('id="projectCount"')&&!html.includes('id="completedCount"'));
+ assert.ok(html.includes('other.append(6)')&&html.includes('Both names refer to the same list'));
+ assert.ok(css.includes('IBM Plex Sans')&&css.includes('prefers-reduced-motion'));
+ new vm.Script(js,{filename:'landing-editorial.js'});
 });

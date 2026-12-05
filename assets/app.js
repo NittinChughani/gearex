@@ -37,7 +37,7 @@ const text = (selector, value) => { const node = $(selector); if (node) node.tex
 const normal = value => String(value || '').trim().replace(/\s+/g, ' ');
 const clamp = (n, low, high) => Math.min(high, Math.max(low, Number.isFinite(Number(n)) ? Number(n) : low));
 function updateStats() {
-  text('#lessonCount', LESSONS.length); text('#challengeCount', CHALLENGES.length); text('#quizCount', QUESTIONS.length); text('#completedCount', state.completed.size);
+  text('#lessonCount', LESSONS.length); text('#challengeCount', CHALLENGES.length); text('#quizCount', QUESTIONS.length); text('#projectCount', PROJECTS.length);
   text('#dashboardLessons', `${state.completed.size}/${LESSONS.length}`); text('#dashboardChallenges', `${state.passed.size}/${CHALLENGES.length}`);
   text('#dashboardBookmarks', state.bookmarks.size); text('#dashboardProjects', `${state.projects.size}/${PROJECTS.length}`); text('#dashboardQuizRuns', state.quizAttempts);
   text('#dashboardBest', state.best && typeof state.best.percent === 'number' ? `${state.best.percent}%` : '—');

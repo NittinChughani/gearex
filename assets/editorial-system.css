@@ -252,7 +252,7 @@ body[data-theme="none"] .benefits-strip{
   border-bottom:1px solid var(--gx-rule);border-radius:0!important;
   box-shadow:none!important;overflow:visible;
 }
-body[data-theme="none"] .benefits-strip a{
+body[data-theme="none"] .benefits-strip > a{
   position:relative;min-width:0;display:grid;align-items:start;
   grid-template-columns:36px 1fr 12px;gap:13px;
   padding:24px 20px;min-height:108px;
@@ -260,9 +260,9 @@ body[data-theme="none"] .benefits-strip a{
   box-shadow:none!important;transform:none!important;
   color:var(--gx-ink);
 }
-body[data-theme="none"] .benefits-strip a:first-child{padding-left:0}
-body[data-theme="none"] .benefits-strip a:last-child{padding-right:0}
-body[data-theme="none"] .benefits-strip a+a{border-left:1px solid var(--gx-rule)!important}
+body[data-theme="none"] .benefits-strip > a:first-child{padding-left:0}
+body[data-theme="none"] .benefits-strip > a:last-child{padding-right:0}
+body[data-theme="none"] .benefits-strip > a+a{border-left:1px solid var(--gx-rule)!important}
 body[data-theme="none"] .gx-benefit-no{
   color:var(--gx-readable-copper);font:500 13px/1.5 ui-monospace,Consolas,monospace;
 }
@@ -275,7 +275,7 @@ body[data-theme="none"] .gx-benefit-copy strong{
   font:400 12px/1.55 "Segoe UI",Arial,sans-serif;color:var(--gx-muted);letter-spacing:0
 }
 body[data-theme="none"] .gx-benefit-arrow{color:var(--gx-muted);font-size:14px;transition:translate .15s ease}
-body[data-theme="none"] .benefits-strip a:hover .gx-benefit-arrow{translate:2px -2px}
+body[data-theme="none"] .benefits-strip > a:hover .gx-benefit-arrow{translate:2px -2px}
 
 /* App surfaces: calm enough for long reading and real exercises. */
 body[data-theme="none"] main>.section[data-active]{
@@ -372,7 +372,7 @@ body[data-theme="none"] .account-eyebrow{
  body[data-theme="none"] .hero .stats{max-width:520px}
  body[data-theme="none"] .hero-simulator{max-width:670px}
  body[data-theme="none"] .benefits-strip{grid-template-columns:1fr 1fr}
- body[data-theme="none"] .benefits-strip a:last-child{border-left:0!important;border-top:1px solid var(--gx-rule)!important;grid-column:1/-1}
+ body[data-theme="none"] .benefits-strip > a:last-child{border-left:0!important;border-top:1px solid var(--gx-rule)!important;grid-column:1/-1}
 }
 @media(max-width:620px){
  body[data-theme="none"] .topbar{padding:10px 16px 0}
@@ -390,8 +390,8 @@ body[data-theme="none"] .account-eyebrow{
  body[data-theme="none"] .hero .stats>div:nth-child(3){padding-left:0;border-left:0}
  body[data-theme="none"] .sim-memory{grid-template-columns:1fr}
  body[data-theme="none"] .benefits-strip{width:calc(100% - 36px);display:block;margin-bottom:27px}
- body[data-theme="none"] .benefits-strip a{padding:17px 4px!important;min-height:0}
- body[data-theme="none"] .benefits-strip a+a{border:0!important;border-top:1px solid var(--gx-rule)!important}
+ body[data-theme="none"] .benefits-strip > a{padding:17px 4px!important;min-height:0}
+ body[data-theme="none"] .benefits-strip > a+a{border:0!important;border-top:1px solid var(--gx-rule)!important}
  body[data-theme="none"] main>.section[data-active]{padding:29px 18px 48px}
  body[data-theme="none"] .section-heading h2{font-size:29px!important}
  body[data-theme="none"] .lesson-grid{grid-template-columns:1fr}
@@ -419,7 +419,7 @@ body[data-theme="none"] .gx-art-secondary{fill:none;stroke-width:2;stroke-lineca
 body[data-theme="none"] .gx-flow-packet{fill:var(--gx-hit)}
 body[data-theme="none"] .section-heading:has(.gx-section-art) h2,
 body[data-theme="none"] .section-heading:has(.gx-section-art) p{max-width:min(680px,calc(100% - 140px))}
-body[data-theme="none"] .benefits-strip a:hover{background:transparent!important}
+body[data-theme="none"] .benefits-strip > a:hover{background:transparent!important}
 body[data-theme="none"] .button.primary,body[data-theme="none"] .primary.button{
   background:#B7754A!important;border-color:#B7754A!important;color:#201914!important
 }

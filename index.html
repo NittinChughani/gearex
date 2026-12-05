@@ -47,7 +47,7 @@
   <meta property="og:description" content="A free, open-source seven-language learning platform. Lessons, challenges, quizzes and hands-on coding.">
   <title>GearEx — Free Programming Lessons, Online Compiler & Code Visualizer</title>
   <link rel="stylesheet" href="assets/style.css">
-  <link rel="stylesheet" href="assets/gearex-feedback.css?v=2">
+  <link rel="stylesheet" href="assets/gearex-feedback.css?v=3">
   <link rel="stylesheet" href="assets/studio.css">
   <link rel="stylesheet" href="assets/navigation-shell.css">
   <link rel="stylesheet" href="assets/account-ui.css">
@@ -55,6 +55,7 @@
   <link rel="stylesheet" href="assets/motion-studio.css?v=2">
   <link rel="stylesheet" href="assets/interaction-design.css?v=2">
   <link rel="stylesheet" href="assets/certificate-themes.css?v=4">
+  <link rel="stylesheet" href="assets/landing-editorial.css?v=1">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body>
@@ -73,13 +74,17 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="#home" aria-label="GearEx home"><span class="brand-icon"><img src="assets/favicon.svg?v=2" width="37" height="37" alt="" aria-hidden="true"></span><span class="brand-word">GearEx</span></a>
-  <nav aria-label="Main navigation">
-    <a href="#home">Home</a><a href="#path">Roadmaps</a><a href="#learn">Lessons</a><a href="#practice">Challenges</a><a href="#playground">Compiler</a><a href="#quiz">Quizzes</a><a href="#visualize">Concept models</a><a href="#projects">Projects</a><a href="#dashboard">Dashboard</a><a href="#trace">Code Visualizer</a><a href="#certificate">Certificates</a>
+  <nav aria-label="Main navigation" class="gx-grouped-nav">
+    <a class="gx-nav-home" href="#home">Home</a>
+    <details class="gx-nav-group" data-nav-group="learn"><summary>Learn<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="gx-nav-links"><a href="#path">Roadmaps</a><small>Choose your language</small><a href="#learn">Lessons</a><small>Examples and lesson checks</small><a href="#visualize">Concept models</a><small>Explore how concepts work</small></div></details>
+    <details class="gx-nav-group" data-nav-group="practice"><summary>Practice<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="gx-nav-links"><a href="#practice">Challenges</a><small>Solve C and C++ problems</small><a href="#quiz">Quizzes</a><small>Check your understanding</small><a href="#projects">Projects</a><small>Build something practical</small></div></details>
+    <details class="gx-nav-group" data-nav-group="workbench"><summary>Workbench<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="gx-nav-links"><a href="#playground">Compiler</a><small>Write and execute code</small><a href="#trace">Code Visualizer</a><small>Inspect supported programs</small></div></details>
+    <details class="gx-nav-group" data-nav-group="space"><summary>My space<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="gx-nav-links"><a href="#dashboard">Dashboard</a><small>Progress and saved programs</small><a href="#certificate">Certificates</a><small>Language-specific assessments</small></div></details>
   </nav>
   <div class="appearance-tools" aria-label="Appearance controls">
     <button id="accountLaunch" class="account-launch" type="button" title="Sign in (optional)" aria-label="Sign in to GearEx">
       <span class="nav-avatar" aria-hidden="true"><span id="navAccountInitials">G</span><img id="navAccountAvatar" alt="" hidden></span>
-      <span class="account-launch-label">My space</span>
+      <span class="account-launch-label">Account</span>
     </button>
   <label class="mode-control" for="modeSwitch">
     <span id="modeLabel" class="mode-label">Light mode</span>
@@ -97,18 +102,10 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
   </div>
   <section id="home" class="hero" data-view="home" data-active="true">
   <div class="hero-copy">
-    <div class="hero-index"><span class="hero-index-number">GearEx / The learning workbench</span><span>Free · Open source · 7 languages</span></div>
-    <p class="hero-kicker">A practical place to learn programming</p>
-    <h1>Write a line.<br><em>See what changes.</em></h1>
-    <p class="hero-intro">Learn the idea, run an example, then inspect exactly what happens to variables and memory. Everything starts with code you can actually work through.</p>
-    <div class="actions"><a class="button primary gx-arrow-reveal" href="#path">Browse lessons <span class="gx-action-icon" aria-hidden="true">→</span></a><a class="button secondary gx-arrow-reveal" href="#trace">Open code visualizer <span class="gx-action-icon" aria-hidden="true">↗</span></a></div>
-    <p class="hero-meta">No signup required to start learning.</p>
-    <div class="stats" aria-label="Platform statistics">
-      <div><strong id="lessonCount">165</strong><span>Guided lessons</span></div>
-      <div><strong id="challengeCount">138</strong><span>C/C++ challenges</span></div>
-      <div><strong id="quizCount">147</strong><span>Core quiz questions</span></div>
-      <div class="gx-boot-stat"><strong id="completedCount">0</strong><span>Verified lessons</span></div>
-    </div>
+    <h1>Understand code<br class="gx-hero-break"> from the inside.</h1>
+    <p class="hero-intro">Read a lesson, run its code, and inspect how the program changes variables and memory.</p>
+    <div class="actions"><a class="button primary gx-arrow-reveal" href="#path">Start learning <span class="gx-action-icon" aria-hidden="true">→</span></a><a class="button secondary gx-arrow-reveal" href="#trace">Open code visualizer <span class="gx-action-icon" aria-hidden="true">↗</span></a></div>
+    <p class="hero-meta">Free and open source. No account needed.</p>
   </div>
   <div class="hero-simulator" aria-label="Code and memory visualization of a shared Python list">
     <div class="sim-top"><span class="sim-brandmark" aria-hidden="true">GearEx / Code trace</span><span class="sim-session"><span class="sim-status-dot"></span> Example / Python</span></div>
@@ -127,10 +124,47 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
     <div class="sim-bottom"><span><span class="sim-live-dot"></span> Both names refer to the same list</span><a href="#trace">Open live tracer <span aria-hidden="true">↗</span></a></div>
   </div>
 </section>
-<section class="benefits-strip" data-view="home" data-active="true" aria-label="How to learn on GearEx">
-  <a href="#learn"><span class="gx-benefit-no">01</span><span class="gx-benefit-copy"><b>Start with a lesson</b><strong>Read the explanation and try an example</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a>
-  <a href="#trace"><span class="gx-benefit-no">02</span><span class="gx-benefit-copy"><b>Inspect the execution</b><strong>Follow variables, stack and memory</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a>
-  <a href="#practice"><span class="gx-benefit-no">03</span><span class="gx-benefit-copy"><b>Put it to work</b><strong>Practice with code and check your progress</strong></span><span class="gx-benefit-arrow" aria-hidden="true">↗</span></a>
+<section class="benefits-strip" data-view="home" data-active="true" aria-label="Explore GearEx">
+  <div class="gx-landing-content">
+    <section class="gx-language-section" aria-labelledby="gx-language-title">
+      <div class="gx-section-intro"><h2 id="gx-language-title">Choose your language.</h2><p><strong id="lessonCount">165</strong> guided lessons, from first programs to advanced topics.</p></div>
+      <div class="gx-language-rail" aria-label="Programming language roadmaps">
+        <a href="#path" data-home-language="c" aria-label="Explore C roadmap"><strong>C</strong><small data-language-count="c">Roadmap</small><span aria-hidden="true">↗</span></a>
+        <a href="#path" data-home-language="cpp" aria-label="Explore C++ roadmap"><strong>C++</strong><small data-language-count="cpp">Roadmap</small><span aria-hidden="true">↗</span></a>
+        <a href="#path" data-home-language="py" aria-label="Explore Python roadmap"><strong>Python</strong><small data-language-count="py">Roadmap</small><span aria-hidden="true">↗</span></a>
+        <a href="#path" data-home-language="js" aria-label="Explore JavaScript roadmap"><strong>JavaScript</strong><small data-language-count="js">Roadmap</small><span aria-hidden="true">↗</span></a>
+        <a href="#path" data-home-language="java" aria-label="Explore Java roadmap"><strong>Java</strong><small data-language-count="java">Roadmap</small><span aria-hidden="true">↗</span></a>
+        <a href="#path" data-home-language="cs" aria-label="Explore C# roadmap"><strong>C#</strong><small data-language-count="cs">Roadmap</small><span aria-hidden="true">↗</span></a>
+        <a href="#path" data-home-language="sql" aria-label="Explore SQL roadmap"><strong>SQL</strong><small data-language-count="sql">Roadmap</small><span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section class="gx-landing-study" aria-labelledby="gx-study-title">
+      <div class="gx-section-intro"><h2 id="gx-study-title">From a lesson to a working program.</h2><p>Open a real lesson, work through a challenge, or build a project.</p></div>
+      <div class="gx-study-layout">
+        <article class="gx-lesson-feature">
+          <div class="gx-feature-copy"><p class="gx-feature-kind">Sample lesson · Python</p><h3 id="gxSampleLessonTitle">Variables and types</h3><p id="gxSampleLessonDescription">Names reference values; Python infers types when you assign.</p><a id="gxSampleLessonLink" class="gx-editorial-link" href="#lesson/py-gearex-2">Read the lesson <span aria-hidden="true">→</span></a></div>
+          <div class="gx-code-preview"><div class="gx-preview-label"><span>variables.py</span><span>Lesson example</span></div><pre><code id="gxSampleCode">name = 'Ada'&#10;score = 95&#10;print(f'{name}: {score}')</code></pre><div class="gx-preview-output"><span>Expected output</span><code id="gxSampleOutput">Ada: 95</code></div></div>
+        </article>
+        <div class="gx-study-aside">
+          <article><p class="gx-feature-kind"><strong id="challengeCount">138</strong> C/C++ challenges</p><h3 id="gxChallengeTitle">Practice a problem</h3><p id="gxChallengeDescription">Work with sample inputs, expected outputs and hints.</p><a id="gxChallengeLink" class="gx-editorial-link" href="#practice">Explore challenges <span aria-hidden="true">→</span></a></article>
+          <article><p class="gx-feature-kind"><strong id="projectCount">12</strong> guided projects</p><h3 id="gxProjectTitle">Command-line Calculator</h3><p id="gxProjectDescription">Build a four-operation calculator with safe input validation.</p><a id="gxProjectLink" class="gx-editorial-link" href="#project/c-calculator">View project <span aria-hidden="true">→</span></a></article>
+        </div>
+      </div>
+      <div class="gx-assessment-line"><p><strong id="quizCount">147</strong> core quiz questions, plus five-question lesson checks.</p><a class="gx-editorial-link" href="#quiz">Try a quiz <span aria-hidden="true">→</span></a></div>
+    </section>
+    <section class="gx-landing-tools" aria-labelledby="gx-tools-title">
+      <div class="gx-section-intro"><h2 id="gx-tools-title">Your programming workbench.</h2><p>Use the tools directly, even without signing in.</p></div>
+      <article class="gx-tool-compiler">
+        <a class="gx-product-image" href="#playground" aria-label="Open the online compiler"><img src="assets/readme/feature-compiler.jpg" width="1226" height="534" loading="lazy" decoding="async" alt="Actual GearEx compiler interface with C++ editor and execution controls"></a>
+        <div class="gx-tool-copy"><p class="gx-feature-kind">Online compiler</p><h3>Write and run code.</h3><p>Execute programs in seven languages using the connected compiler. Edit examples, provide input and inspect the output.</p><a class="gx-editorial-link" href="#playground">Open compiler <span aria-hidden="true">→</span></a></div>
+      </article>
+      <div class="gx-tool-pair">
+        <article><h3>Follow the execution.</h3><p>The Code Visualizer explains supported programs through source lines, call frames, memory and output. Step manually or run automatically.</p><a class="gx-editorial-link" href="#trace">Open Code Visualizer <span aria-hidden="true">→</span></a></article>
+        <article><h3>See how concepts work.</h3><p>Use interactive models to explore loops, arrays and pointers, then return to your own code.</p><a class="gx-editorial-link" href="#visualize">Explore concept models <span aria-hidden="true">→</span></a></article>
+      </div>
+    </section>
+    <div class="gx-open-source"><div><strong>Independent. Free. Open source.</strong><p>Learn at your own pace. Your progress stays on this device unless you choose to sync or export it.</p></div><a class="gx-editorial-link" href="https://github.com/NittinChughani/gearex" target="_blank" rel="noopener noreferrer">View the source <span aria-hidden="true">↗</span></a></div>
+  </div>
 </section>
 <section id="path" class="section" data-view="path" hidden>
     <div class="section-heading"><span class="eyebrow">FOLLOW A CLEAR PATH</span><h2>One skill at a time.</h2><p>Choose your language, follow the recommended order, and pick up where you left off.</p><svg class="gx-section-art" viewBox="0 0 160 80" aria-hidden="true" focusable="false"><path class="gx-art-draw" pathLength="1" d="M12 58H45Q57 58 57 46V34Q57 22 69 22H102Q114 22 114 34V45Q114 57 126 57H151"/><circle cx="12" cy="58" r="5"/><circle cx="84" cy="22" r="5"/><circle cx="151" cy="57" r="5"/></svg></div>
@@ -274,7 +308,8 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
 <script src="assets/gearex-features.js?v=3"></script>
 <script src="assets/studio-motion.js"></script>
 <script src="assets/motion-studio.js?v=1"></script>
-<script src="assets/interaction-design.js?v=1"></script>
+<script src="assets/interaction-design.js?v=2"></script>
+<script src="assets/landing-editorial.js?v=1"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="assets/gearex-account-data.js"></script>
 <script src="assets/gearex-accounts.js"></script>
