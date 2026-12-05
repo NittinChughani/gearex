@@ -71,3 +71,27 @@
  window.addEventListener('gearex:viewchange',reset);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
 })();
+
+/* Pause the looping demo on request and while the page is hidden or offscreen. */
+(()=>{
+ const demo=document.querySelector('#home .hero-simulator');
+ const toggle=demo?.querySelector('.gx-demo-toggle');
+ if(!toggle)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let inView=true;
+ const sync=()=>{
+   demo.toggleAttribute('data-demo-suspended',document.hidden||!inView);
+   toggle.hidden=reduced.matches;
+ };
+ toggle.addEventListener('click',()=>{
+   const paused=demo.toggleAttribute('data-demo-paused');
+   toggle.setAttribute('aria-pressed',String(paused));
+   toggle.title=paused?'Resume animation':'Pause animation';
+ });
+ document.addEventListener('visibilitychange',sync);
+ reduced.addEventListener('change',sync);
+ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+   inView=entries[0].isIntersecting;sync();
+ }).observe(demo);
+ sync();
+})();

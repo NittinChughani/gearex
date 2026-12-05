@@ -52,7 +52,26 @@ const assert=require('node:assert/strict');
   await page.locator('#home h1').waitFor({state:'visible'});
   // The product preview moves, but the large surfaces remain neutral.
   assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'gx-simulator');
-  assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-pencil');
+  assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-demo-pencil');
+  const demo=page.locator('#home .hero-simulator');
+  const toggle=demo.locator('.gx-demo-toggle');
+  await toggle.waitFor({state:'visible'});
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  assert.equal(await demo.locator('.sim-added').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  // Sample the exact same memory cell in successive iterations without waiting in real time.
+  const cycle=await demo.locator('.sim-added').evaluate(el=>{
+    const animation=el.getAnimations().find(a=>a.animationName==='gx-demo-arrive');
+    const time=animation.currentTime;
+    const timings=animation.effect.getTiming();
+    const samples=[100,2200,6100,8200].map(t=>{animation.currentTime=t;return Number(getComputedStyle(el).opacity);});
+    animation.currentTime=time;
+    return {infinite:timings.iterations===Infinity,duration:timings.duration,samples};
+  });
+  assert.deepEqual(cycle,{infinite:true,duration:6000,samples:[0,1,0,1]});
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+  assert.equal(await demo.locator('.sim-added').evaluate(el=>getComputedStyle(el).animationPlayState),'running');
   assert.equal(await page.locator('.gx-signature-ribbon').evaluate(n=>getComputedStyle(n).animationName),'gx-signature-settle');
   assert.equal(await page.locator('body').evaluate(n=>getComputedStyle(n).getPropertyValue('--gx-hit').trim()),'#985633');
   assert.equal(await page.locator('body').getAttribute('data-theme'),'none');
@@ -545,6 +564,8 @@ const assert=require('node:assert/strict');
   await page.locator('#home .hero-simulator').waitFor({state:'visible'});
   assert.equal(await page.locator('#home .hero-simulator').isVisible(),true);
   assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'none');
+  assert.equal(await page.locator('.gx-demo-toggle').isVisible(),false);
+  assert.equal(await page.locator('.sim-added').evaluate(n=>getComputedStyle(n).opacity),'1');
   for(const width of [390,768,1280]){
    await page.setViewportSize({width,height:844});
    for(const view of ['home','path','learn','practice','playground','quiz','visualize','projects','dashboard','trace','certificate','privacy']){
