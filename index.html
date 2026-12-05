@@ -47,7 +47,7 @@
   <meta property="og:description" content="A free, open-source seven-language learning platform. Lessons, challenges, quizzes and hands-on coding.">
   <title>GearEx — Free Programming Lessons, Online Compiler & Code Visualizer</title>
   <link rel="stylesheet" href="assets/style.css">
-  <link rel="stylesheet" href="assets/gearex-feedback.css">
+  <link rel="stylesheet" href="assets/gearex-feedback.css?v=2">
   <link rel="stylesheet" href="assets/studio.css">
   <link rel="stylesheet" href="assets/navigation-shell.css">
   <link rel="stylesheet" href="assets/account-ui.css">
@@ -65,6 +65,10 @@ try {
   document.body.dataset.mode=savedAppearance.mode==='dark'?'dark':'light';
 } catch { document.body.dataset.mode='light'; }
 document.body.dataset.theme='none';
+// Expose placeholders only while the actual bundled scripts initialize.
+const bootRoute=location.hash.slice(1);
+document.body.dataset.gearexBoot=bootRoute&&bootRoute!=='home'&&bootRoute!=='main'?'route':'home';
+window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gearexBoot;},{once:true});
 </script>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
@@ -86,6 +90,11 @@ document.body.dataset.theme='none';
 </div>
 </header>
 <main id="main">
+  <div id="gearexBootLoading" class="gx-boot-loading" role="status" aria-live="polite">
+    <p class="gx-loading-label">Preparing your learning workspace…</p>
+    <div class="gx-boot-heading" aria-hidden="true"><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div>
+    <div class="gx-boot-grid" aria-hidden="true"><div class="gx-skeleton gx-boot-card" aria-hidden="true"><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div><div class="gx-skeleton gx-boot-card" aria-hidden="true"><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div><div class="gx-skeleton gx-boot-card" aria-hidden="true"><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div></div>
+  </div>
   <section id="home" class="hero" data-view="home" data-active="true">
   <div class="hero-copy">
     <div class="hero-index"><span class="hero-index-number">GearEx / The learning workbench</span><span>Free · Open source · 7 languages</span></div>
@@ -98,7 +107,7 @@ document.body.dataset.theme='none';
       <div><strong id="lessonCount">165</strong><span>Guided lessons</span></div>
       <div><strong id="challengeCount">138</strong><span>C/C++ challenges</span></div>
       <div><strong id="quizCount">147</strong><span>Core quiz questions</span></div>
-      <div><strong id="completedCount">0</strong><span>Verified lessons</span></div>
+      <div class="gx-boot-stat"><strong id="completedCount">0</strong><span>Verified lessons</span></div>
     </div>
   </div>
   <div class="hero-simulator" aria-label="Code and memory visualization of a shared Python list">
@@ -147,7 +156,7 @@ document.body.dataset.theme='none';
       <div class="playground-toolbar"><div class="playground-title"><span class="live-dot"></span><strong>Code Editor</strong><span class="editor-status" id="editorStatus">Scratchpad</span></div><div class="playground-controls"><label class="field-label">Language <select id="editorLanguage"><option value="c">C (GCC)</option><option value="cpp">C++ (GCC)</option><option value="py">Python</option><option value="js">JavaScript (Node)</option><option value="java">Java</option><option value="cs">C#</option><option value="sql">SQL (SQLite)</option></select></label><label class="field-label" id="cppStandardControl" for="cppStandard">C++ standard <select id="cppStandard"><option value="17">C++17</option><option value="20" selected>C++20</option></select></label><label class="field-label">Example <select id="starterExample"><option value="hello">Hello world</option><option value="input">Read input</option><option value="loop">Loop example</option></select></label></div></div>
       <div class="editor-shell"><div id="editorLines" class="editor-lines" aria-hidden="true">1</div><div class="editor-layer"><pre id="editorHighlight" aria-hidden="true"><code></code></pre><label class="sr-only" for="codeEditor">Editable programming source code</label><textarea id="codeEditor" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Programming code editor" aria-describedby="compilerPrivacy"></textarea></div></div>
       <div class="editor-bottom"><div class="editor-hint">Tab inserts spaces · Ctrl / Cmd + Enter runs</div><div class="editor-actions"><button id="copyEditor" type="button" class="button secondary compact">Copy code</button><button id="resetEditor" type="button" class="button secondary compact">Reset example</button><button id="runCode" type="button" class="button primary compact">▶ Run code</button></div></div>
-      <div class="console-grid"><div class="console-pane"><label for="stdinInput">Standard input (optional)</label><textarea id="stdinInput" spellcheck="false" rows="6" placeholder="Example: 7 3" aria-label="Program input"></textarea></div><div class="console-pane"><div class="console-head"><strong>Compiler output</strong><button id="clearOutput" type="button" class="text-button">Clear</button></div><pre id="compilerOutput" role="status" aria-live="polite">Your program output appears here after you press Run code.</pre></div></div>
+      <div class="console-grid"><div class="console-pane"><label for="stdinInput">Standard input (optional)</label><textarea id="stdinInput" spellcheck="false" rows="6" placeholder="Example: 7 3" aria-label="Program input"></textarea></div><div class="console-pane"><div class="console-head"><strong>Compiler output</strong><button id="clearOutput" type="button" class="text-button">Clear</button></div><div class="gx-console-output"><pre id="compilerOutput" role="status" aria-live="polite">Your program output appears here after you press Run code.</pre><div id="compilerLoading" class="gx-skeleton gx-console-loading" aria-hidden="true" hidden><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div></div></div></div>
       <form id="compilerInputWizard" class="execution-input-panel" aria-labelledby="compilerInputHeading" hidden>
         <div class="execution-input-head"><span class="eyebrow">PROGRAM INPUT</span><strong id="compilerInputStep">Input 1 of 1</strong></div>
         <h3 id="compilerInputHeading">Your program is waiting for input</h3>
@@ -195,7 +204,7 @@ document.body.dataset.theme='none';
       <button id="accountLogout" type="button" class="button secondary compact" hidden>Sign out</button>
       <button id="accountDelete" type="button" class="text-button account-delete" hidden>Delete account</button>
     </div>
-    <p id="cloudStatus" class="account-sync-status" role="status" aria-live="polite">Guest mode · Progress is saved on this device</p>
+    <p id="cloudStatus" class="account-sync-status" role="status" aria-live="polite">Guest mode · Progress is saved on this device</p><div id="accountLoading" class="gx-skeleton gx-account-loading" aria-hidden="true" hidden><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div>
   </div>
 </div>
 <div class="dashboard-continue"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h3>Continue learning</h3><p id="nextLessonDescription">Your next lesson is ready.</p></div><a id="nextLesson" href="#learn" class="button primary compact">Explore lessons ↗</a></div>
@@ -216,7 +225,7 @@ document.body.dataset.theme='none';
       <div class="trace-source-overlay" aria-hidden="true"><div id="traceMirrorLines" class="trace-source-mirror"></div></div>
       <textarea id="traceSource" spellcheck="false" wrap="off" aria-label="Source code for GearEx visualization" aria-describedby="traceCheckFeedback" rows="16"></textarea>
     </div>
-    <div id="traceCheckFeedback" class="trace-check-feedback" role="status" aria-live="polite" hidden></div>
+    <div id="traceCheckFeedback" class="trace-check-feedback" role="status" aria-live="polite" tabindex="-1" hidden></div>
     <div class="trace-controls" aria-label="Trace playback controls">
       <button id="traceBack" type="button" class="button secondary compact gx-arrow-shift gx-arrow-left" disabled><span class="gx-action-icon" aria-hidden="true">←</span> Previous</button>
       <button id="traceNext" type="button" class="button secondary compact gx-arrow-shift" disabled>Next step <span class="gx-action-icon" aria-hidden="true">→</span></button>

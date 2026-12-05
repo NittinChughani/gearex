@@ -54,3 +54,12 @@ test('trace focus and selected button recipes preserve navigation and input prio
  assert.ok(feedback.includes('options.anchor')&&feedback.includes('options.guard'));
  for(const pattern of ['Fast forward','Liquid arrow','Bouncy','Pixel dissolve','Arrow reveal','Side swap','Arrow shift','Rollover','View finder','Dock'])assert.ok(guide.includes('| '+pattern+' |'),pattern);
 });
+
+test('skeleton states are scoped to real loading and honor motion settings',()=>{
+ const html=read('index.html'),css=read('assets/gearex-feedback.css'),feedback=read('assets/gearex-feedback.js'),app=read('assets/app.js'),accounts=read('assets/gearex-accounts.js'),trace=read('assets/gearex-trace-ui.js');
+ for(const id of ['gearexBootLoading','compilerLoading','accountLoading'])assert.ok(html.includes('id="'+id+'"'));
+ assert.ok(css.includes('gx-skeleton-shimmer')&&css.includes('prefers-reduced-motion:reduce')&&css.includes('.gx-skeleton[hidden]'));
+ assert.ok(feedback.includes('loadingLeases')&&app.includes('endLoading?.()')&&accounts.includes('endLoading?.()'));
+ assert.ok(trace.includes('stageCheckFeedback()')&&trace.includes('focusSourceLine(issue.line)'));
+ new vm.Script(feedback,{filename:'gearex-feedback.js'});
+});

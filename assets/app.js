@@ -246,6 +246,7 @@ async function runEditor(inputsConfirmed=false){
  const info=make('p','section-note','Detected '+names[lang]+' · Preparing execution…');
  resultBox.append(info);
  text('#compilerOutput','Starting '+names[lang]+' runtime…');
+ const endLoading=window.GearExFeedback?.loading('#compilerLoading');
  const startTime=performance.now();
  const cppStandard=lang==='cpp'?$('#cppStandard')?.value:'17';
  try{
@@ -297,7 +298,7 @@ async function runEditor(inputsConfirmed=false){
     retry.addEventListener('click',()=>runEditor(true));
     resultBox.append(retry);
    }
- }finally{button.disabled=false;button.removeAttribute('aria-busy');button.textContent='▶ Run code';}
+ }finally{endLoading?.();button.disabled=false;button.removeAttribute('aria-busy');button.textContent='▶ Run code';}
 }
 function visualTabs(){setActiveButtons('[data-visual]','visual',state.visual);const root=$('#visualContent');root.replaceChildren();
  if(state.visual==='loops'){
@@ -404,5 +405,6 @@ function init(){text('#year',new Date().getFullYear());setTheme();updateStats();
   $('#runCode').addEventListener('click',()=>runEditor());window.addEventListener('hashchange',route);
   window.addEventListener('gearex:viewchange',event=>{if(event.detail.view==='playground')window.GearExCompiler?.warmup();});
   route();
+  delete document.body.dataset.gearexBoot;
 }
 init();

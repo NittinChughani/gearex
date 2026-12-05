@@ -14,3 +14,43 @@
 @keyframes gearex-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.gearex-toast,.gearex-spinner{animation:none}.gearex-spotlight{transition:none}}
 @media(max-width:600px){.gearex-toast{left:14px;right:14px;bottom:14px;max-width:none}.gearex-busy-card{padding:24px 20px}}
+
+
+/* Loading states mirror real content and never manufacture a wait. */
+.gx-skeleton[hidden]{display:none!important}
+.gx-skeleton{display:grid;gap:9px;min-width:0}
+.gx-skeleton-bar{display:block;height:11px;width:86%;border-radius:4px;
+ background:color-mix(in srgb,var(--gx-muted,#888) 17%,var(--gx-paper2,#eee));
+ background-image:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--gx-hit,#B7754A) 16%,var(--gx-paper,#fafafa)) 50%,transparent 80%);
+ background-size:220% 100%;background-position:110% 0}
+.gx-skeleton-bar:nth-child(2){width:63%}
+.gx-skeleton-bar:nth-child(3){width:76%}
+.gx-boot-loading{display:none;max-width:1200px;margin:0 auto;padding:clamp(28px,5vw,65px) clamp(18px,4vw,34px);min-height:55vh}
+body[data-gearex-boot="route"] .gx-boot-loading{display:block}
+body[data-gearex-boot="route"] main>[data-view]{display:none!important}
+.gx-loading-label{font-size:13px;color:var(--gx-muted)}
+.gx-boot-heading{display:grid;gap:14px;margin:24px 0 32px;max-width:550px}
+.gx-boot-heading .gx-skeleton-bar:first-child{height:36px;width:74%}
+.gx-boot-heading .gx-skeleton-bar:nth-child(2){height:14px;width:95%}
+.gx-boot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.gx-boot-card{padding:24px;min-height:170px;align-content:center;border:1px solid var(--gx-rule);border-radius:8px;background:var(--gx-paper)}
+.gx-boot-card .gx-skeleton-bar:first-child{height:20px}
+body[data-gearex-boot="home"] .gx-boot-stat strong{position:relative;color:transparent!important}
+body[data-gearex-boot="home"] .gx-boot-stat strong::after{content:'';position:absolute;left:0;top:15%;width:2.1em;height:70%;max-width:100%;border-radius:4px;background:color-mix(in srgb,var(--gx-muted) 16%,var(--gx-paper2));background-image:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--gx-hit) 16%,var(--gx-paper)) 50%,transparent 80%);background-size:220% 100%}
+.gx-console-output{position:relative}
+.gx-console-output:has(.gx-console-loading:not([hidden])) #compilerOutput{padding-bottom:77px}
+.gx-console-loading{position:absolute;inset:auto 15px 15px;pointer-events:none}
+.gx-console-loading .gx-skeleton-bar{background-color:color-mix(in srgb,var(--gx-hit,#B7754A) 12%,#222426);background-image:linear-gradient(100deg,transparent 20%,#ffffff18 50%,transparent 80%);height:8px}
+.gx-account-loading{margin:10px 0 4px;max-width:280px}
+.gx-busy-loading{width:100%;max-width:220px;margin:0 auto 8px}
+.gx-busy-loading .gx-skeleton-bar:first-child{height:16px}
+#traceCheckFeedback.gearex-spotlight{outline-color:var(--gx-hit)!important;scroll-margin-top:20px}
+#traceCheckFeedback:focus-visible{outline:2px solid var(--gx-hit);outline-offset:4px}
+@media(max-width:650px){.gx-boot-grid{grid-template-columns:1fr}.gx-boot-card{min-height:110px;padding:20px}}
+@media screen and (prefers-reduced-motion:no-preference){
+ .gx-skeleton-bar,body[data-gearex-boot="home"] .gx-boot-stat strong::after{animation:gx-skeleton-shimmer 1.45s linear infinite}
+ @keyframes gx-skeleton-shimmer{from{background-position:110% 0}to{background-position:-110% 0}}
+}
+@media(prefers-reduced-motion:reduce),print{
+ .gx-skeleton-bar,body[data-gearex-boot="home"] .gx-boot-stat strong::after{animation:none!important;background-image:none!important}
+}
