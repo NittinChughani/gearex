@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const navigate=async route=>{const link=page.locator('.topbar nav a[href="#'+route+'"]');const group=link.locator('xpath=ancestor::details');if(await group.count()&&!(await group.evaluate(el=>el.open)))await group.locator('summary').click();await link.click();};
+  const navigate=async route=>{const link=page.locator('.topbar nav a[href="#'+route+'"]');const group=link.locator('xpath=ancestor::details');if(await group.count()&&!(await group.evaluate(el=>el.open)))await group.locator('summary').click();await link.click();await page.locator('#'+route+'[data-active]').waitFor({state:'visible'});};
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
