@@ -46,7 +46,6 @@ function focus(target,options={}){
  const doFocus=()=>{
   focusFrame=null;
   if(!pane.isConnected||!pane.getClientRects().length||!anchor.isConnected||!anchor.getClientRects().length||(options.guard&&!options.guard()))return;
-  anchor.scrollIntoView({behavior:reduced()?'instant':'smooth',block:options.block||'center',inline:'nearest'});
   const previous=document.querySelector('.gearex-spotlight');
   if(previous&&previous!==pane)previous.classList.remove('gearex-spotlight');
   pane.classList.remove('gearex-spotlight');
@@ -58,6 +57,8 @@ function focus(target,options={}){
   if((options.input||options.focusControl)&&!element.disabled&&typeof element.focus==='function'){
    try{element.focus({preventScroll:true});}catch{element.focus();}
   }
+  // Focus first, then stage the viewport; focus must not cancel a pending scroll.
+  anchor.scrollIntoView({behavior:reduced()?'instant':'smooth',block:options.block||'center',inline:'nearest'});
  };
  focusFrame=requestAnimationFrame(doFocus);
 }

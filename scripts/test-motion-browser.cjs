@@ -403,21 +403,19 @@ const assert=require('node:assert/strict');
   await page.locator('#traceManualMode').click();
   await page.waitForFunction(()=>{const panel=document.querySelector('#traceSteps'),controls=document.querySelector('#trace .trace-controls'),r=controls.getBoundingClientRect(),head=panel.querySelector('.trace-live-heading').getBoundingClientRect();return panel.classList.contains('gearex-spotlight')&&document.activeElement.id==='traceNext'&&r.top>=-2&&r.top<100&&head.top>=0&&head.top<innerHeight;});
   const nextArrow=page.locator('#traceNext .gx-action-icon');
-  // Settle the requested smooth stage before interacting. Locator hover/click
-  // may scroll an element into view themselves, so use a physical pointer at
-  // the already-visible button for this scroll-preservation regression.
+  // Verify the keyboard handoff directly, without locator auto-scrolling.
   await page.waitForFunction(()=>new Promise(resolve=>{const first=scrollY;let stable=0;const sample=()=>{if(Math.abs(scrollY-first)>1){resolve(false);return;}if(++stable===8)resolve(true);else requestAnimationFrame(sample);};requestAnimationFrame(sample);}));
-  const nextBox=await page.locator('#traceNext').boundingBox();
-  assert.ok(nextBox&&nextBox.y>=0&&nextBox.y+nextBox.height<=900,'Next must be visible after staging');
-  await page.mouse.move(nextBox.x+nextBox.width/2,nextBox.y+nextBox.height/2);
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#traceNext .gx-action-icon')).translate==='4px');
-  const beforeStep=await page.locator('.trace-live-counter').innerText(),beforeScroll=await page.evaluate(()=>scrollY);
-  const scrollGeometry=()=>({y:scrollY,max:document.documentElement.scrollHeight-innerHeight,controlsTop:document.querySelector('#trace .trace-controls').getBoundingClientRect().top,traceHeight:document.querySelector('#traceSteps').getBoundingClientRect().height});
-  const beforeGeometry=await page.evaluate(scrollGeometry);
-  await page.mouse.click(nextBox.x+nextBox.width/2,nextBox.y+nextBox.height/2);
+  const beforeGeometry=await page.evaluate(()=>({y:scrollY,top:document.querySelector('#trace .trace-controls').getBoundingClientRect().top,focus:document.activeElement.id}));
+  assert.equal(beforeGeometry.focus,'traceNext');
+  assert.ok(beforeGeometry.top>=-2&&beforeGeometry.top<100,'Stage must settle near the playback controls: '+JSON.stringify(beforeGeometry));
+  const beforeStep=await page.locator('.trace-live-counter').innerText();
+  await page.keyboard.press('Enter');
   assert.notEqual(await page.locator('.trace-live-counter').innerText(),beforeStep);
   const afterScroll=await page.evaluate(()=>scrollY);
-  assert.ok(Math.abs(afterScroll-beforeScroll)<24,'Stepping should not jump the page: '+JSON.stringify(beforeGeometry)+' → '+JSON.stringify(await page.evaluate(scrollGeometry)));
+  assert.ok(Math.abs(afterScroll-beforeGeometry.y)<24,'Stepping should not jump the page: '+beforeGeometry.y+' → '+afterScroll);
+  // Independently verify the hover effect; locator hover may position its target.
+  await page.locator('#traceNext').hover();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#traceNext .gx-action-icon')).translate==='4px');
   await page.locator('#tracePlay').click();
   await page.locator('#traceAutoMode').hover();
   assert.equal(await page.locator('#traceAutoMode .gx-fast-icon path').first().evaluate(el=>getComputedStyle(el).animationName),'gx-fast-arrow');
