@@ -38,6 +38,9 @@ body[data-theme="none"] #runCode[aria-busy="true"]{cursor:progress}
 #trace .trace-controls{scroll-margin-top:16px}
 /* Trace rows and memory cards are replaced each step; never use them as page scroll anchors. */
 #traceSteps{overflow-anchor:none}
+/* Keep short staged traces scrollable to the playback controls without jumping
+   as stack and heap content grows or shrinks. No extra space before staging. */
+body[data-theme="none"] #traceSteps[data-playback-staged]{min-height:max(160px,calc(100svh - 160px))}
 #traceSteps.gearex-spotlight{outline-color:var(--gx-hit)!important;scroll-margin-top:16px}
 .gx-arrow-shift,.gx-arrow-reveal{--gx-arrow-travel:4px}
 .gx-arrow-left{--gx-arrow-travel:-4px}

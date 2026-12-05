@@ -77,6 +77,9 @@
   function stagePlayback(control){
     // One handoff per explicit mode choice. Input pauses own their focus instead.
     if(!result||!target.querySelector('.gear-runtime-grid')||(result.pendingInput&&index===result.steps.length-1))return;
+    // A short program can have less content than the viewport; reserve room for
+    // the controls and staged trace to remain at a stable reading position.
+    target.dataset.playbackStaged='';
     const current=result,selectedMode=mode;
     const focusControl=control.disabled?reset:control;
     window.GearExFeedback?.focus(focusControl,{pane:target,anchor:play.closest('.trace-controls'),block:'start',focusControl:true,guard:()=>result===current&&mode===selectedMode});
@@ -112,7 +115,7 @@
     }
   }
   function load(codeText,lang='auto',navigate=true){
-    stop();closeChooser();inputs=[];mode='manual';code.value=String(codeText||'');picker.value='auto';
+    stop();closeChooser();inputs=[];mode='manual';delete target.dataset.playbackStaged;code.value=String(codeText||'');picker.value='auto';
     showCheckFeedback();
     sourceHint=E.LABEL[lang]?lang:'py';
     result=null;index=0;updateLanguageInfo();
@@ -142,15 +145,17 @@
     status.textContent='Step '+index+' / '+last+' · '+E.LABEL[result.lang];
     prev.disabled=index===0;next.disabled=index===last;
     const oldScroll=target.querySelector('.trace-code-lines')?.scrollTop||0;
-    target.replaceChildren();
+    // Build off-document and commit the whole step at once. Emptying a live
+    // trace first can shrink the document and clamp the current scroll position.
+    const content=document.createDocumentFragment();
     const head=create('div','trace-live-heading');
     head.append(create('span','trace-live-badge',step.frames[0]?.name==='Preprocessor'?'C/C++ preprocessing · teaching subset':result.mode==='sql-plan'?'Query outline':result.mode==='cpp-template-subset'?'C++ '+(result.feature||'template')+' execution · teaching subset':'Native execution · teaching subset'),
       create('span','trace-live-counter','Step '+String(index).padStart(2,'0')+' / '+String(last).padStart(2,'0')));
-    target.append(head);
+    content.append(head);
     const explanation=create('div','trace-explanation');
     explanation.append(create('span','trace-explanation-index','WHAT HAPPENS HERE'),
       create('p','',step.note));
-    target.append(explanation);
+    content.append(explanation);
     const layout=create('div','gear-runtime-grid');
     const sourcePane=memoryPanel('Source timeline','highlighted step');
     const sourceRows=create('div','trace-code-lines');
@@ -187,17 +192,17 @@
     const output=memoryPanel('Standard output','program output');
     output.append(create('pre','runtime-console',step.output||'No output yet.'));
     memoryArea.append(stack,heap,output);
-    layout.append(memoryArea);target.append(layout);
+    layout.append(memoryArea);content.append(layout);
     if(result.warnings.length){
       const warning=create('div','trace-coverage-note');
       warning.append(create('strong','','Trace coverage note'),create('p','',result.warnings.join(' ')));
-      target.append(warning);
+      content.append(warning);
     }else if(result.mode==='sql-plan'){
-      target.append(create('p','trace-coverage-note','SQL view explains query stages only. It does not execute SQL or invent results.'));
+      content.append(create('p','trace-coverage-note','SQL view explains query stages only. It does not execute SQL or invent results.'));
     }else if(result.mode==='cpp-template-subset'){
-      target.append(create('p','trace-coverage-note','Concrete type bindings, caller references, exception propagation and object members are modeled in the stack. These are teaching values, not native memory addresses. Supported macros are expanded before execution; complex C++ features still require the real Compiler.'));
+      content.append(create('p','trace-coverage-note','Concrete type bindings, caller references, exception propagation and object members are modeled in the stack. These are teaching values, not native memory addresses. Supported macros are expanded before execution; complex C++ features still require the real Compiler.'));
     }else{
-      target.append(create('p','trace-coverage-note','This is a local teaching interpreter for common statements, loops, functions, arrays and objects—not a complete compiler or debugger. Some library calls, classes and advanced syntax are outside its scope.'));
+      content.append(create('p','trace-coverage-note','This is a local teaching interpreter for common statements, loops, functions, arrays and objects—not a complete compiler or debugger. Some library calls, classes and advanced syntax are outside its scope.'));
     }
     if(index===last&&!result.pendingInput&&!result.warnings?.length){
       stop();
@@ -214,7 +219,7 @@
       const restart=button(sql?'↻ Review outline again':'↻ Run visualizer again',()=>{prepare();index=0;render();},'button primary compact');
       restart.id='traceRunAgain';
       finished.append(restart);
-      target.append(finished);
+      content.append(finished);
       status.textContent=(sql?'Query outline complete':'Program ended')+' · '+E.LABEL[result.lang];
     }
     if(result.pendingInput&&index===last){
@@ -261,9 +266,10 @@
         }
         if(resumeAuto && !(result.pendingInput&&index===result.steps.length-1))startAuto();
       });
-      target.append(form);
+      content.append(form);
       status.textContent='Waiting for input '+(prompt.index+1)+' · '+E.LABEL[result.lang];
     }
+    target.replaceChildren(content);
     // Track the highlighted source line inside its own scroller. Never move the
     // document on each playback step or interrupt the user's reading position.
     sourceRows.scrollTop=oldScroll;
@@ -279,7 +285,7 @@
     }
   }
   function showDiagnostics(issues,language){
-    stop();closeChooser();result=null;
+    stop();closeChooser();result=null;delete target.dataset.playbackStaged;
     prev.disabled=true;next.disabled=true;
     target.replaceChildren();
     showCheckFeedback(issues);
@@ -295,7 +301,7 @@
     return true;
   }
   function prepare(){
-    stop();closeChooser();inputs=[];mode='manual';
+    stop();closeChooser();inputs=[];mode='manual';delete target.dataset.playbackStaged;
     status.classList.remove('trace-status-error');
     showCheckFeedback();
     const text=code.value;
@@ -344,11 +350,11 @@
   const order=['py','js','c','cpp','java','cs','sql'];let n=0;
   sample.addEventListener('click',()=>{const lang=order[(n++)%order.length];load(demos[lang],lang);prepare();});
   $('#traceFromEditor').addEventListener('click',()=>load($('#codeEditor').value,$('#editorLanguage').value));
-  picker.addEventListener('change',()=>{sourceHint=picker.value==='auto'?sourceHint:picker.value;updateLanguageInfo();stop();closeChooser();inputs=[];mode='manual';result=null;showCheckFeedback();status.classList.remove('trace-status-error');status.textContent='Language changed · check code again';prev.disabled=true;next.disabled=true;target.replaceChildren(create('p','trace-empty','Language updated. Check the source before tracing.'));});
+  picker.addEventListener('change',()=>{sourceHint=picker.value==='auto'?sourceHint:picker.value;updateLanguageInfo();stop();closeChooser();inputs=[];mode='manual';result=null;delete target.dataset.playbackStaged;showCheckFeedback();status.classList.remove('trace-status-error');status.textContent='Language changed · check code again';prev.disabled=true;next.disabled=true;target.replaceChildren(create('p','trace-empty','Language updated. Check the source before tracing.'));});
   code.addEventListener('input',()=>{stop();closeChooser();inputs=[];mode='manual';result=null;updateLanguageInfo();showCheckFeedback();status.classList.remove('trace-status-error');status.textContent='Source modified · check again';prev.disabled=true;next.disabled=true;target.replaceChildren(create('p','trace-empty','Code changed. Check the source again to rebuild the trace.'));});
   code.addEventListener('scroll',syncEditorMirror);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
-  window.addEventListener('gearex:viewchange',event=>{if(event.detail.view!=='trace'){stop();closeChooser();}});
+  window.addEventListener('gearex:viewchange',event=>{if(event.detail.view!=='trace'){stop();closeChooser();delete target.dataset.playbackStaged;}});
   const direct=button('Trace my code',()=>load($('#codeEditor').value,$('#editorLanguage').value));
   direct.id='sendToVisualizer';direct.classList.add('gx-arrow-reveal');
   const directArrow=create('span','gx-action-icon','↗');directArrow.setAttribute('aria-hidden','true');direct.append(directArrow);$('#runCode').before(direct);

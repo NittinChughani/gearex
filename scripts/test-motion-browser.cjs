@@ -408,10 +408,12 @@ const assert=require('node:assert/strict');
   // Wait for the one requested smooth stage to finish before measuring later steps.
   await page.waitForFunction(()=>new Promise(resolve=>{const first=scrollY;let stable=0;const sample=()=>{if(Math.abs(scrollY-first)>1){resolve(false);return;}if(++stable===8)resolve(true);else requestAnimationFrame(sample);};requestAnimationFrame(sample);}));
   const beforeStep=await page.locator('.trace-live-counter').innerText(),beforeScroll=await page.evaluate(()=>scrollY);
+  const scrollGeometry=()=>({y:scrollY,max:document.documentElement.scrollHeight-innerHeight,controlsTop:document.querySelector('#trace .trace-controls').getBoundingClientRect().top,traceHeight:document.querySelector('#traceSteps').getBoundingClientRect().height});
+  const beforeGeometry=await page.evaluate(scrollGeometry);
   await page.locator('#traceNext').click();
   assert.notEqual(await page.locator('.trace-live-counter').innerText(),beforeStep);
   const afterScroll=await page.evaluate(()=>scrollY);
-  assert.ok(Math.abs(afterScroll-beforeScroll)<24,'Stepping should not jump the page: '+beforeScroll+' → '+afterScroll);
+  assert.ok(Math.abs(afterScroll-beforeScroll)<24,'Stepping should not jump the page: '+JSON.stringify(beforeGeometry)+' → '+JSON.stringify(await page.evaluate(scrollGeometry)));
   await page.locator('#tracePlay').click();
   await page.locator('#traceAutoMode').hover();
   assert.equal(await page.locator('#traceAutoMode .gx-fast-icon path').first().evaluate(el=>getComputedStyle(el).animationName),'gx-fast-arrow');
