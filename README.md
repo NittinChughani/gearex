@@ -17,6 +17,8 @@
 
 GearEx is a free, open-source, guest-first learning platform that connects guided lessons, hands-on practice, real code execution and visual learning in one thoughtfully designed workspace. No account is needed to get started.
 
+The landing page features the **GearEx Loop**, a copper infinity ribbon with subtle cursor-responsive parallax, alongside the signature tagline and a live-style Python demonstration that automatically replays shared-list execution and memory changes. The demonstration includes pause/resume controls and respects reduced-motion preferences.
+
 <div align="center">
   <strong>7 languages</strong> · <strong>165 lessons</strong> · <strong>138 challenges</strong> · <strong>12 projects</strong>
   <br />
@@ -100,17 +102,25 @@ GearEx's built-in **Code Visualizer** follows supported programs step by step, s
 
 **Certificates:** each of the seven languages has its own original certificate identity and layout. Complete the core lesson checks and final assessment to earn yours.
 
-The interface uses a restrained copper-and-charcoal design, light and dark modes, and meaningful motion with reduced-motion support. All captures above are from the actual interface using public demonstration data; click a gallery animation for a still preview.
+The interface uses a restrained copper-and-charcoal design, light and dark modes, and purposeful motion with reduced-motion support. Animations pause when the homepage demonstration is offscreen or the browser tab is hidden. The existing gallery contains actual interface captures from earlier revisions using public demonstration data; some visuals may differ from the current release. Click a gallery animation for a still preview.
 
 ## How it works
 
 GearEx is a static HTML, CSS and JavaScript application. The **Compiler** connects to [OnlineCompiler.io](https://onlinecompiler.io/) through its origin-scoped browser WebSocket API, sending source and standard input for real execution. The **Code Visualizer** runs locally, using a bounded educational interpreter for supported syntax, including selected C/C++ preprocessing, templates, exceptions and STL operations. It is not a complete native debugger; unsupported features are diagnosed, and SQL visualization explains query stages rather than executing queries.
 
-Guest progress and drafts remain on the device; optional Supabase accounts synchronize learning records and private profile photos. Export/import is available. On first sign-in, learners choose whether to import guest progress. Never submit secrets to the external compiler. For configuration, coverage and privacy details, see [Development](docs/DEVELOPMENT.md), [Supabase setup](docs/SUPABASE_SETUP.md) and the [Privacy view](https://gearex.vercel.app/#privacy).
+Guest progress and drafts remain on the device; optional Supabase accounts use Google sign-in or passwordless email links to synchronize learning records and private profile photos. Export/import is available. On first sign-in, learners choose whether to import guest progress. Account owners can permanently delete their account and associated cloud data through a server-authorized deletion function. Never submit secrets to the external compiler. For configuration, coverage and privacy details, see [Development](docs/DEVELOPMENT.md), [Supabase setup](docs/SUPABASE_SETUP.md) and the [Privacy view](https://gearex.vercel.app/#privacy).
+
+### Security and privacy
+
+- Vercel enforces a restrictive Content Security Policy, clickjacking and MIME-sniffing protection, referrer and permissions policies, and HTTPS/HSTS. Production builds publish runtime assets rather than backend source, setup documentation or development scripts.
+- Supabase uses owner-scoped Row Level Security, private avatar storage and server-side identity verification for account deletion. Public browser keys are intentional; privileged credentials stay server-side.
+- GitHub Actions validates security configuration and scans committed history for high-confidence credential patterns without printing matched values. Local secret files are excluded by `.gitignore`.
+
+These are defense-in-depth controls, not a guarantee against every vulnerability. Report suspected security issues privately to the maintainer rather than publishing sensitive details.
 
 ## Run locally
 
-No frontend framework, build step or npm installation is required to browse lessons and use the local visualizer.
+No frontend framework, build step or npm installation is required to browse lessons and use the local visualizer during development. Vercel uses a small Node.js build script to publish only the runtime website.
 
 ```bash
 git clone https://github.com/NittinChughani/gearex.git
@@ -127,6 +137,7 @@ Open [http://localhost:8000](http://localhost:8000). On systems where Python 3 i
 ```text
 gearex/
 ├── index.html                  # Application views
+├── vercel.json                 # Production build and security headers
 ├── assets/
 │   ├── app.js                 # Navigation and learning state
 │   ├── data.js                # C/C++ curriculum
@@ -152,9 +163,12 @@ node scripts/check-content.cjs
 node --test scripts/test-tracer.cjs scripts/test-compiler.cjs scripts/test-accounts.cjs
 node --test scripts/test-motion.cjs scripts/test-certificate-layout.cjs scripts/test-shell.cjs scripts/test-url-cleanup.cjs
 node --test scripts/test-advanced-examples.cjs
+node scripts/build-site.cjs
+node --test scripts/test-security.cjs
+node scripts/scan-secrets.cjs
 ```
 
-Use Node.js 22 or later. Native example tests additionally require GCC/G++, Python 3, Java and .NET. Browser tests use Playwright and Chromium; see [Development](docs/DEVELOPMENT.md) for instructions. The [validation workflow](.github/workflows/validate.yml) and browser checks run in GitHub Actions. Production deploys from `main` on Vercel.
+Use Node.js 22 or later. Native example tests additionally require GCC/G++, Python 3, Java and .NET. Browser tests use Playwright and Chromium; see [Development](docs/DEVELOPMENT.md) for instructions. The [validation workflow](.github/workflows/validate.yml) and browser checks run in GitHub Actions. Production deploys from `main` on Vercel using `scripts/build-site.cjs`, with generated output in `dist/`. Security-header enforcement is specific to the Vercel deployment.
 
 ## Contribute
 
