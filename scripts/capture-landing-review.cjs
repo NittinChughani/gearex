@@ -17,4 +17,7 @@ const assert=require('node:assert/strict');
  await emit('mobile-dark',await page.screenshot({type:'jpeg',quality:73,fullPage:true}));
  await page.locator('[data-nav-group="workbench"] summary').click();
  await emit('mobile-menu',await page.screenshot({type:'jpeg',quality:75}));
+ await page.locator('[data-nav-group="workbench"] summary').click();
+ await page.setViewportSize({width:320,height:844});
+ await emit('narrow-mobile',await page.screenshot({type:'jpeg',quality:75}));
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

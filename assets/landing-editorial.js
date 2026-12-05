@@ -4,7 +4,7 @@
  const nav=document.querySelector('.gx-grouped-nav');
  const groups=[...nav.querySelectorAll('.gx-nav-group')];
  function closeGroups(except){for(const group of groups)if(group!==except)group.open=false;}
- function markGroup(){for(const group of groups)group.classList.toggle('gx-current-group',!!group.querySelector('a[aria-current="page"]'));}
+ function markGroup(){for(const group of groups)group.classList.toggle('gx-current-group',!!group.querySelector('a[aria-current="page"]'));const brand=document.querySelector('.topbar .brand');if(nav.querySelector('.gx-nav-home[aria-current="page"]'))brand.setAttribute('aria-current','page');else brand.removeAttribute('aria-current');}
  for(const group of groups){
    group.querySelector('summary').addEventListener('click',()=>{if(!group.open)closeGroups(group);});
    group.addEventListener('keydown',event=>{

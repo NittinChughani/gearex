@@ -109,6 +109,14 @@ body[data-theme="none"] .benefits-strip{display:block;width:min(calc(100% - 48px
  .gx-language-rail a{padding:14px 12px}
  .gx-preview-label,.gx-preview-output{flex-wrap:wrap}
 }
+/* At very narrow widths the brand doubles as Home, leaving four full-size
+   menu targets in a single row. No clipped menu or horizontal page scrolling. */
+@media(max-width:360px){
+ body[data-theme="none"] .topbar .gx-grouped-nav a.gx-nav-home{display:none!important}
+ body[data-theme="none"] .topbar .gx-grouped-nav{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:2px!important}
+ body[data-theme="none"] .gx-nav-group summary{justify-content:center;padding-inline:2px;gap:3px;font-size:11px;min-height:44px}
+ body[data-theme="none"] .gx-nav-group summary svg{width:9px;height:9px}
+}
 @media(prefers-reduced-motion:reduce),print{
  .gx-nav-links,.gx-editorial-link span,.gx-language-rail a span{animation:none!important;transition:none!important}
 }

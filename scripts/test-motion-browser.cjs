@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const navigate=async route=>{const link=page.locator('.topbar nav a[href="#'+route+'"]');const group=link.locator('xpath=ancestor::details');if(await group.count()&&!(await group.evaluate(el=>el.open)))await group.locator('summary').click();await link.click();await page.locator('#'+route+'[data-active]').waitFor({state:'visible'});};
+  const navigate=async route=>{let link=page.locator('.topbar nav a[href="#'+route+'"]');if(route==='home'&&!(await link.isVisible()))link=page.locator('.topbar .brand');const group=link.locator('xpath=ancestor::details');if(await group.count()&&!(await group.evaluate(el=>el.open)))await group.locator('summary').click();await link.click();await page.locator('#'+route+'[data-active]').waitFor({state:'visible'});};
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
@@ -555,7 +555,8 @@ const assert=require('node:assert/strict');
     assert.equal(await page.locator('.topbar nav a[href="#'+route+'"]').getAttribute('aria-current'),'page');
   }
   await navigate('home');
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  const narrow=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('header *,main *')].filter(el=>el.getBoundingClientRect().right>innerWidth+2&&el.getBoundingClientRect().width>0&& !el.closest('.gx-language-rail')).slice(0,12).map(el=>({tag:el.tagName,cls:el.className,right:el.getBoundingClientRect().right}))}));
+  assert.ok(narrow.scrollWidth<=narrow.width+2,'Narrow home overflow: '+JSON.stringify(narrow));
   const startup=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
   try{
     let release;const gate=new Promise(resolve=>release=resolve);
