@@ -115,7 +115,7 @@ test('old color themes cannot be selected and only the light/dark toggle remains
   assert.ok(!source.includes('themeLauncher')&&!source.includes('themeMenu'));
   assert.ok(html.includes('id="modeSwitch"'));
   assert.ok(html.includes('assets/editorial-system.css?v=2'));
-  assert.ok(html.includes('assets/motion-studio.css?v=2'));
+  assert.ok(html.includes('assets/motion-studio.css?v=3'));
   assert.ok(html.includes('assets/certificate-themes.css?v=4'));
   assert.ok(!html.includes('id="themeLauncher"'));
   assert.ok(!html.includes('data-palette='));
