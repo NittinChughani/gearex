@@ -53,6 +53,7 @@
   <link rel="stylesheet" href="assets/account-ui.css">
   <link rel="stylesheet" href="assets/editorial-system.css?v=2">
   <link rel="stylesheet" href="assets/motion-studio.css?v=2">
+  <link rel="stylesheet" href="assets/interaction-design.css?v=1">
   <link rel="stylesheet" href="assets/certificate-themes.css?v=4">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
@@ -79,7 +80,7 @@ document.body.dataset.theme='none';
   <label class="mode-control" for="modeSwitch">
     <span id="modeLabel" class="mode-label">Light mode</span>
     <input id="modeSwitch" type="checkbox" role="switch" aria-label="Dark mode" aria-checked="false">
-    <span class="mode-track" aria-hidden="true"><span class="mode-knob"><svg viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg></span></span>
+    <span class="mode-track" aria-hidden="true"><span class="mode-knob"><svg class="gx-mode-sun" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg><svg class="gx-mode-moon" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></span>
   </label>
 
 </div>
@@ -153,8 +154,10 @@ document.body.dataset.theme='none';
         <p class="execution-input-description">Enter the requested value. GearEx collects your inputs before sending them to the remote compiler.</p>
         <label for="compilerInputValue"><span id="compilerInputPrompt">Enter a value</span></label>
         <input id="compilerInputValue" type="text" autocomplete="off" spellcheck="false" placeholder="Type the requested input" />
-        <label class="execution-extra-label" for="compilerExtraInputs">Extra input lines for repeated reads or loops (optional)</label>
-        <textarea id="compilerExtraInputs" rows="2" spellcheck="false" placeholder="One additional input per line"></textarea>
+        <details id="compilerExtraOptions" class="reveal gx-extra-options"><summary>Extra input lines (optional)</summary>
+          <label class="execution-extra-label" for="compilerExtraInputs">Additional values for repeated reads or loops</label>
+          <textarea id="compilerExtraInputs" rows="2" spellcheck="false" placeholder="One additional input per line"></textarea>
+        </details>
         <div class="execution-input-actions"><button id="compilerInputSubmit" class="button primary compact" type="submit">Continue</button>
           <button id="compilerInputCancel" class="button secondary compact" type="button">Cancel</button></div>
       </form>
@@ -262,6 +265,7 @@ document.body.dataset.theme='none';
 <script src="assets/gearex-features.js?v=3"></script>
 <script src="assets/studio-motion.js"></script>
 <script src="assets/motion-studio.js?v=1"></script>
+<script src="assets/interaction-design.js?v=1"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="assets/gearex-account-data.js"></script>
 <script src="assets/gearex-accounts.js"></script>
