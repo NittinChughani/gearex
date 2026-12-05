@@ -156,6 +156,7 @@ async function startUser(account){
  if(transitioning)return;
  if(user?.id===account.id&&authReady)return;
  transitioning=true;
+ const endLoading=window.GearExFeedback?.loading('#accountLoading');
  try{
   const ownerBefore=owner(),guestCopy=snapshot();
   // Do not erase existing guest work during a sign-in transition.
@@ -193,7 +194,7 @@ async function startUser(account){
   // The visible guest workspace remains untouched when the provider isn't ready.
   user=null;authReady=false;
   announce('Cloud account setup needs attention: '+String(err.message||err).slice(0,190));
- }finally{transitioning=false;}
+ }finally{transitioning=false;endLoading?.();}
 }
 function restoreGuest(){
  if(owner().startsWith('user:')){
@@ -227,6 +228,7 @@ function onChange(event,session){
 async function startAuth(){
  if(!available){if(owner().startsWith('user:')){restoreGuest();return;}announce('Cloud accounts are not yet connected. Guest learning and local profiles work now.');return;}
  announce('Connecting account services…');
+ const endLoading=window.GearExFeedback?.loading('#accountLoading');
  try{
   const sdk=await loadSdk();
   client=sdk.createClient(cfg.url.replace(/\/$/,''),cfg.publishableKey,{
@@ -239,6 +241,7 @@ async function startAuth(){
   else if(owner().startsWith('user:'))restoreGuest();
   else{announce('Guest mode · Sign in anytime to sync progress');refreshIdentity();}
  }catch(err){if(owner().startsWith('user:')){restoreGuest();return;}announce('Account connection unavailable · Guest mode works: '+String(err.message||err).slice(0,130));}
+ finally{endLoading?.();}
 }
 function transformPhoto(file){
  return new Promise((resolve,reject)=>{

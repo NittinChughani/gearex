@@ -284,6 +284,13 @@
       window.GearExFeedback?.focus(form?.querySelector('input'),{pane:form,input:true});
     }
   }
+  function stageCheckFeedback(){
+    // Scroll to the real ready/error message once. Error-line buttons still
+    // select the exact source line when explicitly activated.
+    if(feedback.hidden)return;
+    const source=code.value,language=picker.value,first=feedback.firstElementChild;
+    window.GearExFeedback?.focus(feedback,{pane:feedback,block:'center',focusControl:true,guard:()=>!feedback.hidden&&code.value===source&&picker.value===language&&feedback.firstElementChild===first});
+  }
   function showDiagnostics(issues,language){
     stop();closeChooser();result=null;delete target.dataset.playbackStaged;
     prev.disabled=true;next.disabled=true;
@@ -292,7 +299,7 @@
     const first=issues[0];
     status.textContent=first?'Line '+first.line+': '+first.message:'Code could not be traced';
     status.classList.add('trace-status-error');
-    if(first)focusSourceLine(first.line);
+    stageCheckFeedback();
   }
   function traceErrors(candidate,language){
     if(!candidate.warnings?.length)return false;
@@ -319,6 +326,8 @@
       updateLanguageInfo();
       showCheckFeedback([],true,language);
       render();
+      // A runtime input prompt has priority over the ready banner if already reached.
+      if(!(result.pendingInput&&index===result.steps.length-1))stageCheckFeedback();
     }catch(e){
       showDiagnostics([{line:1,kind:'unsupported',message:String(e.message||e)}],language);
     }

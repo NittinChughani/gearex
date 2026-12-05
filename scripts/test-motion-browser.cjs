@@ -387,12 +387,53 @@ const assert=require('node:assert/strict');
     const run=document.getElementById('runCode'),start=performance.now();
     document.getElementById('codeEditor').value='print(2)';document.getElementById('editorLanguage').value='py';
     run.click();const busy=run.getAttribute('aria-busy'),disabled=run.disabled,ms=performance.now()-start;
+    const skeleton=document.getElementById('compilerLoading'),loadingVisible=!skeleton.hidden&&skeleton.getClientRects().length>0;
+    const shimmer=getComputedStyle(skeleton.firstElementChild).animationName;
     document.getElementById('codeEditor').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}));
     complete({output:'2',success:true,stdout:'2',backend:'local test double'});
     await promise;await Promise.resolve();window.GearExCompiler=original;
-    return {busy,disabled,ms,calls,done:!run.disabled,output:document.getElementById('compilerOutput').textContent};
+    return {busy,disabled,ms,calls,done:!run.disabled,output:document.getElementById('compilerOutput').textContent,loadingVisible,shimmer,loadingEnded:skeleton.hidden};
   });
   assert.equal(pending.busy,'true');assert.equal(pending.disabled,true);assert.ok(pending.ms<400);assert.equal(pending.calls,1);assert.equal(pending.done,true);assert.equal(pending.output,'2');
+  assert.equal(pending.loadingVisible,true);assert.equal(pending.shimmer,'gx-skeleton-shimmer');assert.equal(pending.loadingEnded,true);
+  // Real pending and rejected compiler requests must settle without leaving placeholders.
+  const rejected=await page.evaluate(async()=>{
+    const original=window.GearExCompiler;
+    let reject;const task=new Promise((_,fail)=>reject=fail);
+    window.GearExCompiler={isConfigured:()=>true,findInputRequests:()=>[],compile:()=>task};
+    document.getElementById('runCode').click();
+    const skeleton=document.getElementById('compilerLoading'),started=!skeleton.hidden;
+    reject(new Error('Local test rejection'));
+    try{await task;}catch{}await Promise.resolve();window.GearExCompiler=original;
+    return {started,ended:skeleton.hidden,output:document.getElementById('compilerOutput').textContent};
+  });
+  assert.equal(rejected.started,true);assert.equal(rejected.ended,true);assert.match(rejected.output,/Local test rejection/);
+  // A real validation result is focused and scrolled to, not the source editor.
+  await page.evaluate(()=>location.hash='trace');
+  await page.locator('#traceSource').waitFor({state:'visible'});
+  await page.locator('#traceLanguage').selectOption('py');
+  await page.locator('#traceSource').fill('x =');
+  await page.locator('#traceStart').click();
+  await page.waitForFunction(()=>{const el=document.querySelector('#traceCheckFeedback'),r=el.getBoundingClientRect();return el.classList.contains('has-errors')&&el.classList.contains('gearex-spotlight')&&document.activeElement===el&&r.top>=0&&r.top<innerHeight;});
+  assert.ok(await page.locator('#traceCheckFeedback .trace-check-line').count()>0);
+  await page.locator('#traceCheckFeedback .trace-check-line').first().click();
+  assert.equal(await page.locator('#traceSource').evaluate(el=>document.activeElement===el),true);
+  await page.locator('#traceSource').fill('print(7)');
+  await page.locator('#traceStart').click();
+  await page.waitForFunction(()=>{const el=document.querySelector('#traceCheckFeedback'),r=el.getBoundingClientRect();return el.classList.contains('is-ready')&&el.classList.contains('gearex-spotlight')&&document.activeElement===el&&r.top>=0&&r.bottom<=innerHeight;});
+  assert.match(await page.locator('#traceCheckFeedback').innerText(),/Ready for Tracing/);
+  // Scoped account placeholders support nested requests without hiding local content.
+  await page.evaluate(()=>location.hash='dashboard');
+  await page.locator('#dashboard').waitFor({state:'visible'});
+  const leases=await page.evaluate(()=>{
+    const node=document.querySelector('#accountLoading'),a=GearExFeedback.loading(node),b=GearExFeedback.loading(node);
+    const active=!node.hidden;a();const nested=!node.hidden;b();return {active,nested,ended:node.hidden};
+  });
+  assert.deepEqual(leases,{active:true,nested:true,ended:true});
+  await page.evaluate(()=>{GearExFeedback.busy('Local test loading');});
+  await page.locator('#gearexBusy .gx-skeleton').waitFor({state:'visible'});
+  await page.evaluate(()=>GearExFeedback.idle());
+  assert.equal(await page.locator('#gearexBusy').isVisible(),false);
   // Both explicit playback choices stage the workspace, retaining controls.
   await page.evaluate(()=>location.hash='trace');
   await page.locator('#traceSource').waitFor({state:'visible'});
@@ -444,10 +485,16 @@ const assert=require('node:assert/strict');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.evaluate(()=>location.hash='trace');
   await page.locator('#traceSource').waitFor({state:'visible'});
-  await page.locator('#traceStart').click();await page.locator('#tracePlay').click();await page.locator('#traceManualMode').click();
+  await page.locator('#traceStart').click();
+  await page.waitForFunction(()=>document.activeElement.id==='traceCheckFeedback'&&document.querySelector('#traceCheckFeedback').classList.contains('is-ready'));
+  await page.locator('#tracePlay').click();await page.locator('#traceManualMode').click();
   await page.waitForFunction(()=>document.activeElement.id==='traceNext'&&document.querySelector('#traceSteps').classList.contains('gearex-spotlight'));
   assert.equal(await nextArrow.evaluate(el=>getComputedStyle(el).animationName),'none');
   assert.equal(await nextArrow.evaluate(el=>getComputedStyle(el).translate),'none');
+  await page.evaluate(()=>location.hash='dashboard');
+  await page.locator('#dashboard').waitFor({state:'visible'});
+  const reducedSkeleton=await page.evaluate(()=>{const n=document.querySelector('#accountLoading'),end=GearExFeedback.loading(n);const result={visible:!n.hidden,animation:getComputedStyle(n.firstElementChild).animationName};end();return result;});
+  assert.deepEqual(reducedSkeleton,{visible:true,animation:'none'});
   await page.evaluate(()=>location.hash='learn');
   await bookmark.waitFor({state:'visible'});
   const reducedSave=await bookmark.evaluate(el=>{el.click();return {pressed:el.getAttribute('aria-pressed'),animations:el.getAnimations().length};});
@@ -470,6 +517,23 @@ const assert=require('node:assert/strict');
     assert.ok(scrollWidth<=width+2,view+' overflows at '+width+': '+scrollWidth);
    }
   }
+  const startup=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
+  try{
+    let release;const gate=new Promise(resolve=>release=resolve);
+    await startup.route('**/*',async r=>{
+      const u=new URL(r.request().url());
+      if(u.hostname!=='127.0.0.1')return r.abort();
+      if(u.pathname==='/assets/data.js')await gate;
+      return r.continue();
+    });
+    const navigation=startup.goto('http://127.0.0.1:8765/#learn',{waitUntil:'domcontentloaded'});
+    await startup.locator('#gearexBootLoading').waitFor({state:'visible'});
+    assert.equal(await startup.locator('#gearexBootLoading .gx-skeleton-bar').first().evaluate(n=>getComputedStyle(n).animationName),'gx-skeleton-shimmer');
+    assert.equal(await startup.locator('#home').isVisible(),false);
+    release();await navigation;
+    await startup.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
+    assert.equal(await startup.locator('#gearexBootLoading').isVisible(),false);
+  }finally{await startup.close();}
   assert.deepEqual(errors,[]);
   console.log('GearEx copper and restored motion browser checks passed');
  }finally{await browser.close();}

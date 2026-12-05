@@ -3,6 +3,20 @@
 'use strict';
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let toastTimer=null,highlightTimer=null,focusFrame=null,overlay=null;
+const loadingLeases=new WeakMap();
+// Scoped, reference-counted placeholders. Nested account requests cannot hide
+// an outer request's skeleton. No timers or simulated minimum loading duration.
+function loading(target){
+ const node=typeof target==='string'?document.querySelector(target):target;
+ if(!node)return ()=>{};
+ const count=loadingLeases.get(node)||0;
+ loadingLeases.set(node,count+1);node.hidden=false;
+ let ended=false;
+ return ()=>{if(ended)return;ended=true;const remaining=(loadingLeases.get(node)||1)-1;
+  if(remaining>0)loadingLeases.set(node,remaining);
+  else{loadingLeases.delete(node);node.hidden=true;}
+ };
+}
 function ensure(){
  let region=document.getElementById('gearexToast');
  if(!region){
@@ -13,7 +27,7 @@ function ensure(){
  }
  if(!overlay){
   overlay=document.createElement('div');overlay.id='gearexBusy';overlay.className='gearex-busy';overlay.hidden=true;
-  overlay.innerHTML='<div class="gearex-busy-card" role="status" aria-live="polite"><span class="gearex-spinner" aria-hidden="true"></span><strong id="gearexBusyTitle">Working…</strong><span id="gearexBusyDetail">Please keep this page open.</span></div>';
+  overlay.innerHTML='<div class="gearex-busy-card" role="status" aria-live="polite"><div class="gx-skeleton gx-busy-loading" aria-hidden="true"><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div><strong id="gearexBusyTitle">Working…</strong><span id="gearexBusyDetail">Please keep this page open.</span></div>';
   document.body.append(overlay);
  }
  return region;
@@ -71,7 +85,7 @@ function restore(){
  if(data&&Date.now()-data.at<25000)toast(data.message,data.type,5400);
 }
 window.addEventListener('gearex:viewchange',()=>{if(focusFrame!==null)cancelAnimationFrame(focusFrame);focusFrame=null;clearTimeout(highlightTimer);document.querySelectorAll('.gearex-spotlight').forEach(n=>n.classList.remove('gearex-spotlight'));});
-window.GearExFeedback=Object.freeze({toast,busy,idle,focus,flash});
+window.GearExFeedback=Object.freeze({toast,busy,idle,focus,flash,loading});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});
 else restore();
 })();
