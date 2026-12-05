@@ -120,3 +120,44 @@ body[data-theme="none"] .benefits-strip{display:block;width:min(calc(100% - 48px
 @media(prefers-reduced-motion:reduce),print{
  .gx-nav-links,.gx-editorial-link span,.gx-language-rail a span{animation:none!important;transition:none!important}
 }
+
+/* GearEx signature: restrained copper light, sculptural code motif, and pointer response.
+   Scoped to hero-copy only; all Python simulator markup and motion remain untouched. */
+body[data-theme="none"] #home .hero-copy{position:relative;isolation:isolate;--gx-hero-x:50%;--gx-hero-y:50%;--gx-hero-dx:0px;--gx-hero-dy:0px;--gx-hero-rx:0deg;--gx-hero-ry:0deg}
+body[data-theme="none"] #home .hero-copy::before{content:"";position:absolute;inset:-16px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 185px 150px at var(--gx-hero-x) var(--gx-hero-y),color-mix(in srgb,var(--gx-hit) 14%,transparent),transparent 100%);opacity:0;transition:opacity 240ms ease}
+body[data-theme="none"] #home .hero-copy.gx-signature-active::before{opacity:1}
+body[data-theme="none"] #home .gx-signature-title{position:relative;margin-bottom:10px!important;letter-spacing:-.05em!important}
+.gx-signature-line{display:block}
+.gx-signature-accent{color:var(--gx-hit);position:relative;display:inline-block;white-space:nowrap}
+.gx-signature-accent::after{content:"";position:absolute;left:0;right:0;bottom:-.065em;height:2px;background:linear-gradient(90deg,var(--gx-hit),transparent);transform-origin:left;opacity:.72;scale:1 1}
+.gx-signature-art{position:relative;width:100%;max-width:440px;height:clamp(126px,15vw,184px);margin:12px 0 0;isolation:isolate;overflow:hidden;pointer-events:none}
+.gx-signature-field{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 53%,color-mix(in srgb,var(--gx-hit) 13%,transparent),transparent 63%),radial-gradient(circle,color-mix(in srgb,var(--gx-hit) 23%,transparent) .65px,transparent .9px);background-size:auto,15px 15px;mask-image:radial-gradient(ellipse at center,#000 12%,transparent 74%);opacity:.78}
+.gx-signature-symbols,.gx-signature-ribbon{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gx-signature-symbols{color:var(--gx-hit);opacity:.58}
+.gx-signature-symbol{transform-box:fill-box;transform-origin:center}
+.gx-signature-object{position:absolute;inset:0;transform:perspective(650px) translate3d(var(--gx-hero-dx),var(--gx-hero-dy),0) rotateX(var(--gx-hero-rx)) rotateY(var(--gx-hero-ry));transition:transform 190ms cubic-bezier(.2,.65,.25,1)}
+.gx-signature-ribbon{filter:drop-shadow(0 12px 12px #55312425)}
+body[data-mode="dark"] .gx-signature-ribbon{filter:drop-shadow(0 12px 12px #0007)}
+body[data-theme="none"] #home .hero-meta{margin-top:10px!important}
+@media screen and (prefers-reduced-motion:no-preference){
+ #home[data-active] .gx-signature-accent::after{animation:gx-signature-ink 1.05s .24s cubic-bezier(.2,.65,.25,1) both}
+ #home[data-active] .gx-signature-ribbon{animation:gx-signature-settle 4.4s ease-in-out both;transform-origin:center}
+ #home[data-active] .gx-signature-symbol{animation:gx-signature-symbol 3.6s ease-in-out both}
+ #home[data-active] .gx-symbol-b,#home[data-active] .gx-symbol-d{animation-delay:.2s}
+ #home[data-active] .gx-symbol-c,#home[data-active] .gx-symbol-f{animation-delay:.4s}
+ .gx-signature-active .gx-signature-title{text-shadow:0 0 26px color-mix(in srgb,var(--gx-hit) 12%,transparent)}
+ .gx-signature-title{transition:text-shadow 240ms ease}
+ .gx-signature-symbols{transform:translate(calc(var(--gx-hero-dx) * -.6),calc(var(--gx-hero-dy) * -.6));transition:transform 220ms ease-out}
+}
+@keyframes gx-signature-ink{from{scale:0 1;opacity:0}to{scale:1 1;opacity:.72}}
+@keyframes gx-signature-settle{0%{opacity:0;transform:translateY(8px) rotate(-3deg)}22%{opacity:1}48%{transform:translateY(-5px) rotate(1.5deg)}100%{opacity:1;transform:none}}
+@keyframes gx-signature-symbol{0%{opacity:0;transform:translateY(6px)}30%{opacity:.86}65%{transform:translateY(-4px)}100%{opacity:1;transform:none}}
+@media(max-width:980px){.gx-signature-art{height:clamp(126px,23vw,175px)}}
+@media(max-width:620px){
+ .gx-signature-art{height:clamp(116px,34vw,156px);margin-top:8px}
+ body[data-theme="none"] #home .gx-signature-title{font-size:clamp(34px,9.6vw,55px)!important}
+}
+@media(prefers-reduced-motion:reduce),print{
+ body[data-theme="none"] #home .hero-copy::before{display:none}
+ .gx-signature-object,.gx-signature-symbols,.gx-signature-title,.gx-signature-ribbon,.gx-signature-symbol,.gx-signature-accent::after{animation:none!important;transition:none!important;transform:none!important}
+}
