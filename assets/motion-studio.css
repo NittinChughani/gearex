@@ -66,10 +66,13 @@
 .gx-flow-rail svg{flex:1;min-width:0;height:20px;overflow:visible}
 .gx-flow-packet{opacity:0;fill:var(--gx-hit)}
 @media screen and (prefers-reduced-motion:no-preference){
-  #home[data-active] .gx-flow-rail .gx-art-draw{animation:gx-pencil 1100ms 430ms cubic-bezier(.25,.7,.2,1) both}
-  #home[data-active] .gx-flow-packet{animation:gx-data-packet 1050ms 650ms cubic-bezier(.2,.5,.2,1) both}
-  #home[data-active] .sim-cells .sim-added{animation:gx-arrive 600ms 1260ms var(--gx-motion-ease) both}
-  #home[data-active] .sim-line.sim-exec{animation:gx-source-focus 520ms 830ms ease both}
+  /* One synchronized six-second cycle for the existing append example.
+     Preserve the outer card's entrance; replay only the execution and memory effects. */
+  #home[data-active] .gx-flow-rail .gx-art-draw{animation:gx-demo-pencil 6s linear infinite}
+  #home[data-active] .gx-flow-packet{animation:gx-demo-packet 6s linear infinite}
+  #home[data-active] .sim-cells .sim-added{animation:gx-demo-arrive 6s linear infinite}
+  #home[data-active] .sim-line.sim-exec{animation:gx-demo-focus 6s linear infinite}
+  #home[data-active] .hero-simulator:is([data-demo-paused],[data-demo-suspended]) :is(.gx-flow-rail .gx-art-draw,.gx-flow-packet,.sim-cells .sim-added,.sim-line.sim-exec){animation-play-state:paused}
   main>.section[data-active] .gx-section-art .gx-art-draw{animation:gx-pencil 1150ms 160ms var(--gx-motion-ease) both}
   main>.section[data-active] .gx-section-art .gx-art-secondary{animation:gx-technical-settle 600ms 440ms var(--gx-motion-ease) both}
   main>.section[data-active] .gx-section-art circle{animation:gx-technical-settle 600ms 610ms var(--gx-motion-ease) both}
@@ -98,4 +101,45 @@
   .gx-flow-packet{opacity:0!important}
   .gx-art-draw{stroke-dashoffset:0!important}
   .hero-simulator,.gx-section-art{opacity:1!important}
+}
+
+/* The timeline mirrors the original one-shot timings, then holds the result.
+   The first and last frames match; the reset fades without shifting the list. */
+@keyframes gx-demo-pencil{
+  0%,7.166%{stroke-dasharray:1;stroke-dashoffset:1;opacity:1;animation-timing-function:cubic-bezier(.25,.7,.2,1)}
+  25.5%,93%{stroke-dasharray:1;stroke-dashoffset:0;opacity:1}
+  98%{stroke-dasharray:1;stroke-dashoffset:0;opacity:0}
+  98.1%,100%{stroke-dasharray:1;stroke-dashoffset:1;opacity:1}
+}
+@keyframes gx-demo-packet{
+  0%,10.833%{opacity:0;translate:-110px 0;animation-timing-function:cubic-bezier(.2,.5,.2,1)}
+  14%{opacity:1}
+  25%{opacity:1}
+  28.333%,98%{opacity:0;translate:110px 0}
+  98.1%,100%{opacity:0;translate:-110px 0}
+}
+@keyframes gx-demo-arrive{
+  0%,21%{opacity:0;scale:.92;translate:0 4px;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  27%{opacity:1;scale:1.045;translate:0 0}
+  31%,93%{opacity:1;scale:1;translate:0 0}
+  100%{opacity:0;scale:.92;translate:0 4px}
+}
+@keyframes gx-demo-focus{
+  0%,13.833%{background-color:transparent;border-left-color:transparent;animation-timing-function:ease}
+  22.5%,93%{background-color:color-mix(in srgb,var(--gx-hit) 10%,var(--gx-paper));border-left-color:var(--gx-readable-copper)}
+  100%{background-color:transparent;border-left-color:transparent}
+}
+/* Compact native pause/resume control for continuous automatic motion. */
+#home .gx-demo-status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#home .gx-demo-toggle{display:inline-grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;margin:-5px 0 -5px 0;padding:0;border:1px solid var(--gx-rule);border-radius:5px;background:transparent;color:var(--gx-hit);cursor:pointer;line-height:1}
+#home .gx-demo-toggle:hover{background:var(--gx-paper2)}
+#home .gx-demo-toggle:focus-visible{outline:2px solid var(--gx-hit);outline-offset:2px}
+#home .gx-demo-toggle[hidden],#home .gx-demo-play-icon,#home .gx-demo-toggle[aria-pressed="true"] .gx-demo-pause-icon{display:none}
+#home .gx-demo-toggle[aria-pressed="true"] .gx-demo-play-icon{display:block}
+@media(pointer:coarse){#home .gx-demo-toggle{width:44px;height:44px;min-width:44px;min-height:44px;margin:-13px 0}}
+@media(prefers-reduced-motion:reduce),print{
+  #home .gx-demo-toggle{display:none!important}
+  #home .gx-flow-rail .gx-art-draw,#home .gx-flow-packet,#home .sim-added,#home .sim-exec{animation:none!important}
+  #home .gx-flow-rail .gx-art-draw{opacity:1;stroke-dashoffset:0}
+  #home .gx-flow-packet{opacity:0}
 }
