@@ -7,9 +7,8 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const match=html.match(/<script data-gearex-url-cleanup>([\s\S]*?)<\/script>/);
-assert.ok(match,'URL cleanup must execute in the document head');
-const script=new vm.Script(match[1],{filename:'gearex-url-cleanup'});
+assert.ok(html.includes('<script data-gearex-url-cleanup src="assets/url-cleanup.js"></script>'),'URL cleanup must execute in the document head');
+const script=new vm.Script(fs.readFileSync(path.join(__dirname,'..','assets/url-cleanup.js'),'utf8'),{filename:'gearex-url-cleanup'});
 
 function visit(href){
   const calls=[];
