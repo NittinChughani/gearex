@@ -1,0 +1,15 @@
+# Local credentials and generated deployment output
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.vercel/
+supabase/.temp/
+supabase/.branches/
+node_modules/
+dist/
+*.log

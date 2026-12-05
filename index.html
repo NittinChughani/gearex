@@ -5,34 +5,7 @@
 <link rel="preconnect" href="https://cdn.socket.io" crossorigin>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script data-gearex-url-cleanup>
-  /* Keep externally added assistant-referral labels out of GearEx URLs.
-     Leave app hashes, OAuth callbacks, and unrelated parameters intact. */
-  (() => {
-    try {
-      const url = new URL(window.location.href);
-      const entries = Array.from(url.searchParams.entries());
-      const isAssistantSource = value => /chatgpt(?:\.com)?|chat\.openai\.com|openai\.com/i.test(value);
-      const isReferralKey = name => /^(?:ref|referrer|ref_src|source|via|from)$/i.test(name);
-      const assistantCampaign = entries.some(([name, value]) =>
-        name.toLowerCase() === 'utm_source' && isAssistantSource(value));
-      let changed = false;
-      for (const [name, value] of entries) {
-        const isCampaignKey = /^utm_/i.test(name);
-        if ((assistantCampaign && isCampaignKey) ||
-            ((isCampaignKey || isReferralKey(name)) && isAssistantSource(value))) {
-          url.searchParams.delete(name);
-          changed = true;
-        }
-      }
-      if (changed) {
-        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-      }
-    } catch (_) {
-      // URL hygiene must never interfere with the site's normal functionality.
-    }
-  })();
-  </script>
+  <script data-gearex-url-cleanup src="assets/url-cleanup.js"></script>
   <meta name="description" content="Learn C, C++, Python, JavaScript, Java, C# and SQL for free with GearEx. Explore programming lessons, coding challenges, an online compiler and code visualizer.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://gearex.vercel.app/">
@@ -59,18 +32,7 @@
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body>
-<script>
-/* Keep one GearEx accent while preserving each user's light/dark preference. */
-try {
-  const savedAppearance=JSON.parse(localStorage.getItem('codelab-academy-complete-v2')||'{}');
-  document.body.dataset.mode=savedAppearance.mode==='dark'?'dark':'light';
-} catch { document.body.dataset.mode='light'; }
-document.body.dataset.theme='none';
-// Expose placeholders only while the actual bundled scripts initialize.
-const bootRoute=location.hash.slice(1);
-document.body.dataset.gearexBoot=bootRoute&&bootRoute!=='home'&&bootRoute!=='main'?'route':'home';
-window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gearexBoot;},{once:true});
-</script>
+<script src="assets/appearance-boot.js"></script>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="#home" aria-label="GearEx home"><span class="brand-icon"><img src="assets/favicon.svg?v=2" width="37" height="37" alt="" aria-hidden="true"></span><span class="brand-word">GearEx</span></a>
@@ -351,5 +313,5 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
 <script src="assets/landing-editorial.js?v=4"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="assets/gearex-account-data.js"></script>
-<script src="assets/gearex-accounts.js"></script>
+<script src="assets/gearex-accounts.js?v=2"></script>
 </body></html>
