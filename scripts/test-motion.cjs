@@ -6,7 +6,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 test('copper workbench keeps original diagrams and purposeful motion',()=>{
  const h=read('index.html'),css=read('assets/editorial-system.css'),cert=read('assets/certificate-themes.css');
  assert.equal(h.split('assets/editorial-system.css?v=2').length-1,1);
- assert.equal(h.split('assets/motion-studio.css?v=2').length-1,1);
+ assert.equal(h.split('assets/motion-studio.css?v=3').length-1,1);
  assert.equal(h.split('assets/motion-studio.js?v=1').length-1,1);
  assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
  assert.ok(cert.includes('@media print'));
@@ -82,5 +82,14 @@ test('signature hero preserves the exact tagline and simulator without conventio
  assert.ok(hero.includes('gx-signature-art" aria-hidden="true"')&&hero.includes('gx-signature-ribbon'));
  assert.ok(read('README.md').includes('<strong>Write a line. See what changes</strong>'));
  assert.ok(css.includes('prefers-reduced-motion:reduce')&&js.includes("copy.addEventListener('pointerleave',reset)")&&js.includes('cancelAnimationFrame'));
+ new vm.Script(js,{filename:'landing-editorial.js'});
+});
+
+test('Python hero replays a synchronized timeline with pause and reduced motion',()=>{
+ const html=read('index.html'),css=read('assets/motion-studio.css'),js=read('assets/landing-editorial.js');
+ for(const name of ['gx-demo-pencil','gx-demo-packet','gx-demo-arrive','gx-demo-focus'])assert.ok(css.includes('animation:'+name+' 6s linear infinite'),name);
+ assert.ok(css.includes('animation-play-state:paused')&&css.includes('data-demo-suspended'));
+ assert.ok(html.includes('aria-label="Pause Python demonstration animation"')&&html.includes('other.append(6)'));
+ assert.ok(js.includes("demo.toggleAttribute('data-demo-paused')")&&js.includes('IntersectionObserver'));
  new vm.Script(js,{filename:'landing-editorial.js'});
 });
