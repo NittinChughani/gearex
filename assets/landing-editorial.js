@@ -38,3 +38,36 @@
  const project=PROJECTS.find(item=>item.id==='c-calculator');
  if(project){text('#gxProjectTitle',project.title);text('#gxProjectDescription',project.description);document.getElementById('gxProjectLink').href='#project/'+project.id;}
 })();
+
+/* Pointer-only signature interaction; touch, reduced-motion and hidden routes stay still. */
+(()=>{
+ const copy=document.querySelector('#home .hero-copy');
+ if(!copy)return;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const fine=matchMedia('(hover: hover) and (pointer: fine)');
+ let frame=0,point=null;
+ const reset=()=>{
+   if(frame)cancelAnimationFrame(frame);
+   frame=0;point=null;copy.classList.remove('gx-signature-active');
+   for(const name of ['x','y','dx','dy','rx','ry'])copy.style.removeProperty('--gx-hero-'+name);
+ };
+ const render=()=>{
+   frame=0;
+   if(!point||motion.matches||!fine.matches||!copy.closest('#home')?.hasAttribute('data-active')){reset();return;}
+   const r=copy.getBoundingClientRect();
+   if(!r.width||!r.height){reset();return;}
+   const x=Math.max(0,Math.min(1,(point.x-r.left)/r.width)),y=Math.max(0,Math.min(1,(point.y-r.top)/r.height));
+   const values={x:(x*100).toFixed(1)+'%',y:(y*100).toFixed(1)+'%',dx:((x-.5)*14).toFixed(2)+'px',dy:((y-.5)*10).toFixed(2)+'px',rx:((.5-y)*8).toFixed(2)+'deg',ry:((x-.5)*10).toFixed(2)+'deg'};
+   for(const [name,value] of Object.entries(values))copy.style.setProperty('--gx-hero-'+name,value);
+   copy.classList.add('gx-signature-active');
+ };
+ copy.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch'||motion.matches||!fine.matches)return;
+   point={x:e.clientX,y:e.clientY};if(!frame)frame=requestAnimationFrame(render);
+ },{passive:true});
+ copy.addEventListener('pointerleave',reset);
+ copy.addEventListener('pointercancel',reset);
+ motion.addEventListener('change',reset);fine.addEventListener('change',reset);
+ window.addEventListener('gearex:viewchange',reset);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+})();

@@ -43,7 +43,7 @@
   <meta name="twitter:title" content="GearEx — Learn Programming with an Online Compiler and Code Visualizer">
   <meta name="twitter:description" content="Free lessons, coding challenges, a compiler and a step-by-step code visualizer for seven programming languages.">
   <meta name="theme-color" content="#FAFAF9">
-  <meta property="og:title" content="GearEx — Understand code from the inside">
+  <meta property="og:title" content="GearEx — Write a line. See what changes">
   <meta property="og:description" content="A free, open-source seven-language learning platform. Lessons, challenges, quizzes and hands-on coding.">
   <title>GearEx — Free Programming Lessons, Online Compiler & Code Visualizer</title>
   <link rel="stylesheet" href="assets/style.css">
@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="assets/editorial-system.css?v=2">
   <link rel="stylesheet" href="assets/motion-studio.css?v=2">
   <link rel="stylesheet" href="assets/interaction-design.css?v=2">
-  <link rel="stylesheet" href="assets/landing-editorial.css?v=2">
+  <link rel="stylesheet" href="assets/landing-editorial.css?v=3">
   <link rel="stylesheet" href="assets/certificate-themes.css?v=4">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
@@ -102,9 +102,48 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
   </div>
   <section id="home" class="hero" data-view="home" data-active="true">
   <div class="hero-copy">
-    <h1>Understand code<br class="gx-hero-break"> from the inside.</h1>
-    <p class="hero-intro">Read a lesson, run its code, and inspect how the program changes variables and memory.</p>
-    <div class="actions"><a class="button primary gx-arrow-reveal" href="#path">Start learning <span class="gx-action-icon" aria-hidden="true">→</span></a><a class="button secondary gx-arrow-reveal" href="#trace">Open code visualizer <span class="gx-action-icon" aria-hidden="true">↗</span></a></div>
+    <h1 class="gx-signature-title"><span class="gx-signature-line">Write a line.</span> <span class="gx-signature-line">See what <span class="gx-signature-accent">changes</span></span></h1>
+    <div class="gx-signature-art" aria-hidden="true">
+      <div class="gx-signature-field"></div>
+      <svg class="gx-signature-symbols" viewBox="0 0 440 184" focusable="false">
+        <g fill="currentColor" font-family="ui-monospace, Consolas, monospace" font-weight="400">
+          <text class="gx-signature-symbol gx-symbol-a" x="32" y="64" font-size="32">{</text>
+          <text class="gx-signature-symbol gx-symbol-b" x="389" y="139" font-size="34">}</text>
+          <text class="gx-signature-symbol gx-symbol-c" x="340" y="39" font-size="19">&lt;/&gt;</text>
+          <text class="gx-signature-symbol gx-symbol-d" x="86" y="150" font-size="21">;</text>
+          <text class="gx-signature-symbol gx-symbol-e" x="20" y="128" font-size="14">0x</text>
+          <text class="gx-signature-symbol gx-symbol-f" x="410" y="74" font-size="18">#</text>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width=".75" opacity=".20">
+          <path d="M52 86h18m-9-9v18M375 98h18m-9-9v18M132 27h13m-6.5-6.5v13M305 155h13m-6.5-6.5v13"/>
+          <path d="M80 40H114M325 146H360M36 160H67M378 22H405" stroke-dasharray="1 5"/>
+        </g>
+      </svg>
+      <div class="gx-signature-object">
+        <svg class="gx-signature-ribbon" viewBox="0 0 440 184" fill="none" focusable="false">
+          <defs>
+            <linearGradient id="gxRibbonMetal" x1="104" y1="142" x2="333" y2="40" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#553124"/><stop offset=".15" stop-color="#A96946"/><stop offset=".28" stop-color="#F0C7A6"/><stop offset=".38" stop-color="#B97951"/><stop offset=".56" stop-color="#673A29"/><stop offset=".71" stop-color="#D69C73"/><stop offset=".84" stop-color="#F5CEAD"/><stop offset="1" stop-color="#855037"/>
+            </linearGradient>
+            <linearGradient id="gxRibbonFront" x1="167" y1="45" x2="284" y2="150" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6C3A28"/><stop offset=".19" stop-color="#D69A72"/><stop offset=".34" stop-color="#F3CDB0"/><stop offset=".5" stop-color="#BC805B"/><stop offset=".68" stop-color="#75442F"/><stop offset=".86" stop-color="#DCA880"/><stop offset="1" stop-color="#9C603F"/>
+            </linearGradient>
+            <linearGradient id="gxRibbonEdge" x1="110" y1="30" x2="310" y2="150" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#E5AF86"/><stop offset=".5" stop-color="#F7DDC6"/><stop offset="1" stop-color="#885139"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="220" cy="160" rx="96" ry="7" fill="#8D5336" opacity=".14"/>
+          <g stroke-linecap="round" stroke-linejoin="round">
+            <path d="M217 87C178 35 122 23 105 67S125 143 165 133C195 126 211 103 238 70S305 24 329 58C355 95 324 138 287 139 256 140 238 111 217 87Z" stroke="#4F3026" stroke-width="28" transform="translate(0 4)"/>
+            <path d="M217 87C178 35 122 23 105 67S125 143 165 133C195 126 211 103 238 70S305 24 329 58C355 95 324 138 287 139 256 140 238 111 217 87Z" stroke="url(#gxRibbonMetal)" stroke-width="25"/>
+            <path d="M217 87C178 35 122 23 105 67S125 143 165 133C195 126 211 103 238 70S305 24 329 58C355 95 324 138 287 139 256 140 238 111 217 87Z" stroke="url(#gxRibbonEdge)" stroke-width="1.2" opacity=".65" transform="translate(0 -8)"/>
+            <path d="M183 53C198 62 210 78 220 92S243 124 263 134" stroke="#503024" stroke-width="29" transform="translate(0 3)"/>
+            <path d="M183 53C198 62 210 78 220 92S243 124 263 134" stroke="url(#gxRibbonFront)" stroke-width="25"/>
+            <path d="M183 44C198 53 210 69 220 83S243 115 263 125" stroke="#F7D6BC" stroke-width="1.1" opacity=".65"/>
+          </g>
+        </svg>
+      </div>
+    </div>
     <p class="hero-meta">Free and open source. No account needed.</p>
   </div>
   <div class="hero-simulator" aria-label="Code and memory visualization of a shared Python list">
@@ -309,7 +348,7 @@ window.addEventListener('DOMContentLoaded',()=>{delete document.body.dataset.gea
 <script src="assets/studio-motion.js"></script>
 <script src="assets/motion-studio.js?v=1"></script>
 <script src="assets/interaction-design.js?v=2"></script>
-<script src="assets/landing-editorial.js?v=2"></script>
+<script src="assets/landing-editorial.js?v=3"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="assets/gearex-account-data.js"></script>
 <script src="assets/gearex-accounts.js"></script>
