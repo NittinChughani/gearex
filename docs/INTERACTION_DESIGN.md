@@ -9,7 +9,7 @@ Reusable across products. Motion should explain the interface, not decorate it. 
 | Crossfade icon with blur | Overlap outgoing and incoming icons in the same bounds; soften with a small blur and scale change, then settle sharp. Keep the semantic state immediate. | Sun/moon inside the existing light/dark switch (180 ms). |
 | Rubber band past the edge | Use diminishing resistance only at a genuine gesture boundary, then settle back. Never hijack normal scrolling, change data, or bounce the whole page. | Horizontal navigation and filter strips respond to outward horizontal gestures at an overflow boundary (10 px cap). |
 | Reveal the masks | Use a short, meaningful clipping reveal to introduce newly available feedback. Do not hide primary content or focus indicators. | Quiz/lesson feedback and trace-ready feedback. |
-| Stage the focus | Direct attention to the next useful state without stealing focus during typing; preserve keyboard context. Cancel stale focus work on navigation. | Quiz keyboard focus moves to feedback then the next question; compiler input/output spotlight is visibility-aware. |
+| Stage the focus | Direct attention to the next useful state without stealing focus during typing; preserve keyboard context. Cancel stale focus work on navigation. | Quiz keyboard focus moves to feedback then the next question; compiler input/output spotlight is visibility-aware. Manual and automatic trace mode choices stage the visualizing workspace and focus the appropriate playback control. Input requests take priority; subsequent steps scroll only the source timeline internally. |
 | Fitts's Law | Make frequent controls large, near related content and sufficiently separated; target at least 44 CSS px high for primary and compact action controls where practical. | Navigation, compact actions, lesson bookmarks, quiz options, trace-mode and appearance controls. |
 | Hick's Law | Reduce competing decisions through clear primary actions, grouping and progressive disclosure. Never hide required information or remove capabilities. | Extra compiler input is optional and collapsed; normal input and the next action stay visible. |
 | Doherty Threshold | Aim for acknowledgment in about 400 ms or less. Display honest pending state for longer operations; do not fake completion or add artificial waiting. | Local quiz/trace/bookmark changes are immediate; compiler pending feedback is set before the remote request and duplicate runs are blocked. |
@@ -23,3 +23,22 @@ Reusable across products. Motion should explain the interface, not decorate it. 
 - Fitts's Law and Hick's Law are usability principles, not blanket rules to enlarge or hide every element. The Doherty Threshold is a responsiveness target, not a guarantee of remote service execution time.
 
 Further reading: [Fitts's Law](https://lawsofux.com/fittss-law/), [Hick's Law](https://lawsofux.com/hicks-law/), [Doherty Threshold](https://lawsofux.com/doherty-threshold/).
+
+## Button motion library (all ten patterns)
+
+These are reusable pattern names and design interpretations, not a requirement to use all effects on one product. Choose by interaction purpose, brand and input method. GearEx uses only the three directional patterns below; the other seven are retained for future projects.
+
+| Pattern | Intended interaction | GearEx decision |
+|---|---|---|
+| Fast forward | Stagger two small forward chevrons to communicate automatic progression, not a speed change. | Use on the Auto run mode choice. |
+| Liquid arrow | Fluidly morph or stretch an arrow along a directional path. | Reserve for expressive brands and creative experiences. |
+| Bouncy | A short spring-like overshoot on press or arrival; no looping bounce. | Reserve for more playful products; existing confirmation pulse is sufficient. |
+| Pixel dissolve | Transition between visual states using a small pixel-grid dissolve. | Reserve for retro/game/digital-themed products; not a GearEx action effect. |
+| Arrow reveal | Reveal a directional icon within a reserved mask; label and hit area stay fixed. | Use on homepage navigation, Check code & build trace and Trace my code. |
+| Side swap | Exchange positions of two icons or label/icon groups within a fixed surface. | Reserve for a clear two-way action where position change is meaningful. |
+| Arrow shift | Move a directional icon a few pixels in its direction on hover/focus, without moving the label. | Use on previous/next trace controls and existing directional lesson, challenge, project and quiz actions. |
+| Rollover | Transition to an alternate label/icon state inside a stable control; never obscure the action name. | Reserve for compact stateful actions where an alternate state adds clarity. |
+| View finder | Subtle corner brackets or framing around a selected item, preview or inspect action. | Reserve for image/media or selection tools. |
+| Dock | Magnify or lift the targeted dock item locally, with neighboring space reserved. | Reserve for icon-first tool docks; do not apply to GearEx's text navigation. |
+
+All button patterns must work without motion, preserve readable labels and stable touch targets, honor reduced-motion and keyboard focus, and avoid perpetual decorative loops. Use a short 150–320 ms effect; a disabled button must not suggest activation. Test the actual action separately from its visual treatment.

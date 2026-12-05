@@ -65,7 +65,14 @@ function setTheme() {
   if(meta)meta.content=mode==='light'?'#FAFAF9':'#111214';
 }
 function setActiveButtons(selector, attr, value) { $$(selector).forEach(button => {const active = button.dataset[attr] === value; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));}); }
-function linkButton(label, href, className='button secondary compact') {const a=make('a',className,label);a.href=href;return a;}
+function directionalLabel(node,label){
+ const match=label.match(/^(.*) ([→↗])$/u);
+ if(!match)return node;
+ node.textContent=match[1]+' ';const icon=make('span','gx-action-icon',match[2]);
+ // Keep the existing visible and accessible label, including its directional cue.
+ node.append(icon);node.classList.add('gx-arrow-shift');return node;
+}
+function linkButton(label, href, className='button secondary compact') {const a=make('a',className,label);a.href=href;return directionalLabel(a,label);}
 function addList(parent, items, className='') { const ul=make('ul',className); items.forEach(item=>ul.append(make('li','',item))); parent.append(ul); return ul; }
 async function copyContent(value, button) {
  try{await navigator.clipboard.writeText(value);button.textContent='✓ Copied';window.GearExFeedback?.toast('Code copied to clipboard.');}
@@ -151,7 +158,7 @@ function renderQuiz(){const root=$('#quizContent');root.replaceChildren();const 
  const question=state.quiz[idx];root.append(make('span','quiz-context',question.lang==='c'?'C Programming':question.lang==='cpp'?'C++ Programming':GEAREX_LANGUAGES[question.lang]),make('h3','',question.question));
  question.options.forEach((option,i)=>{const btn=make('button','option',`${String.fromCharCode(65+i)}. ${option}`);btn.type='button';btn.disabled=state.quizSelected!==null;if(state.quizSelected!==null){if(i===question.answer)btn.classList.add('correct');else if(i===state.quizSelected)btn.classList.add('incorrect');}
  btn.addEventListener('click',event=>{if(state.quizSelected!==null)return;state.quizSelected=i;if(i===question.answer)state.quizScore++;else state.quizMissed.push(question);renderQuiz();if(event.detail===0){const feedback=root.querySelector('.feedback');if(feedback){feedback.tabIndex=-1;feedback.focus();}}});root.append(btn);});
- if(state.quizSelected!==null){const response=make('div','feedback');response.append(make('strong','',state.quizSelected===question.answer?'✓ Correct!':'Not quite — review this explanation.'));response.append(make('p','',question.explanation));root.append(response);const next=make('button','button primary quiz-next',idx===total-1?'View results →':'Next question →');next.addEventListener('click',event=>{state.quizIndex++;state.quizSelected=null;renderQuiz();if(event.detail===0){const heading=root.querySelector('h3');if(heading){heading.tabIndex=-1;heading.focus();}}});root.append(next);}
+ if(state.quizSelected!==null){const response=make('div','feedback');response.append(make('strong','',state.quizSelected===question.answer?'✓ Correct!':'Not quite — review this explanation.'));response.append(make('p','',question.explanation));root.append(response);const next=directionalLabel(make('button','button primary quiz-next'),idx===total-1?'View results →':'Next question →');next.addEventListener('click',event=>{state.quizIndex++;state.quizSelected=null;renderQuiz();if(event.detail===0){const heading=root.querySelector('h3');if(heading){heading.tabIndex=-1;heading.focus();}}});root.append(next);}
 }
 const examples={
  c:{hello:'#include <stdio.h>\n\nint main(void) {\n    printf("Hello, GearEx!\\n");\n    return 0;\n}\n',input:'#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    if (scanf("%d %d", &a, &b) == 2) {\n        printf("Sum = %d\\n", a + b);\n    }\n    return 0;\n}\n',loop:'#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 5; i++) {\n        printf("%d ", i);\n    }\n    printf("\\n");\n    return 0;\n}\n'},

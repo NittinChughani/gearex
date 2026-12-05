@@ -32,3 +32,35 @@ body[data-theme="none"] #runCode[aria-busy="true"]{cursor:progress}
 @media(prefers-reduced-motion:reduce),print{
  .mode-knob :is(.gx-mode-sun,.gx-mode-moon){transition:none!important;filter:none!important}
 }
+
+
+/* Stage the playback workspace with its controls still immediately above the trace. */
+#trace .trace-controls{scroll-margin-top:16px}
+#traceSteps.gearex-spotlight{outline-color:var(--gx-hit)!important;scroll-margin-top:16px}
+.gx-arrow-shift,.gx-arrow-reveal{--gx-arrow-travel:4px}
+.gx-arrow-left{--gx-arrow-travel:-4px}
+body[data-theme="none"] :is(.gx-arrow-shift,.gx-arrow-reveal)>.gx-action-icon{
+ display:inline-block;flex-shrink:0;min-width:1em;text-align:center;translate:0 0;
+}
+.gx-fast-icon{display:inline-flex;align-items:center;vertical-align:middle;margin-right:2px}
+.gx-fast-icon svg{overflow:visible}
+@media screen and (prefers-reduced-motion:no-preference){
+ body[data-theme="none"] .gx-arrow-shift>.gx-action-icon{transition:translate 180ms cubic-bezier(.22,1,.36,1)}
+ body[data-theme="none"] .gx-arrow-shift:not(:disabled):is(:focus-visible,:active)>.gx-action-icon{translate:var(--gx-arrow-travel) 0}
+ body[data-theme="none"] .gx-arrow-reveal:not(:disabled):is(:focus-visible,:active)>.gx-action-icon{animation:gx-reveal-arrow 240ms cubic-bezier(.22,1,.36,1)}
+ .gx-fast-forward:not(:disabled):is(:focus-visible,:active) .gx-fast-icon path{animation:gx-fast-arrow 260ms cubic-bezier(.22,1,.36,1)}
+ .gx-fast-forward:not(:disabled):is(:focus-visible,:active) .gx-fast-icon path+path{animation-delay:45ms}
+ @media(hover:hover) and (pointer:fine){
+  body[data-theme="none"] .gx-arrow-shift:not(:disabled):hover>.gx-action-icon{translate:var(--gx-arrow-travel) 0}
+  body[data-theme="none"] .gx-arrow-reveal:not(:disabled):hover>.gx-action-icon{animation:gx-reveal-arrow 240ms cubic-bezier(.22,1,.36,1)}
+  .gx-fast-forward:not(:disabled):hover .gx-fast-icon path{animation:gx-fast-arrow 260ms cubic-bezier(.22,1,.36,1)}
+  .gx-fast-forward:not(:disabled):hover .gx-fast-icon path+path{animation-delay:45ms}
+ }
+ @keyframes gx-reveal-arrow{from{clip-path:inset(0 100% 0 0);translate:-3px 0;opacity:.65}to{clip-path:inset(0);translate:0 0;opacity:1}}
+ @keyframes gx-fast-arrow{0%,100%{transform:translateX(0);opacity:1}40%{transform:translateX(3px);opacity:1}65%{transform:translateX(-1px);opacity:.75}}
+}
+@media(prefers-reduced-motion:reduce),print{
+ body[data-theme="none"] :is(.gx-arrow-shift,.gx-arrow-reveal)>.gx-action-icon,.gx-fast-icon path{
+  animation:none!important;transition:none!important;translate:none!important;transform:none!important;clip-path:none!important;opacity:1!important
+ }
+}

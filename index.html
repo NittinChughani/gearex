@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="assets/account-ui.css">
   <link rel="stylesheet" href="assets/editorial-system.css?v=2">
   <link rel="stylesheet" href="assets/motion-studio.css?v=2">
-  <link rel="stylesheet" href="assets/interaction-design.css?v=1">
+  <link rel="stylesheet" href="assets/interaction-design.css?v=2">
   <link rel="stylesheet" href="assets/certificate-themes.css?v=4">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
@@ -92,7 +92,7 @@ document.body.dataset.theme='none';
     <p class="hero-kicker">A practical place to learn programming</p>
     <h1>Write a line.<br><em>See what changes.</em></h1>
     <p class="hero-intro">Learn the idea, run an example, then inspect exactly what happens to variables and memory. Everything starts with code you can actually work through.</p>
-    <div class="actions"><a class="button primary" href="#path">Browse lessons</a><a class="button secondary" href="#trace">Open code visualizer</a></div>
+    <div class="actions"><a class="button primary gx-arrow-reveal" href="#path">Browse lessons <span class="gx-action-icon" aria-hidden="true">→</span></a><a class="button secondary gx-arrow-reveal" href="#trace">Open code visualizer <span class="gx-action-icon" aria-hidden="true">↗</span></a></div>
     <p class="hero-meta">No signup required to start learning.</p>
     <div class="stats" aria-label="Platform statistics">
       <div><strong id="lessonCount">165</strong><span>Guided lessons</span></div>
@@ -208,7 +208,7 @@ document.body.dataset.theme='none';
       <label class="field-label" for="traceLanguage">Language <select id="traceLanguage" aria-label="Select a language or use auto detection"><option value="auto">Auto detect</option><option value="c">C</option><option value="cpp">C++</option><option value="py">Python</option><option value="js">JavaScript</option><option value="java">Java</option><option value="cs">C#</option><option value="sql">SQL</option></select></label>
       <button id="traceFromEditor" class="button secondary compact" type="button">Import compiler code</button>
       <button id="traceSample" class="button secondary compact" type="button">Explore an example</button>
-      <button id="traceStart" class="button primary compact" type="button">Check code &amp; build trace <span aria-hidden="true">↗</span></button>
+      <button id="traceStart" class="button primary compact gx-arrow-reveal" type="button">Check code &amp; build trace <span class="gx-action-icon" aria-hidden="true">↗</span></button>
     </div>
     <p id="traceMismatch" class="trace-detect" role="status" aria-live="polite"></p>
     <div class="trace-edit-label"><label for="traceSource">SOURCE EDITOR</label><span>Runs locally in your browser</span></div>
@@ -218,8 +218,8 @@ document.body.dataset.theme='none';
     </div>
     <div id="traceCheckFeedback" class="trace-check-feedback" role="status" aria-live="polite" hidden></div>
     <div class="trace-controls" aria-label="Trace playback controls">
-      <button id="traceBack" type="button" class="button secondary compact" disabled>← Previous</button>
-      <button id="traceNext" type="button" class="button secondary compact" disabled>Next step →</button>
+      <button id="traceBack" type="button" class="button secondary compact gx-arrow-shift gx-arrow-left" disabled><span class="gx-action-icon" aria-hidden="true">←</span> Previous</button>
+      <button id="traceNext" type="button" class="button secondary compact gx-arrow-shift" disabled>Next step <span class="gx-action-icon" aria-hidden="true">→</span></button>
       <button id="tracePlay" type="button" class="button secondary compact" aria-pressed="false">Play trace</button>
       <button id="traceReset" type="button" class="button secondary compact">Start over</button>
       <span id="traceProgress" class="pill" role="status">Editor ready</span>
@@ -228,7 +228,7 @@ document.body.dataset.theme='none';
       <div class="trace-mode-title"><strong>How would you like to follow the code?</strong><span>Manual is recommended for learning.</span></div>
       <div class="trace-mode-options">
         <button id="traceManualMode" type="button" class="trace-mode-option"><strong><span aria-hidden="true">⏭</span> Manual — Next step</strong><small>Move through one instruction at a time, at your own pace.</small></button>
-        <button id="traceAutoMode" type="button" class="trace-mode-option"><strong><span aria-hidden="true">▶</span> Auto run</strong><small>Advance automatically; pause anytime or when input is needed.</small></button>
+        <button id="traceAutoMode" type="button" class="trace-mode-option gx-fast-forward"><strong><span class="gx-fast-icon" aria-hidden="true"><svg viewBox="0 0 24 16" width="24" height="16" fill="none" focusable="false"><path d="M3 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Auto run</strong><small>Advance automatically; pause anytime or when input is needed.</small></button>
       </div>
     </div>
     <div id="traceSteps" class="trace-steps" aria-live="polite"></div>

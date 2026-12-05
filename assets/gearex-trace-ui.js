@@ -74,6 +74,13 @@
     play.setAttribute('aria-pressed','false');
   }
   function closeChooser(){chooser.hidden=true;}
+  function stagePlayback(control){
+    // One handoff per explicit mode choice. Input pauses own their focus instead.
+    if(!result||!target.querySelector('.gear-runtime-grid')||(result.pendingInput&&index===result.steps.length-1))return;
+    const current=result,selectedMode=mode;
+    const focusControl=control.disabled?reset:control;
+    window.GearExFeedback?.focus(focusControl,{pane:target,anchor:play.closest('.trace-controls'),block:'start',focusControl:true,guard:()=>result===current&&mode===selectedMode});
+  }
   function startAuto(){
     if(!result)return;
     if(index===result.steps.length-1){
@@ -134,6 +141,7 @@
     const step=result.steps[index],last=result.steps.length-1;
     status.textContent='Step '+index+' / '+last+' · '+E.LABEL[result.lang];
     prev.disabled=index===0;next.disabled=index===last;
+    const oldScroll=target.querySelector('.trace-code-lines')?.scrollTop||0;
     target.replaceChildren();
     const head=create('div','trace-live-heading');
     head.append(create('span','trace-live-badge',step.frames[0]?.name==='Preprocessor'?'C/C++ preprocessing · teaching subset':result.mode==='sql-plan'?'Query outline':result.mode==='cpp-template-subset'?'C++ '+(result.feature||'template')+' execution · teaching subset':'Native execution · teaching subset'),
@@ -256,8 +264,15 @@
       target.append(form);
       status.textContent='Waiting for input '+(prompt.index+1)+' · '+E.LABEL[result.lang];
     }
+    // Track the highlighted source line inside its own scroller. Never move the
+    // document on each playback step or interrupt the user's reading position.
+    sourceRows.scrollTop=oldScroll;
     const active=target.querySelector('.trace-code-row.active');
-    if(active)active.scrollIntoView({block:'nearest',behavior:'auto'});
+    if(active){
+      const outer=sourceRows.getBoundingClientRect(),row=active.getBoundingClientRect();
+      if(row.top<outer.top)sourceRows.scrollTop+=row.top-outer.top;
+      else if(row.bottom>outer.bottom)sourceRows.scrollTop+=row.bottom-outer.bottom;
+    }
     if(result.pendingInput&&index===last){
       const form=target.querySelector('#traceInputForm');
       window.GearExFeedback?.focus(form?.querySelector('input'),{pane:form,input:true});
@@ -318,13 +333,13 @@
     manual.focus();
   });
   manual.addEventListener('click',()=>{
-    closeChooser();stop();mode='manual';
+    closeChooser();if(!result)return;stop();mode='manual';
     status.textContent='Manual mode · use Next step to continue';
     if(result.pendingInput&&index===result.steps.length-1)render();
-    else next.focus();
+    else stagePlayback(next);
   });
   automatic.addEventListener('click',()=>{
-    closeChooser();mode='auto';startAuto();
+    closeChooser();if(!result)return;mode='auto';startAuto();stagePlayback(play);
   });
   const order=['py','js','c','cpp','java','cs','sql'];let n=0;
   sample.addEventListener('click',()=>{const lang=order[(n++)%order.length];load(demos[lang],lang);prepare();});
@@ -333,7 +348,9 @@
   code.addEventListener('input',()=>{stop();closeChooser();inputs=[];mode='manual';result=null;updateLanguageInfo();showCheckFeedback();status.classList.remove('trace-status-error');status.textContent='Source modified · check again';prev.disabled=true;next.disabled=true;target.replaceChildren(create('p','trace-empty','Code changed. Check the source again to rebuild the trace.'));});
   code.addEventListener('scroll',syncEditorMirror);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  window.addEventListener('gearex:viewchange',event=>{if(event.detail.view!=='trace'){stop();closeChooser();}});
   const direct=button('Trace my code',()=>load($('#codeEditor').value,$('#editorLanguage').value));
-  direct.id='sendToVisualizer';$('#runCode').before(direct);
+  direct.id='sendToVisualizer';direct.classList.add('gx-arrow-reveal');
+  const directArrow=create('span','gx-action-icon','↗');directArrow.setAttribute('aria-hidden','true');direct.append(directArrow);$('#runCode').before(direct);
   load(demos.py,'py',false);
 })();
