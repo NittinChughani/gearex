@@ -40,13 +40,12 @@ function idle(){if(overlay)overlay.hidden=true;}
 function focus(target,options={}){
  const element=typeof target==='string'?document.querySelector(target):target;
  if(!element||element.hidden||!element.isConnected)return;
- const pane=options.pane||element;
- if(!pane.isConnected||!pane.getClientRects().length)return;
+ const pane=options.pane||element,anchor=options.anchor||pane;
+ if(!pane.isConnected||!pane.getClientRects().length||!anchor.isConnected||!anchor.getClientRects().length)return;
  if(focusFrame!==null)cancelAnimationFrame(focusFrame);
  const doFocus=()=>{
   focusFrame=null;
-  if(!pane.isConnected||!pane.getClientRects().length)return;
-  pane.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center',inline:'nearest'});
+  if(!pane.isConnected||!pane.getClientRects().length||!anchor.isConnected||!anchor.getClientRects().length||(options.guard&&!options.guard()))return;
   const previous=document.querySelector('.gearex-spotlight');
   if(previous&&previous!==pane)previous.classList.remove('gearex-spotlight');
   pane.classList.remove('gearex-spotlight');
@@ -55,9 +54,11 @@ function focus(target,options={}){
   pane.classList.add('gearex-spotlight');
   clearTimeout(highlightTimer);
   highlightTimer=setTimeout(()=>pane.classList.remove('gearex-spotlight'),2400);
-  if(options.input&&typeof element.focus==='function'){
+  if((options.input||options.focusControl)&&!element.disabled&&typeof element.focus==='function'){
    try{element.focus({preventScroll:true});}catch{element.focus();}
   }
+  // Focus first, then stage the viewport; focus must not cancel a pending scroll.
+  anchor.scrollIntoView({behavior:reduced()?'instant':'smooth',block:options.block||'center',inline:'nearest'});
  };
  focusFrame=requestAnimationFrame(doFocus);
 }

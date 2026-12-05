@@ -38,10 +38,19 @@ test('only actual changed rendered trace values get motion; reduced motion cance
 
 test('interaction recipes preserve native controls and reduced-motion policy',()=>{
  const html=read('index.html'),css=read('assets/interaction-design.css'),js=read('assets/interaction-design.js'),app=read('assets/app.js');
- assert.ok(html.includes('assets/interaction-design.css?v=1')&&html.includes('assets/interaction-design.js?v=1'));
+ assert.ok(html.includes('assets/interaction-design.css?v=2')&&html.includes('assets/interaction-design.js?v=1'));
  assert.ok(html.includes('gx-mode-sun')&&html.includes('gx-mode-moon')&&html.includes('id="compilerExtraOptions"'));
  for(const term of ['gx-confirm-pulse','gx-mask-reveal','gx-stage-focus','min-height:44px','prefers-reduced-motion'])assert.ok(css.includes(term),term);
  assert.ok(js.includes("document.addEventListener('toggle'")&&js.includes('Math.exp')&&js.includes('passive:true'));
  assert.ok(app.includes('if(button.disabled)return;')&&app.includes("button.setAttribute('aria-busy','true')"));
  new vm.Script(js,{filename:'interaction-design.js'});
+});
+
+test('trace focus and selected button recipes preserve navigation and input priority',()=>{
+ const html=read('index.html'),css=read('assets/interaction-design.css'),trace=read('assets/gearex-trace-ui.js'),feedback=read('assets/gearex-feedback.js'),guide=read('docs/INTERACTION_DESIGN.md');
+ for(const key of ['gx-arrow-shift','gx-arrow-reveal','gx-fast-forward'])assert.ok(html.includes(key)&&css.includes(key));
+ assert.ok(trace.includes('stagePlayback(next)')&&trace.includes('stagePlayback(play)'));
+ assert.ok(trace.includes('sourceRows.scrollTop')&&!trace.includes('active.scrollIntoView'));
+ assert.ok(feedback.includes('options.anchor')&&feedback.includes('options.guard'));
+ for(const pattern of ['Fast forward','Liquid arrow','Bouncy','Pixel dissolve','Arrow reveal','Side swap','Arrow shift','Rollover','View finder','Dock'])assert.ok(guide.includes('| '+pattern+' |'),pattern);
 });

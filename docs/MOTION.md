@@ -19,3 +19,5 @@ Copper is an accent only; page surfaces remain white in light mode and near-blac
 ## Interaction design standards
 
 The interaction layer in `assets/interaction-design.css` and `assets/interaction-design.js` implements the nine [reusable interaction design standards](INTERACTION_DESIGN.md). These recipes supplement Motion Studio; they do not replace its copper identity, local interpreter or account/assessment logic.
+
+Manual and Auto run choices now stage the trace workspace once, keeping the playback controls visible; each following trace step scrolls only its local source timeline. Three restrained directional button patterns (fast forward, arrow reveal and arrow shift) supplement the nine interaction standards. The [full button motion library](INTERACTION_DESIGN.md#button-motion-library-all-ten-patterns) records the remaining seven patterns for other projects.
