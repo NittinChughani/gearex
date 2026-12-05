@@ -73,3 +73,14 @@ test('editorial landing uses real routes, contextual stats and preserves the ani
  assert.ok(css.includes('IBM Plex Sans')&&css.includes('prefers-reduced-motion'));
  new vm.Script(js,{filename:'landing-editorial.js'});
 });
+
+test('signature hero preserves the exact tagline and simulator without conventional hero CTAs',()=>{
+ const html=read('index.html'),css=read('assets/landing-editorial.css'),js=read('assets/landing-editorial.js');
+ const hero=html.split('<div class="hero-copy">')[1].split('<div class="hero-simulator"')[0];
+ assert.ok(hero.includes('Write a line.</span> <span class="gx-signature-line">See what <span class="gx-signature-accent">changes</span>'));
+ assert.ok(!hero.includes('hero-intro')&&!hero.includes('class="actions"'));
+ assert.ok(hero.includes('gx-signature-art" aria-hidden="true"')&&hero.includes('gx-signature-ribbon'));
+ assert.ok(read('README.md').includes('<strong>Write a line. See what changes</strong>'));
+ assert.ok(css.includes('prefers-reduced-motion:reduce')&&js.includes("copy.addEventListener('pointerleave',reset)")&&js.includes('cancelAnimationFrame'));
+ new vm.Script(js,{filename:'landing-editorial.js'});
+});
