@@ -51,7 +51,7 @@ function updateStats() {
   renderSavedPrograms();
 }
 function setTheme() {
-  // GearEx uses one fixed mint-and-ink palette, in light or dark mode.
+  // GearEx uses one copper identity, in light or dark mode.
   state.theme='none';
   const mode=state.mode==='dark'?'dark':'light';
   document.body.dataset.theme='none';
@@ -86,7 +86,7 @@ function renderRoadmap() {
 function renderLessons() {
   const q=state.lessonSearch.toLowerCase();const matched=LESSONS.filter(l=>(state.lessonFilter==='all'||l.lang===state.lessonFilter||(state.lessonFilter==='bookmarks'&&state.bookmarks.has(l.id)))&&[l.title,l.description,l.level,...l.points].join(' ').toLowerCase().includes(q));
   const grid=$('#lessonGrid');grid.replaceChildren();$('#emptyState').hidden=matched.length!==0;
-  for(const l of matched){const card=make('article','lesson-card');const top=make('div','card-top');top.append(make('span',`tag ${l.lang}`,l.lang==='c'?'C':l.lang==='cpp'?'C++':GEAREX_LANGUAGES[l.lang]),make('span','check',state.completed.has(l.id)?'✓ Completed':l.extension?'Advanced · Extension':l.level));card.append(top,make('h3','',l.title),make('p','',l.description));const actions=make('div','card-actions');actions.append(linkButton('Open lesson →','#lesson/'+l.id,'card-link'));const saved=state.bookmarks.has(l.id);const bookmark=make('button','bookmark-button',saved?'★ Saved':'☆ Save');bookmark.type='button';bookmark.setAttribute('aria-label',`${saved?'Remove bookmark':'Save lesson'}: ${l.title}`);bookmark.addEventListener('click',()=>{saved?state.bookmarks.delete(l.id):state.bookmarks.add(l.id);persist();updateStats();renderLessons();});actions.append(bookmark);card.append(actions);grid.append(card);}
+  for(const l of matched){const card=make('article','lesson-card');const top=make('div','card-top');top.append(make('span',`tag ${l.lang}`,l.lang==='c'?'C':l.lang==='cpp'?'C++':GEAREX_LANGUAGES[l.lang]),make('span','check',state.completed.has(l.id)?'✓ Completed':l.extension?'Advanced · Extension':l.level));card.append(top,make('h3','',l.title),make('p','',l.description));const actions=make('div','card-actions');actions.append(linkButton('Open lesson →','#lesson/'+l.id,'card-link'));const bookmark=make('button','bookmark-button');bookmark.type='button';const syncBookmark=()=>{const saved=state.bookmarks.has(l.id);bookmark.textContent=saved?'★ Saved':'☆ Save';bookmark.setAttribute('aria-pressed',String(saved));bookmark.setAttribute('aria-label',(saved?'Remove bookmark: ':'Save lesson: ')+l.title);};syncBookmark();bookmark.addEventListener('click',()=>{const saved=state.bookmarks.has(l.id);saved?state.bookmarks.delete(l.id):state.bookmarks.add(l.id);persist();updateStats();if(state.lessonFilter==='bookmarks'&&saved){renderLessons();const next=grid.querySelector('.bookmark-button')||$('[data-filter="bookmarks"]');next?.focus();}else{syncBookmark();if(!saved)window.GearExInteraction?.confirm(bookmark);}});actions.append(bookmark);card.append(actions);grid.append(card);}
 }
 function renderLessonDetail(id) {
   const lesson=LESSONS.find(l=>l.id===id);if(!lesson)return false;
@@ -150,8 +150,8 @@ function renderQuiz(){const root=$('#quizContent');root.replaceChildren();const 
   root.append(actions);return;}
  const question=state.quiz[idx];root.append(make('span','quiz-context',question.lang==='c'?'C Programming':question.lang==='cpp'?'C++ Programming':GEAREX_LANGUAGES[question.lang]),make('h3','',question.question));
  question.options.forEach((option,i)=>{const btn=make('button','option',`${String.fromCharCode(65+i)}. ${option}`);btn.type='button';btn.disabled=state.quizSelected!==null;if(state.quizSelected!==null){if(i===question.answer)btn.classList.add('correct');else if(i===state.quizSelected)btn.classList.add('incorrect');}
- btn.addEventListener('click',()=>{if(state.quizSelected!==null)return;state.quizSelected=i;if(i===question.answer)state.quizScore++;else state.quizMissed.push(question);renderQuiz();});root.append(btn);});
- if(state.quizSelected!==null){const response=make('div','feedback');response.append(make('strong','',state.quizSelected===question.answer?'✓ Correct!':'Not quite — review this explanation.'));response.append(make('p','',question.explanation));root.append(response);const next=make('button','button primary quiz-next',idx===total-1?'View results →':'Next question →');next.addEventListener('click',()=>{state.quizIndex++;state.quizSelected=null;renderQuiz();});root.append(next);}
+ btn.addEventListener('click',event=>{if(state.quizSelected!==null)return;state.quizSelected=i;if(i===question.answer)state.quizScore++;else state.quizMissed.push(question);renderQuiz();if(event.detail===0){const feedback=root.querySelector('.feedback');if(feedback){feedback.tabIndex=-1;feedback.focus();}}});root.append(btn);});
+ if(state.quizSelected!==null){const response=make('div','feedback');response.append(make('strong','',state.quizSelected===question.answer?'✓ Correct!':'Not quite — review this explanation.'));response.append(make('p','',question.explanation));root.append(response);const next=make('button','button primary quiz-next',idx===total-1?'View results →':'Next question →');next.addEventListener('click',event=>{state.quizIndex++;state.quizSelected=null;renderQuiz();if(event.detail===0){const heading=root.querySelector('h3');if(heading){heading.tabIndex=-1;heading.focus();}}});root.append(next);}
 }
 const examples={
  c:{hello:'#include <stdio.h>\n\nint main(void) {\n    printf("Hello, GearEx!\\n");\n    return 0;\n}\n',input:'#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    if (scanf("%d %d", &a, &b) == 2) {\n        printf("Sum = %d\\n", a + b);\n    }\n    return 0;\n}\n',loop:'#include <stdio.h>\n\nint main(void) {\n    for (int i = 1; i <= 5; i++) {\n        printf("%d ", i);\n    }\n    printf("\\n");\n    return 0;\n}\n'},
@@ -173,6 +173,7 @@ function closeCompilerInputWizard(){
 function showCompilerInputWizard(plan){
  inputPlan=plan.slice(0,30);inputValues=[];inputPosition=0;
  $('#compilerExtraInputs').value='';
+ $('#compilerExtraOptions').open=false;
  $('#compilerInputWizard').hidden=false;
  updateCompilerInputPrompt();
  window.GearExFeedback?.focus($('#compilerInputValue'),{pane:$('#compilerInputWizard'),input:true});
@@ -204,6 +205,7 @@ function focusCompilerOutput(){
 }
 async function runEditor(inputsConfirmed=false){
  const button=$('#runCode'),source=$('#codeEditor').value;
+ if(button.disabled)return; // Keyboard shortcuts must not submit a duplicate pending run.
  let stdin=$('#stdinInput').value;
  let lang=$('#editorLanguage').value;
  if(!source.trim()){text('#compilerOutput','Write some code before running it.');focusCompilerOutput();return;}
@@ -232,7 +234,7 @@ async function runEditor(inputsConfirmed=false){
  }
  // Scroll directly to the results for programs with or without input.
  focusCompilerOutput();
- button.disabled=true;button.textContent='▶ Running…';
+ button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='▶ Running…';
  const resultBox=$('#runResult');resultBox.replaceChildren();
  const info=make('p','section-note','Detected '+names[lang]+' · Preparing execution…');
  resultBox.append(info);
@@ -288,7 +290,7 @@ async function runEditor(inputsConfirmed=false){
     retry.addEventListener('click',()=>runEditor(true));
     resultBox.append(retry);
    }
- }finally{button.disabled=false;button.textContent='▶ Run code';}
+ }finally{button.disabled=false;button.removeAttribute('aria-busy');button.textContent='▶ Run code';}
 }
 function visualTabs(){setActiveButtons('[data-visual]','visual',state.visual);const root=$('#visualContent');root.replaceChildren();
  if(state.visual==='loops'){

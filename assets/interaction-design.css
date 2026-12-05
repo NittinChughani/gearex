@@ -1,0 +1,34 @@
+/* GearEx interaction design: purposeful feedback, spatial continuity and easy targets. */
+body[data-theme="none"] :is(.topbar nav a,.account-launch,.mode-control,.tabs button,.button.compact,.bookmark-button,.option,.trace-mode-option,.reveal summary){
+  min-height:44px;
+}
+body[data-theme="none"] .topbar nav a{display:flex;align-items:center}
+body[data-theme="none"] .bookmark-button{min-width:44px}
+body[data-theme="none"] .reveal summary{padding-block:10px;line-height:1.5}
+body[data-theme="none"] .mode-control{min-width:44px;justify-content:center}
+body[data-theme="none"] .gx-extra-options{margin:4px 0 10px;padding:0 12px;background:var(--gx-paper);border-color:var(--gx-rule)}
+.gx-extra-options .execution-extra-label{display:block;margin-top:8px}
+.gx-extra-options textarea{width:100%;margin-bottom:12px}
+/* Same switch/knob, overlapping icons; the selected state stays correct without motion. */
+.mode-knob{position:relative}
+.mode-knob .gx-mode-sun,.mode-knob .gx-mode-moon{grid-area:1/1;pointer-events:none}
+.mode-knob .gx-mode-sun{opacity:1;filter:none;scale:1}
+.mode-knob .gx-mode-moon{opacity:0;filter:blur(3px);scale:.72}
+.mode-control input:checked+.mode-track .gx-mode-sun{opacity:0;filter:blur(3px);scale:.72}
+.mode-control input:checked+.mode-track .gx-mode-moon{opacity:1;filter:none;scale:1}
+#quizContent :is(.feedback,h3):focus-visible{outline:2px solid var(--gx-hit);outline-offset:4px;border-radius:5px}
+body[data-theme="none"] #runCode[aria-busy="true"]{cursor:progress}
+@media screen and (prefers-reduced-motion:no-preference){
+  .mode-knob :is(.gx-mode-sun,.gx-mode-moon){transition:opacity 180ms ease,filter 180ms ease,scale 180ms cubic-bezier(.22,1,.36,1)}
+  .gearex-toast[data-type="success"]:not([hidden]) .gearex-toast-icon{animation:gx-confirm-pulse 320ms cubic-bezier(.22,1,.36,1)}
+  /* Mask only new feedback, never the primary content or a user's focused control. */
+  #quizContent .feedback,.lesson-test-feedback,.trace-check-feedback.is-ready{animation:gx-mask-reveal 220ms cubic-bezier(.22,1,.36,1)}
+  #quizContent .feedback:focus-within,.lesson-test-feedback:focus-within{animation:none}
+  .gearex-spotlight{animation:gx-stage-focus 300ms ease-out}
+  @keyframes gx-confirm-pulse{0%,100%{scale:1;box-shadow:0 0 0 0 transparent}45%{scale:1.08;box-shadow:0 0 0 5px color-mix(in srgb,var(--gx-hit) 30%,transparent)}}
+  @keyframes gx-mask-reveal{from{clip-path:inset(0 0 100% 0 round 6px);opacity:.75}to{clip-path:inset(0);opacity:1}}
+  @keyframes gx-stage-focus{from{outline-offset:8px}to{outline-offset:4px}}
+}
+@media(prefers-reduced-motion:reduce),print{
+ .mode-knob :is(.gx-mode-sun,.gx-mode-moon){transition:none!important;filter:none!important}
+}

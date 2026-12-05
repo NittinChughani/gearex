@@ -35,3 +35,13 @@ test('only actual changed rendered trace values get motion; reduced motion cance
  reduce.matches=true;listeners.change();assert.equal(calls[1].tag,'cancel');
  step.textContent='Step 02 / 04';value=node('3','value');observers[0]();assert.equal(calls.length,2);
 });
+
+test('interaction recipes preserve native controls and reduced-motion policy',()=>{
+ const html=read('index.html'),css=read('assets/interaction-design.css'),js=read('assets/interaction-design.js'),app=read('assets/app.js');
+ assert.ok(html.includes('assets/interaction-design.css?v=1')&&html.includes('assets/interaction-design.js?v=1'));
+ assert.ok(html.includes('gx-mode-sun')&&html.includes('gx-mode-moon')&&html.includes('id="compilerExtraOptions"'));
+ for(const term of ['gx-confirm-pulse','gx-mask-reveal','gx-stage-focus','min-height:44px','prefers-reduced-motion'])assert.ok(css.includes(term),term);
+ assert.ok(js.includes("document.addEventListener('toggle'")&&js.includes('Math.exp')&&js.includes('passive:true'));
+ assert.ok(app.includes('if(button.disabled)return;')&&app.includes("button.setAttribute('aria-busy','true')"));
+ new vm.Script(js,{filename:'interaction-design.js'});
+});

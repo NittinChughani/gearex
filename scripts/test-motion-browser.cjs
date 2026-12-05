@@ -330,7 +330,75 @@ const assert=require('node:assert/strict');
   await page.locator('#quizContent .feedback').waitFor({state:'visible'});
   await page.locator('#quizContent .quiz-next').click();
   await page.locator('#quizContent .option').first().waitFor({state:'visible'});
+  // Interaction design: verify semantic state, interruption and real input behavior.
+  await page.evaluate(()=>location.hash='learn');
+  const bookmark=page.locator('#lessonGrid .bookmark-button').first();
+  await bookmark.waitFor({state:'visible'});
+  // Capture mode may have bookmarked a lesson already. Reset only this real demo action.
+  if(await bookmark.getAttribute('aria-pressed')==='true')await bookmark.click();
+  const saved=await bookmark.evaluate(el=>{const start=performance.now();el.click();return {same:el.isConnected,pressed:el.getAttribute('aria-pressed'),ms:performance.now()-start,animations:el.getAnimations().length};});
+  assert.equal(saved.same,true);assert.equal(saved.pressed,'true');assert.ok(saved.ms<400,'Local bookmark acknowledgment exceeded 400 ms');assert.ok(saved.animations>0,'Successful save should pulse');
+  await bookmark.click();assert.equal(await bookmark.getAttribute('aria-pressed'),'false');
+  await page.evaluate(()=>location.hash='practice');
+  await page.locator('#challengeGrid .card-link').first().click();
+  const disclosure=page.locator('#challengeContent details.reveal').first();
+  await disclosure.locator('summary').click();
+  assert.equal(await disclosure.evaluate(el=>el.open),true);
+  await page.waitForFunction(()=>document.querySelector('#challengeContent details.reveal').getAnimations().length>0);
+  await disclosure.locator('summary').focus(); // Interrupt in-place animation without losing state.
+  assert.equal(await disclosure.evaluate(el=>el.open),true);
+  await disclosure.locator('summary').click();
+  assert.equal(await disclosure.evaluate(el=>el.open),false);
+  await page.evaluate(()=>location.hash='quiz');
+  await page.locator('#restartQuiz').click();
+  const quizChoice=page.locator('#quizContent .option').first();
+  await quizChoice.focus();await page.keyboard.press('Enter');
+  await page.locator('#quizContent .feedback').waitFor({state:'visible'});
+  assert.equal(await page.locator('#quizContent .feedback').evaluate(el=>document.activeElement===el),true);
+  await page.locator('#quizContent .quiz-next').focus();await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#quizContent h3').evaluate(el=>document.activeElement===el),true);
+  await page.locator('.mode-control').click();
+  assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.gx-mode-moon')).opacity==='1');
+  await page.locator('.mode-control').click();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.gx-mode-sun')).opacity==='1');
+  await page.setViewportSize({width:390,height:844});
+  const nav=page.locator('.topbar nav');
+  const edge=await nav.evaluate(el=>{
+    el.scrollLeft=0;
+    const event=new WheelEvent('wheel',{deltaX:-80,deltaY:0,bubbles:true,cancelable:true});
+    el.dispatchEvent(event);
+    return {overflow:el.scrollWidth>el.clientWidth,edge:el.dataset.gxEdge,offset:el.style.translate,prevented:event.defaultPrevented};
+  });
+  assert.equal(edge.overflow,true);assert.equal(edge.edge,'start');assert.ok(parseFloat(edge.offset)>0&&parseFloat(edge.offset)<=10);assert.equal(edge.prevented,false);
+  await page.waitForFunction(()=>!document.querySelector('.topbar nav').hasAttribute('data-gx-edge'));
+  assert.equal(await nav.evaluate(el=>el.style.translate),'');
+  await page.setViewportSize({width:1280,height:900});
+  await page.evaluate(()=>location.hash='playground');
+  await page.locator('#runCode').waitFor({state:'visible'});
+  assert.ok(await page.locator('#runCode').evaluate(el=>el.getBoundingClientRect().height)>=44);
+  assert.equal(await page.locator('#compilerExtraOptions').evaluate(el=>el.open),false);
+  // Isolated local browser: substitute a controlled pending response to verify UI
+  // acknowledgment and keyboard duplicate prevention, never call the real provider.
+  const pending=await page.evaluate(async()=>{
+    const original=window.GearExCompiler;
+    let complete,calls=0;const promise=new Promise(resolve=>complete=resolve);
+    window.GearExCompiler={isConfigured:()=>true,findInputRequests:()=>[],compile:()=>{calls++;return promise;}};
+    const run=document.getElementById('runCode'),start=performance.now();
+    document.getElementById('codeEditor').value='print(2)';document.getElementById('editorLanguage').value='py';
+    run.click();const busy=run.getAttribute('aria-busy'),disabled=run.disabled,ms=performance.now()-start;
+    document.getElementById('codeEditor').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}));
+    complete({output:'2',success:true,stdout:'2',backend:'local test double'});
+    await promise;await Promise.resolve();window.GearExCompiler=original;
+    return {busy,disabled,ms,calls,done:!run.disabled,output:document.getElementById('compilerOutput').textContent};
+  });
+  assert.equal(pending.busy,'true');assert.equal(pending.disabled,true);assert.ok(pending.ms<400);assert.equal(pending.calls,1);assert.equal(pending.done,true);assert.equal(pending.output,'2');
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(()=>location.hash='learn');
+  await bookmark.waitFor({state:'visible'});
+  const reducedSave=await bookmark.evaluate(el=>{el.click();return {pressed:el.getAttribute('aria-pressed'),animations:el.getAnimations().length};});
+  assert.equal(reducedSave.pressed,'true');assert.equal(reducedSave.animations,0);
+  await bookmark.click();
   await page.locator('a[href="#home"]').first().click();
   await page.locator('#home h1').waitFor({state:'visible'});
   assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'none');

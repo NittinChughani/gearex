@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let toastTimer=null,highlightTimer=null,overlay=null;
+let toastTimer=null,highlightTimer=null,focusFrame=null,overlay=null;
 function ensure(){
  let region=document.getElementById('gearexToast');
  if(!region){
@@ -41,9 +41,11 @@ function focus(target,options={}){
  const element=typeof target==='string'?document.querySelector(target):target;
  if(!element||element.hidden||!element.isConnected)return;
  const pane=options.pane||element;
- if(!pane.isConnected)return;
+ if(!pane.isConnected||!pane.getClientRects().length)return;
+ if(focusFrame!==null)cancelAnimationFrame(focusFrame);
  const doFocus=()=>{
-  if(!pane.isConnected)return;
+  focusFrame=null;
+  if(!pane.isConnected||!pane.getClientRects().length)return;
   pane.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center',inline:'nearest'});
   const previous=document.querySelector('.gearex-spotlight');
   if(previous&&previous!==pane)previous.classList.remove('gearex-spotlight');
@@ -57,7 +59,7 @@ function focus(target,options={}){
    try{element.focus({preventScroll:true});}catch{element.focus();}
   }
  };
- requestAnimationFrame(doFocus);
+ focusFrame=requestAnimationFrame(doFocus);
 }
 function flash(message,type='success'){
  try{sessionStorage.setItem('gearex:one-time-feedback',JSON.stringify({message,type,at:Date.now()}));}catch{}
@@ -67,6 +69,7 @@ function restore(){
  try{data=JSON.parse(sessionStorage.getItem('gearex:one-time-feedback')||'null');sessionStorage.removeItem('gearex:one-time-feedback');}catch{}
  if(data&&Date.now()-data.at<25000)toast(data.message,data.type,5400);
 }
+window.addEventListener('gearex:viewchange',()=>{if(focusFrame!==null)cancelAnimationFrame(focusFrame);focusFrame=null;clearTimeout(highlightTimer);document.querySelectorAll('.gearex-spotlight').forEach(n=>n.classList.remove('gearex-spotlight'));});
 window.GearExFeedback=Object.freeze({toast,busy,idle,focus,flash});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});
 else restore();

@@ -15,3 +15,7 @@ The browser smoke checks use a local static server and the teaching interpreter,
 ## Design bounds
 
 Copper is an accent only; page surfaces remain white in light mode and near-black/charcoal in dark mode. Large gradients, glowing backgrounds and floating decorative blobs are not used. The original GearEx logo and seven distinct certificate styles are unchanged.
+
+## Interaction design standards
+
+The interaction layer in `assets/interaction-design.css` and `assets/interaction-design.js` implements the nine [reusable interaction design standards](INTERACTION_DESIGN.md). These recipes supplement Motion Studio; they do not replace its copper identity, local interpreter or account/assessment logic.
