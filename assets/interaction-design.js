@@ -57,7 +57,7 @@
    node.dataset.gxEdge=start?'start':'end';
    clearTimeout(state.timer);state.timer=setTimeout(()=>clearEdge(node,true),100);
  }
- for(const node of document.querySelectorAll('.topbar nav,.roadmap-controls .tabs,.controls .tabs')){
+ for(const node of document.querySelectorAll('.topbar nav,.roadmap-controls .tabs,.controls .tabs,.gx-language-rail')){
    const state={distance:0,offset:0,timer:null,touch:null};edgeStates.set(node,state);
    node.addEventListener('wheel',e=>{if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY))nudge(node,e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?node.clientWidth:1));},{passive:true});
    node.addEventListener('touchstart',e=>{clearEdge(node);state.touch=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});

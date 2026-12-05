@@ -35,8 +35,6 @@ body[data-gearex-boot="route"] main>[data-view]{display:none!important}
 .gx-boot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .gx-boot-card{padding:24px;min-height:170px;align-content:center;border:1px solid var(--gx-rule);border-radius:8px;background:var(--gx-paper)}
 .gx-boot-card .gx-skeleton-bar:first-child{height:20px}
-body[data-gearex-boot="home"] .gx-boot-stat strong{position:relative;color:transparent!important}
-body[data-gearex-boot="home"] .gx-boot-stat strong::after{content:'';position:absolute;left:0;top:15%;width:2.1em;height:70%;max-width:100%;border-radius:4px;background:color-mix(in srgb,var(--gx-muted) 16%,var(--gx-paper2));background-image:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--gx-hit) 16%,var(--gx-paper)) 50%,transparent 80%);background-size:220% 100%}
 .gx-console-output{position:relative}
 .gx-console-output:has(.gx-console-loading:not([hidden])) #compilerOutput{padding-bottom:77px}
 .gx-console-loading{position:absolute;inset:auto 15px 15px;pointer-events:none}
@@ -48,9 +46,9 @@ body[data-gearex-boot="home"] .gx-boot-stat strong::after{content:'';position:ab
 #traceCheckFeedback:focus-visible{outline:2px solid var(--gx-hit);outline-offset:4px}
 @media(max-width:650px){.gx-boot-grid{grid-template-columns:1fr}.gx-boot-card{min-height:110px;padding:20px}}
 @media screen and (prefers-reduced-motion:no-preference){
- .gx-skeleton-bar,body[data-gearex-boot="home"] .gx-boot-stat strong::after{animation:gx-skeleton-shimmer 1.45s linear infinite}
+ .gx-skeleton-bar{animation:gx-skeleton-shimmer 1.45s linear infinite}
  @keyframes gx-skeleton-shimmer{from{background-position:110% 0}to{background-position:-110% 0}}
 }
 @media(prefers-reduced-motion:reduce),print{
- .gx-skeleton-bar,body[data-gearex-boot="home"] .gx-boot-stat strong::after{animation:none!important;background-image:none!important}
+ .gx-skeleton-bar{animation:none!important;background-image:none!important}
 }

@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const navigate=async route=>{let link=page.locator('.topbar nav a[href="#'+route+'"]');if(route==='home'&&!(await link.isVisible()))link=page.locator('.topbar .brand');const group=link.locator('xpath=ancestor::details');if(await group.count()&&!(await group.evaluate(el=>el.open)))await group.locator('summary').click();await link.click();await page.locator('#'+route+'[data-active]').waitFor({state:'visible'});};
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
@@ -16,12 +17,37 @@ const assert=require('node:assert/strict');
   await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
   assert.equal(new URL(page.url()).search,'?keep=1');
   assert.equal(new URL(page.url()).hash,'#learn');
-  await page.locator('.topbar nav a[href="#trace"]').click();
+  await navigate('trace');
   assert.equal(new URL(page.url()).search,'?keep=1');
   assert.equal(new URL(page.url()).hash,'#trace');
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#home h1').waitFor({state:'visible'});
 
+  // New editorial layout: real routes and examples, grouped disclosures, preserved hero.
+  assert.equal(await page.locator('.gx-nav-group').count(),4);
+  assert.equal(await page.locator('[data-home-language]').count(),7);
+  assert.match(await page.locator('#home h1').innerText(),/Understand code\s+from the inside/);
+  assert.equal(await page.locator('#completedCount').count(),0);
+  assert.match(await page.locator('#gxSampleCode').innerText(),/score = 95/);
+  assert.match(await page.locator('#gxSampleLessonLink').getAttribute('href'),/#lesson\/py-gearex-2/);
+  assert.match(await page.locator('#gxChallengeLink').getAttribute('href'),/#challenge\//);
+  assert.equal(await page.locator('#gxProjectLink').getAttribute('href'),'#project/c-calculator');
+  assert.equal(await page.locator('.gx-product-image img').evaluate(el=>el.complete&&el.naturalWidth>0||el.loading==='lazy'),true);
+  await page.locator('[data-nav-group="learn"] summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-nav-group="learn"]').evaluate(el=>el.open),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('[data-nav-group="learn"]').evaluate(el=>el.open),false);
+  await page.locator('[data-home-language="py"]').click();
+  await page.locator('#roadmapGrid .roadmap-step').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-roadmap="py"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-nav-group="learn"]').evaluate(el=>el.classList.contains('gx-current-group')),true);
+  await navigate('dashboard');
+  await page.locator('#dashboard').waitFor({state:'visible'});
+  await navigate('certificate');
+  await page.locator('#certificate').waitFor({state:'visible'});
+  await navigate('home');
+  await page.locator('#home h1').waitFor({state:'visible'});
   // The product preview moves, but the large surfaces remain neutral.
   assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'gx-simulator');
   assert.equal(await page.locator('.gx-flow-rail .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-pencil');
@@ -39,12 +65,12 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('body').getAttribute('data-mode'),'dark');
   await page.locator('.mode-control').click();
   assert.equal(await page.locator('body').getAttribute('data-mode'),'light');
-  await page.locator('a[href="#learn"]').first().click();
+  await navigate('learn');
   assert.equal(await page.locator('#learn .gx-section-art').evaluate(n=>getComputedStyle(n).display),'block');
   assert.equal(await page.locator('#learn .gx-section-art .gx-art-draw').evaluate(n=>getComputedStyle(n).animationName),'gx-pencil');
   await page.locator('#lessonGrid .lesson-card').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#home').isVisible(),false);
-  await page.locator('a[href="#trace"]').first().click();
+  await navigate('trace');
   await page.locator('#traceSource').waitFor({state:'visible'});
   await page.locator('#traceLanguage').selectOption('py');
   await page.locator('#traceSource').fill('x = 1\nx = 2\nprint(x)');
@@ -316,7 +342,7 @@ const assert=require('node:assert/strict');
     encodeLoop('feature-saved-programs-motion',savedFrames,[1500,1800,2300]);
     await shot('feature-dashboard','.dashboard-grid-full');
     // Reset quiz to its untouched first question for the regular checks below.
-    await page.locator('a[href="#quiz"]').first().click();
+    await navigate('quiz');
     await page.locator('#restartQuiz').click();
 
     // Restore normal browser test state.
@@ -325,7 +351,7 @@ const assert=require('node:assert/strict');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.setViewportSize({width:1280,height:900});
   }
-  await page.locator('a[href="#quiz"]').first().click();
+  await navigate('quiz');
   await page.locator('#quizContent .option').first().click();
   await page.locator('#quizContent .feedback').waitFor({state:'visible'});
   await page.locator('#quizContent .quiz-next').click();
@@ -363,7 +389,9 @@ const assert=require('node:assert/strict');
   await page.locator('.mode-control').click();
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.gx-mode-sun')).opacity==='1');
   await page.setViewportSize({width:390,height:844});
-  const nav=page.locator('.topbar nav');
+  await page.evaluate(()=>location.hash='home');
+  const nav=page.locator('.gx-language-rail');
+  await nav.waitFor({state:'visible'});
   const edge=await nav.evaluate(el=>{
     el.scrollLeft=0;
     const event=new WheelEvent('wheel',{deltaX:-80,deltaY:0,bubbles:true,cancelable:true});
@@ -371,7 +399,7 @@ const assert=require('node:assert/strict');
     return {overflow:el.scrollWidth>el.clientWidth,edge:el.dataset.gxEdge,offset:el.style.translate,prevented:event.defaultPrevented};
   });
   assert.equal(edge.overflow,true);assert.equal(edge.edge,'start');assert.ok(parseFloat(edge.offset)>0&&parseFloat(edge.offset)<=10);assert.equal(edge.prevented,false);
-  await page.waitForFunction(()=>!document.querySelector('.topbar nav').hasAttribute('data-gx-edge'));
+  await page.waitForFunction(()=>!document.querySelector('.gx-language-rail').hasAttribute('data-gx-edge'));
   assert.equal(await nav.evaluate(el=>el.style.translate),'');
   await page.setViewportSize({width:1280,height:900});
   await page.evaluate(()=>location.hash='playground');
@@ -500,7 +528,7 @@ const assert=require('node:assert/strict');
   const reducedSave=await bookmark.evaluate(el=>{el.click();return {pressed:el.getAttribute('aria-pressed'),animations:el.getAnimations().length};});
   assert.equal(reducedSave.pressed,'true');assert.equal(reducedSave.animations,0);
   await bookmark.click();
-  await page.locator('a[href="#home"]').first().click();
+  await navigate('home');
   await page.locator('#home h1').waitFor({state:'visible'});
   assert.equal(await page.locator('#home .hero-simulator').evaluate(n=>getComputedStyle(n).animationName),'none');
   assert.equal(await page.locator('#home h1').isVisible(),true);
@@ -517,6 +545,18 @@ const assert=require('node:assert/strict');
     assert.ok(scrollWidth<=width+2,view+' overflows at '+width+': '+scrollWidth);
    }
   }
+  // Check every grouped destination, and no clipping on narrow screens.
+  await page.setViewportSize({width:320,height:844});
+  await navigate('home');
+  for(const route of ['path','learn','visualize','practice','quiz','projects','playground','trace','dashboard','certificate']){
+    await navigate(route);
+    await page.locator('#'+route).waitFor({state:'visible'});
+    assert.equal(await page.locator('.gx-nav-group[open]').count(),0);
+    assert.equal(await page.locator('.topbar nav a[href="#'+route+'"]').getAttribute('aria-current'),'page');
+  }
+  await navigate('home');
+  const narrow=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('header *,main *')].filter(el=>el.getBoundingClientRect().right>innerWidth+2&&el.getBoundingClientRect().width>0&& !el.closest('.gx-language-rail')).slice(0,12).map(el=>({tag:el.tagName,cls:el.className,right:el.getBoundingClientRect().right}))}));
+  assert.ok(narrow.scrollWidth<=narrow.width+2,'Narrow home overflow: '+JSON.stringify(narrow));
   const startup=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
   try{
     let release;const gate=new Promise(resolve=>release=resolve);
