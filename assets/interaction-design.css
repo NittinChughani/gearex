@@ -36,6 +36,8 @@ body[data-theme="none"] #runCode[aria-busy="true"]{cursor:progress}
 
 /* Stage the playback workspace with its controls still immediately above the trace. */
 #trace .trace-controls{scroll-margin-top:16px}
+/* Trace rows and memory cards are replaced each step; never use them as page scroll anchors. */
+#traceSteps{overflow-anchor:none}
 #traceSteps.gearex-spotlight{outline-color:var(--gx-hit)!important;scroll-margin-top:16px}
 .gx-arrow-shift,.gx-arrow-reveal{--gx-arrow-travel:4px}
 .gx-arrow-left{--gx-arrow-travel:-4px}

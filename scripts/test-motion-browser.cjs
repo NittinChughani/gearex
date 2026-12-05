@@ -405,10 +405,13 @@ const assert=require('node:assert/strict');
   const nextArrow=page.locator('#traceNext .gx-action-icon');
   await page.locator('#traceNext').hover();
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('#traceNext .gx-action-icon')).translate==='4px');
+  // Wait for the one requested smooth stage to finish before measuring later steps.
+  await page.waitForFunction(()=>new Promise(resolve=>{const first=scrollY;let stable=0;const sample=()=>{if(Math.abs(scrollY-first)>1){resolve(false);return;}if(++stable===8)resolve(true);else requestAnimationFrame(sample);};requestAnimationFrame(sample);}));
   const beforeStep=await page.locator('.trace-live-counter').innerText(),beforeScroll=await page.evaluate(()=>scrollY);
   await page.locator('#traceNext').click();
   assert.notEqual(await page.locator('.trace-live-counter').innerText(),beforeStep);
-  assert.ok(Math.abs(await page.evaluate(()=>scrollY)-beforeScroll)<24,'Stepping should not jump the page');
+  const afterScroll=await page.evaluate(()=>scrollY);
+  assert.ok(Math.abs(afterScroll-beforeScroll)<24,'Stepping should not jump the page: '+beforeScroll+' → '+afterScroll);
   await page.locator('#tracePlay').click();
   await page.locator('#traceAutoMode').hover();
   assert.equal(await page.locator('#traceAutoMode .gx-fast-icon path').first().evaluate(el=>getComputedStyle(el).animationName),'gx-fast-arrow');
