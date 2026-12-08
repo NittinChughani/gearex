@@ -86,7 +86,12 @@ const assert=require('node:assert/strict');
     assert.equal(await google.locator('svg[aria-hidden="true"] path').count(),4);
     assert.equal(await google.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
     assert.equal(await google.evaluate(el=>getComputedStyle(el).color),'rgb(31, 31, 31)');
-    assert.ok(await google.evaluate(el=>el.getBoundingClientRect().height>=44));
+    // The dialog enters with scale(.985); verify the actual touch target after it settles.
+    await page.locator('#authDialog').evaluate(async el=>{
+      await Promise.all(el.getAnimations().map(animation=>animation.finished));
+    });
+    assert.ok(await google.evaluate(el=>el.offsetHeight>=44),'Google button must have a 44px layout height');
+    assert.ok(await google.evaluate(el=>el.getBoundingClientRect().height>=44),'Settled Google button must have a 44px rendered height');
     await page.locator('#authClose').click();
   }
   await checkGoogleButton();
