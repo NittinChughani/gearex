@@ -1,7 +1,18 @@
+@property --paper{syntax:"<color>";inherits:true;initial-value:#171614}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#f0eae1}
+@property --muted{syntax:"<color>";inherits:true;initial-value:#aaa096}
+@property --quiet{syntax:"<color>";inherits:true;initial-value:#83796e}
+@property --line{syntax:"<color>";inherits:true;initial-value:#39312b}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#d29b74}
+@property --action{syntax:"<color>";inherits:true;initial-value:#bd875f}
+@property --action-ink{syntax:"<color>";inherits:true;initial-value:#191410}
+@property --field{syntax:"<color>";inherits:true;initial-value:#1d1a17}
+@property --field-edge{syntax:"<color>";inherits:true;initial-value:#27221e}
+@property --gravity-light{syntax:"<number>";inherits:true;initial-value:0}
 @font-face{font-family:"IBM Plex Sans";src:url("/assets/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans";src:url("/assets/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
-:root{color-scheme:dark;--paper:#171614;--ink:#f0eae1;--muted:#aaa096;--quiet:#83796e;--line:#39312b;--accent:#d29b74;--action:#bd875f;--action-ink:#191410;--field:#1d1a17;--field-edge:#27221e;font-family:"IBM Plex Sans","Segoe UI",Arial,sans-serif;font-synthesis:none}
-:root[data-mode="light"]{color-scheme:light;--paper:#f7f4ee;--ink:#26221e;--muted:#665b50;--quiet:#786d62;--line:#d9cfc2;--accent:#875330;--action:#945c37;--action-ink:#fff8ee;--field:#eee7dc;--field-edge:#e5dbce}
+:root{--gravity-light:0;color-scheme:dark;--paper:#171614;--ink:#f0eae1;--muted:#aaa096;--quiet:#83796e;--line:#39312b;--accent:#d29b74;--action:#bd875f;--action-ink:#191410;--field:#1d1a17;--field-edge:#27221e;font-family:"IBM Plex Sans","Segoe UI",Arial,sans-serif;font-synthesis:none}
+:root[data-mode="light"]{--gravity-light:1;color-scheme:light;--paper:#f7f4ee;--ink:#26221e;--muted:#665b50;--quiet:#786d62;--line:#d9cfc2;--accent:#875330;--action:#945c37;--action-ink:#fff8ee;--field:#eee7dc;--field-edge:#e5dbce}
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink)}
 button,a{font:inherit;color:inherit}button{cursor:pointer}a{text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}button[hidden],[hidden]{display:none!important}
 .gravity-header,.gravity-footer{width:min(100% - 96px,1500px);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
@@ -38,3 +49,11 @@ button,a{font:inherit;color:inherit}button{cursor:pointer}a{text-decoration:none
 @media(max-width:900px){.gravity-header,.gravity-main,.gravity-footer{width:calc(100% - 52px)}.gravity-main{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px}.gravity-copy h1{font-size:clamp(45px,7vw,75px)}.gravity-copy p{font-size:15px}.gravity-controls{justify-content:flex-start}.gravity-stage{height:clamp(300px,48vw,470px)}}
 @media(max-width:650px){.gravity-header,.gravity-main,.gravity-footer{width:calc(100% - 40px)}.gravity-header{padding:14px 0}.gravity-brand{font-size:21px}.gravity-brand img{width:32px;height:32px}.gravity-edition{font-size:8px;letter-spacing:.07em}.gravity-main{grid-template-columns:1fr;gap:27px;padding:27px 0 32px}.gravity-exhibit{grid-row:1}.gravity-stage{height:clamp(255px,76vw,400px)}.gravity-copy{padding:0}.gravity-copy h1{font-size:clamp(46px,11vw,66px);margin:15px 0 13px}.gravity-copy h1 br{display:none}.gravity-copy p{margin:0 0 22px}.gravity-controls{padding-top:12px;gap:8px;justify-content:space-between}.gravity-instruction{font-size:11px;flex:1;min-width:140px}.gravity-control{min-height:44px;padding:9px}.gravity-footer{flex-wrap:wrap;gap:6px;font-size:11px;padding:17px 0}.gravity-footer span:last-child{font-size:9px}.gravity-figure-meta,.gravity-figure-foot{font-size:9px}.gravity-figure-meta{top:10px}.gravity-figure-foot{bottom:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Only animate deliberate switches; the boot preference is applied without a flash. */
+:root[data-gravity-theme-animated]{transition-property:--paper,--ink,--muted,--quiet,--line,--accent,--action,--action-ink,--field,--field-edge,--gravity-light;transition-duration:420ms;transition-timing-function:cubic-bezier(.22,.61,.36,1)}
+.gravity-theme{position:relative;overflow:hidden}.gravity-theme svg{position:absolute;transition:opacity 360ms ease,transform 420ms cubic-bezier(.22,.61,.36,1)}
+.gravity-theme .gravity-moon{opacity:0;transform:rotate(-40deg) scale(.65)}
+:root[data-mode="light"] .gravity-theme .gravity-sun{opacity:0;transform:rotate(40deg) scale(.65)}
+:root[data-mode="light"] .gravity-theme .gravity-moon{opacity:1;transform:rotate(0) scale(1)}
+@media(prefers-reduced-motion:reduce){:root[data-gravity-theme-animated]{transition:none!important}.gravity-theme svg{transition:none!important}}
