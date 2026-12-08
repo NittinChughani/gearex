@@ -110,9 +110,11 @@ GearEx is a static HTML, CSS and JavaScript application. The **Compiler** connec
 
 Guest progress and drafts remain on the device; optional Supabase accounts use Google sign-in or passwordless email links to synchronize learning records and private profile photos. Export/import is available. On first sign-in, learners choose whether to import guest progress. Account owners can permanently delete their account and associated cloud data through a server-authorized deletion function. Never submit secrets to the external compiler. For configuration, coverage and privacy details, see [Development](docs/DEVELOPMENT.md), [Supabase setup](docs/SUPABASE_SETUP.md) and the [Privacy view](https://gearex.vercel.app/#privacy).
 
-**Installable GearEx (PWA).** Install the production app from a compatible browser, or use the footer's Install GearEx option. After its public assets are cached, lessons, roadmaps, quizzes, concept models and the local visualizer work offline. Remote compilation and account synchronization still require internet. Updates are applied when you choose to refresh; no analytics or tracking were added.
+**Installable GearEx (PWA).** Install the production app from a compatible browser, or use the footer's Install GearEx option. After its public assets are cached, lessons, roadmaps, quizzes, concept models and the local visualizer work offline. Remote compilation and account synchronization still require internet. Updates are applied when you choose to refresh.
 
 **Gravity error pages.** Interactive copper error-code sculptures can be released, dragged and reassembled, with touch controls, smooth light/dark appearance transitions and pre-rendered copper artwork for the first paint. A real missing URL uses the custom 404 page; reusable error-code views are also included for application-controlled errors. Hosting-level failures may still use the provider's own pages.
+
+**Visitor statistics.** Optional cookieless Vercel Web Analytics measures production page views only, without custom learning events or account identifiers. Query-bearing and authentication URLs are excluded, and the Privacy view provides a browser-level opt-out. Enable Web Analytics in the Vercel dashboard and redeploy to activate collection. No paid analytics add-on is required.
 
 ### Security and privacy
 
@@ -171,7 +173,7 @@ node --test scripts/test-tracer.cjs scripts/test-compiler.cjs scripts/test-accou
 node --test scripts/test-motion.cjs scripts/test-certificate-layout.cjs scripts/test-shell.cjs scripts/test-url-cleanup.cjs
 node --test scripts/test-advanced-examples.cjs
 node scripts/build-site.cjs
-node --test scripts/test-security.cjs scripts/test-gravity.cjs scripts/test-pwa.cjs
+node --test scripts/test-security.cjs scripts/test-gravity.cjs scripts/test-pwa.cjs scripts/test-analytics.cjs
 node scripts/scan-secrets.cjs
 ```
 
