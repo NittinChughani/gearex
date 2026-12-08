@@ -114,7 +114,6 @@ Guest progress and drafts remain on the device; optional Supabase accounts use G
 
 **Gravity error pages.** Interactive copper error-code sculptures can be released, dragged and reassembled, with touch controls, smooth light/dark appearance transitions and pre-rendered copper artwork for the first paint. A real missing URL uses the custom 404 page; reusable error-code views are also included for application-controlled errors. Hosting-level failures may still use the provider's own pages.
 
-**Visitor statistics.** Optional cookieless Vercel Web Analytics measures production page views only, without custom learning events or account identifiers. Query-bearing and authentication URLs are excluded, and the Privacy view provides a browser-level opt-out. Enable Web Analytics in the Vercel dashboard and redeploy to activate collection. No paid analytics add-on is required.
 
 ### Security and privacy
 
