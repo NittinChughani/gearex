@@ -1,4 +1,5 @@
 'use strict';
+const {poster}=require('./gravity-poster.cjs');
 // Error copy is fixed at build time; never reflect a URL or a request value in HTML.
 const errors=Object.freeze({
  400:{label:'Bad request',heading:'Something got<br>mixed up.',description:'The request could not be understood. Start again from GearEx.'},
@@ -15,15 +16,16 @@ const errors=Object.freeze({
 function renderError(template,status){
  const copy=errors[status];
  if(!copy)throw new Error('Unsupported error status');
- if(Number(status)===404)return template;
- return template
+ const artwork=poster(status);
+ const page=template.replace(/<svg class="gravity-poster"[\s\S]*?<\/svg>/,()=>artwork);
+ if(Number(status)===404)return page;
+ return page
   .replace('<title>404 — Page not found · GearEx</title>','<title>'+status+' — '+copy.label+' · GearEx</title>')
   .replace('data-error-code="404"','data-error-code="'+status+'"')
   .replace('HTTP 404 / NOT FOUND','HTTP '+status+' / '+copy.label.toUpperCase())
   .replace('Things fall<br>apart.',copy.heading)
   .replace("This page couldn't be found. But there's still something here to explore.",copy.description)
   .replace('OBJECT / 404','OBJECT / '+status)
-  .replace('aria-hidden="true">404</div>','aria-hidden="true">'+status+'</div>')
   .replace('id="gravityRetry" hidden','id="gravityRetry"'+(copy.retry?'':' hidden'));
 }
 module.exports={errors,renderError};

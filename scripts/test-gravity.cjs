@@ -10,7 +10,9 @@ test('every supported error gets correctly labelled, noindex static content and 
   assert.match(html,new RegExp('data-error-code="'+code+'"'));
   assert.ok(html.includes('HTTP '+code+' / '+errors[code].label.toUpperCase()));
   assert.ok(html.includes('OBJECT / '+code));
-  assert.ok(html.includes('aria-hidden="true">'+code+'</div>'));
+  assert.ok(html.includes('data-poster-code="'+code+'"'));
+  assert.equal((html.match(/<use href="#gx-poster-cube/g)||[]).length,layout(code,20.2,13.5).length);
+  assert.ok(!html.includes('aria-hidden="true">'+code+'</div>'));
   assert.ok(html.includes('name="robots" content="noindex, nofollow"'));
   assert.ok(html.includes('href="/"'));
   for(const m of html.matchAll(/<script\b([^>]*)>/g))assert.match(m[1],/\bsrc="\/assets\//);
@@ -18,6 +20,7 @@ test('every supported error gets correctly labelled, noindex static content and 
   assert.equal(fs.readFileSync(path.join(root,'dist',code+'.html'),'utf8'),html);
  }
  assert.throws(()=>renderError(template,'999'),/Unsupported/);
+ assert.equal(renderError(template,'404'),template,'checked-in fallback must match the generated poster');
 });
 test('each sculpture fits desktop and mobile, stays within the simulation bounds',()=>{
  for(const [w,h] of [[900,540],[340,300],[260,255]]){

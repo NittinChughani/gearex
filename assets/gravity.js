@@ -95,7 +95,7 @@ function tint(value,seed){
 function drawCube(p,t){
  const idle=mode==='assembled'&&!media.matches;
  const ax=p.rx+(idle?lightY*.08:0),ay=p.ry+(idle?lightX*.10:0),az=p.rz;
- const y=p.y+(idle?Math.sin(t*.0018+p.seed*2.4)*1.8:0);
+ const y=p.y+(idle&&t>0?Math.sin(t*.0018+p.seed*2.4)*1.8:0);
  const vs=vertices.map(v=>project(v,ax,ay,az,p.r));
  const polys=faces.map(f=>{
   const pts=f.map(i=>vs[i]),a=pts[0],b=pts[1],c=pts[2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
@@ -164,7 +164,7 @@ function resize(){
  const rect=stage.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
  if(Math.abs(w-rect.width)<.5&&Math.abs(h-rect.height)<.5)return;
  w=rect.width;h=rect.height;const dpr=Math.min(root.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
- parts=layout(code,w,h);held=null;pointer=null;state('assembled');draw();wake();
+ parts=layout(code,w,h);held=null;pointer=null;state('assembled');draw();stage.dataset.ready='true';controls.hidden=false;wake();
 }
 function drop(){if(mode!=='assembled')return;release(parts,w,h,media.matches);state('released');draw();wake();}
 function reset(){
@@ -198,5 +198,5 @@ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){if(raf)root.cancelAn
 if(typeof IntersectionObserver==='function')new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)wake();else{if(raf)root.cancelAnimationFrame(raf);raf=0;last=0;}}).observe(stage);
 if(media.addEventListener)media.addEventListener('change',()=>{parts=layout(code,w,h);held=null;pointer=null;state('assembled');draw();wake();});
 if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(stage);else root.addEventListener('resize',resize);
-resize();stage.dataset.ready='true';controls.hidden=false;
+resize();
 })(typeof window==='undefined'?null:window);
