@@ -64,16 +64,19 @@ if(!root||!root.document)return;
 const doc=root.document,stage=doc.getElementById('gravityStage'),canvas=doc.getElementById('gravityCanvas');
 const controls=doc.getElementById('gravityControls'),hint=doc.getElementById('gravityHint'),releaseButton=doc.getElementById('gravityRelease'),resetButton=doc.getElementById('gravityReset'),themeButton=doc.getElementById('gravityTheme'),retry=doc.getElementById('gravityRetry');
 const code=/^(400|401|403|404|408|429|500|502|503|504)$/.test(doc.body.dataset.errorCode)?doc.body.dataset.errorCode:'404';
+let redrawTheme=()=>{};
 if(themeButton){
  function syncTheme(){themeButton.setAttribute('aria-label',doc.documentElement.dataset.mode==='light'?'Switch to dark mode':'Switch to light mode');}
- syncTheme();themeButton.addEventListener('click',()=>{doc.documentElement.dataset.mode=doc.documentElement.dataset.mode==='light'?'dark':'light';syncTheme();draw();});
+ syncTheme();themeButton.addEventListener('click',()=>{doc.documentElement.dataset.gravityThemeAnimated='true';doc.documentElement.dataset.mode=doc.documentElement.dataset.mode==='light'?'dark':'light';syncTheme();redrawTheme();});
 }
 if(retry)retry.addEventListener('click',()=>root.location.reload());
 let ctx;
 try{ctx=canvas.getContext('2d',{alpha:true});}catch{}
 if(!ctx)return;
 const media=root.matchMedia('(prefers-reduced-motion: reduce)');
-let w=0,h=0,parts=[],mode='assembled',held=null,pointer=null,raf=0,last=0,rebuild=0,visible=true,lightX=0,lightY=0,desiredX=0,desiredY=0;
+let w=0,h=0,parts=[],mode='assembled',held=null,pointer=null,raf=0,last=0,rebuild=0,visible=true,lightX=0,lightY=0,desiredX=0,desiredY=0,themeUntil=0,themeMix=doc.documentElement.dataset.mode==='light'?1:0;
+redrawTheme=()=>{themeUntil=performance.now()+(media.matches?0:470);if(media.matches)draw();else wake();};
+function themeBlend(dark,light){return 'rgba('+dark.map((v,i)=>i===3?(v+(light[i]-v)*themeMix).toFixed(3):Math.round(v+(light[i]-v)*themeMix)).join(',')+')';}
 // Vertices transformed in actual 3D, then projected orthographically.
 const vertices=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
 const faces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]];
@@ -112,8 +115,10 @@ function drawCube(p,t){
 function draw(t=0){
  if(!ctx||!w||!h)return;
  ctx.clearRect(0,0,w,h);
- const isLight=doc.documentElement.dataset.mode==='light',floor=h*.83;
- ctx.save();ctx.strokeStyle=isLight?'rgba(119,91,66,.14)':'rgba(193,150,115,.10)';ctx.lineWidth=.7;
+ const mix=Number.parseFloat(root.getComputedStyle(doc.documentElement).getPropertyValue('--gravity-light'));
+ themeMix=Number.isFinite(mix)?clamp(mix,0,1):doc.documentElement.dataset.mode==='light'?1:0;
+ const floor=h*.83;
+ ctx.save();ctx.strokeStyle=themeBlend([193,150,115,.10],[119,91,66,.14]);ctx.lineWidth=.7;
  for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(w/2,h*.48,w*(.26+i*.061),h*(.24+i*.042),-.15,0,Math.PI*2);ctx.stroke();}
  for(let i=0;i<13;i++){const x=w*(.11+i*.065);ctx.beginPath();ctx.moveTo(x,floor);ctx.lineTo(x+((i-6)*w*.016),floor+h*.083);ctx.stroke();}
  for(let i=0;i<4;i++){const y=floor+i*h*.025;ctx.beginPath();ctx.moveTo(w*.11-i*w*.026,y);ctx.lineTo(w*.89+i*w*.026,y);ctx.stroke();}
@@ -122,7 +127,7 @@ function draw(t=0){
  for(const p of parts){
   const height=Math.max(0,floor-p.y),radius=p.r*(1.5+height/h*.65),sy=floor+2;
   const grad=ctx.createRadialGradient(p.x,sy,0,p.x,sy,radius);
-  grad.addColorStop(0,isLight?'rgba(83,54,31,.16)':'rgba(0,0,0,.31)');grad.addColorStop(1,'rgba(0,0,0,0)');
+  grad.addColorStop(0,themeBlend([0,0,0,.31],[83,54,31,.16]));grad.addColorStop(1,'rgba(0,0,0,0)');
   ctx.save();ctx.translate(p.x,sy);ctx.scale(1,.3);ctx.translate(-p.x,-sy);ctx.fillStyle=grad;ctx.fillRect(p.x-radius,sy-radius,radius*2,radius*2);ctx.restore();
  }
  for(const p of parts.slice().sort((a,b)=>a.y-b.y))drawCube(p,t);
@@ -152,7 +157,7 @@ function tick(t){
  }
  draw(t);
  const moving=mode==='rebuilding'||(mode==='released'&&!media.matches&&parts.some(p=>Math.abs(p.vx)>2||Math.abs(p.vy)>2||Math.abs(p.spin)>.04||p.y<h*.83-p.r*1.15-2));
- if(visible&&!doc.hidden&&(!media.matches&&(mode==='assembled'||moving||held)))wake();
+ if(visible&&!doc.hidden&&(!media.matches&&(mode==='assembled'||moving||held||t<themeUntil)))wake();
  else last=0;
 }
 function resize(){
