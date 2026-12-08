@@ -1,0 +1,14 @@
+/* Quiet, optional app controls — leave the main learning layout unchanged. */
+.gx-pwa-install{display:inline-flex;align-items:center;gap:7px;padding:4px 0;border:0;background:none;color:var(--gx-hit,#B7754A);font-size:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.gx-pwa-install:hover{text-decoration:underline}
+.gx-pwa-install svg{width:16px;height:16px}
+.gx-pwa-install[hidden],.gx-pwa-status[hidden],.gx-pwa-update[hidden]{display:none!important}
+.gx-pwa-status{width:100%;padding:8px max(24px,calc((100vw - 1224px)/2));background:var(--gx-paper2);color:var(--gx-ink);border-bottom:1px solid var(--gx-rule);font-size:13px;line-height:1.45}
+.gx-pwa-update{position:fixed;z-index:70;right:20px;bottom:20px;max-width:min(360px,calc(100% - 40px));padding:16px;border:1px solid var(--gx-rule);background:var(--gx-paper);color:var(--gx-ink);box-shadow:var(--gx-shadow-raised);border-radius:8px}
+.gx-pwa-update p{font-size:13px;margin:5px 0 12px;color:var(--gx-muted)}
+.gx-pwa-update-actions{display:flex;gap:8px;flex-wrap:wrap}
+.gx-pwa-help{width:min(440px,calc(100% - 32px));padding:26px;border:1px solid var(--gx-rule);border-radius:10px;background:var(--gx-paper);color:var(--gx-ink);box-shadow:var(--gx-shadow-raised)}
+.gx-pwa-help::backdrop{background:#11121480}
+.gx-pwa-help h2{font-size:26px;margin:0 0 10px;letter-spacing:-.035em}
+.gx-pwa-help p,.gx-pwa-help li{font-size:14px;color:var(--gx-muted);line-height:1.6}
+.gx-pwa-help ul{padding-left:20px;margin:12px 0 22px}

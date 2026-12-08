@@ -19,4 +19,5 @@ copyAssets(path.join(root,'assets'),path.join(out,'assets'));
 const {errors,renderError}=require('./error-pages.cjs');
 const errorTemplate=fs.readFileSync(path.join(root,'404.html'),'utf8');
 for(const status of Object.keys(errors))fs.writeFileSync(path.join(out,status+'.html'),renderError(errorTemplate,status));
+require('./build-pwa.cjs').buildPwa(root,out);
 console.log('Runtime-only GearEx build ready.');
