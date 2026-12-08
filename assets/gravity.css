@@ -35,9 +35,9 @@ button,a{font:inherit;color:inherit}button{cursor:pointer}a{text-decoration:none
 .gravity-figure-meta,.gravity-figure-foot{display:flex;justify-content:space-between;position:absolute;left:0;right:0;z-index:2;pointer-events:none}.gravity-figure-meta{top:15px}.gravity-figure-foot{bottom:15px}
 .gravity-stage{position:relative;height:clamp(310px,46vw,570px);overflow:hidden;background:var(--paper);isolation:isolate}
 .gravity-stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,var(--field) 0,transparent 70%)}
-.gravity-stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .3s}
-.gravity-stage[data-ready="true"] canvas{opacity:1;touch-action:none}.gravity-stage canvas:active{cursor:grabbing}
-.gravity-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,20vw,260px);font-weight:600;letter-spacing:-.08em;color:var(--accent);opacity:.9}
+.gravity-stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:pan-y;cursor:grab;visibility:hidden}
+.gravity-stage[data-ready="true"] canvas{visibility:visible;touch-action:none}.gravity-stage canvas:active{cursor:grabbing}
+.gravity-fallback{position:absolute;inset:0;pointer-events:none}.gravity-poster{display:block;position:absolute;left:0;top:40.5%;width:100%;height:100%;transform:translateY(-50%);overflow:visible}
 .gravity-stage[data-ready="true"] .gravity-fallback{visibility:hidden}
 .gravity-ground{position:absolute;bottom:17%;left:10%;right:10%;border-bottom:1px solid var(--line);opacity:.45;pointer-events:none}
 .gravity-controls{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-top:19px;flex-wrap:wrap}
@@ -57,3 +57,6 @@ button,a{font:inherit;color:inherit}button{cursor:pointer}a{text-decoration:none
 :root[data-mode="light"] .gravity-theme .gravity-sun{opacity:0;transform:rotate(40deg) scale(.65)}
 :root[data-mode="light"] .gravity-theme .gravity-moon{opacity:1;transform:rotate(0) scale(1)}
 @media(prefers-reduced-motion:reduce){:root[data-gravity-theme-animated]{transition:none!important}.gravity-theme svg{transition:none!important}}
+
+/* Preserve the control row geometry while the renderer boots. */
+.gravity-controls[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
