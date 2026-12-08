@@ -110,6 +110,8 @@ GearEx is a static HTML, CSS and JavaScript application. The **Compiler** connec
 
 Guest progress and drafts remain on the device; optional Supabase accounts use Google sign-in or passwordless email links to synchronize learning records and private profile photos. Export/import is available. On first sign-in, learners choose whether to import guest progress. Account owners can permanently delete their account and associated cloud data through a server-authorized deletion function. Never submit secrets to the external compiler. For configuration, coverage and privacy details, see [Development](docs/DEVELOPMENT.md), [Supabase setup](docs/SUPABASE_SETUP.md) and the [Privacy view](https://gearex.vercel.app/#privacy).
 
+**Installable GearEx (PWA).** Install the production app from a compatible browser, or use the footer's Install GearEx option. After its public assets are cached, lessons, roadmaps, quizzes, concept models and the local visualizer work offline. Remote compilation and account synchronization still require internet. Updates are applied when you choose to refresh; no analytics or tracking were added.
+
 **Gravity error pages.** Interactive copper error-code sculptures can be released, dragged and reassembled, with touch controls, smooth light/dark appearance transitions and pre-rendered copper artwork for the first paint. A real missing URL uses the custom 404 page; reusable error-code views are also included for application-controlled errors. Hosting-level failures may still use the provider's own pages.
 
 ### Security and privacy
@@ -131,6 +133,8 @@ python -m http.server 8000
 ```
 
 Open [http://localhost:8000](http://localhost:8000). On systems where Python 3 is named `python3`, use `python3 -m http.server 8000`.
+
+To test installation and offline learning locally, run `node scripts/build-site.cjs` and serve the generated `dist/` folder with `python -m http.server 8000 --directory dist`. The raw source server above deliberately does not register a service worker.
 
 **Optional services:** The production compiler uses public, domain-restricted widget keys. To enable real execution on another origin, configure your own authorized browser widget key in `assets/compiler-config.js` (never publish a private REST key). To enable cloud accounts, follow [Supabase setup](docs/SUPABASE_SETUP.md) and configure `assets/supabase-config.js`, authentication redirects, RLS, storage and the deletion Edge Function.
 
@@ -167,7 +171,7 @@ node --test scripts/test-tracer.cjs scripts/test-compiler.cjs scripts/test-accou
 node --test scripts/test-motion.cjs scripts/test-certificate-layout.cjs scripts/test-shell.cjs scripts/test-url-cleanup.cjs
 node --test scripts/test-advanced-examples.cjs
 node scripts/build-site.cjs
-node --test scripts/test-security.cjs scripts/test-gravity.cjs
+node --test scripts/test-security.cjs scripts/test-gravity.cjs scripts/test-pwa.cjs
 node scripts/scan-secrets.cjs
 ```
 
