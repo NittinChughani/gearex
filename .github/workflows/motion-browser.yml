@@ -1,4 +1,4 @@
-name: GearEx Motion Studio browser checks
+name: Motion tests
 on:
   pull_request:
   push:
@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   motion-browser:
+    name: Motion tests
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
