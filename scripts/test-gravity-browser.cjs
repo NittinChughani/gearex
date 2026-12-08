@@ -8,11 +8,26 @@ const assert=require('node:assert/strict');
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   const base='http://127.0.0.1:8765';
+  // No renderer available: first paint must already be copper blocks.
+  const fallbackPage=await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false});
+  for(const code of ['404','503']){
+   await fallbackPage.goto(base+'/dist/'+code+'.html');
+   const poster=fallbackPage.locator('.gravity-poster');
+   assert.equal(await poster.isVisible(),true);
+   assert.equal(await poster.getAttribute('data-poster-code'),code);
+   assert.ok(await poster.locator('use').count()>30);
+   assert.equal(await fallbackPage.locator('#gravityCanvas').isVisible(),false);
+   assert.equal(await fallbackPage.locator('#gravityFallback').textContent(),'');
+   assert.equal(await fallbackPage.locator('.gravity-primary').isVisible(),true);
+  }
+  await fallbackPage.close();
   await page.goto(base+'/404.html',{waitUntil:'domcontentloaded'});
   const stage=page.locator('#gravityStage'),canvas=page.locator('#gravityCanvas');
   await stage.locator('canvas').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('gravityStage').dataset.ready==='true');
   assert.equal(await stage.getAttribute('data-state'),'assembled');
+  assert.equal(await page.locator('#gravityFallback').isVisible(),false);
+  assert.equal(await canvas.isVisible(),true);
   assert.equal(await page.locator('#gravityReset').isDisabled(),true);
   assert.equal(await canvas.evaluate(c=>c.width>100&&c.height>100),true);
   assert.equal(await canvas.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0)),true);
