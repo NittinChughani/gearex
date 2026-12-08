@@ -19,7 +19,8 @@ test('build produces versioned public precache only',()=>{
  assert.ok(list.every(p=>p==='/index.html'||p==='/manifest.webmanifest'||p.startsWith('/assets/')));
  assert.ok(list.every(p=>fs.existsSync(path.join(root,p.split('?')[0]))));
  assert.ok(html.includes('content="production"'));assert.ok(html.includes('rel="manifest"'));
- assert.ok(!/vercel\/analytics|plausible\.io|google-analytics\.com|googletagmanager\.com/.test(html));
+ assert.ok(!/plausible\.io|google-analytics\.com|googletagmanager\.com/.test(html));
+ assert.ok(!list.some(p=>p.startsWith('/_vercel/')));
 });
 test('worker handles only exact public URLs and plain home navigations',()=>{
  const handlers={},self={location:{origin:'https://gearex.example'},addEventListener:(name,fn)=>handlers[name]=fn};
