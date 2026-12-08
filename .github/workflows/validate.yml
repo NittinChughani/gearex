@@ -18,7 +18,7 @@ jobs:
       - name: Build and validate runtime-only deployment
         run: |
           node scripts/build-site.cjs
-          node --test scripts/test-security.cjs scripts/test-gravity.cjs
+          node --test scripts/test-security.cjs scripts/test-gravity.cjs scripts/test-pwa.cjs
       - name: JavaScript syntax
         run: |
           node --check assets/data.js
