@@ -110,6 +110,8 @@ GearEx is a static HTML, CSS and JavaScript application. The **Compiler** connec
 
 Guest progress and drafts remain on the device; optional Supabase accounts use Google sign-in or passwordless email links to synchronize learning records and private profile photos. Export/import is available. On first sign-in, learners choose whether to import guest progress. Account owners can permanently delete their account and associated cloud data through a server-authorized deletion function. Never submit secrets to the external compiler. For configuration, coverage and privacy details, see [Development](docs/DEVELOPMENT.md), [Supabase setup](docs/SUPABASE_SETUP.md) and the [Privacy view](https://gearex.vercel.app/#privacy).
 
+**Gravity error pages.** Interactive copper error-code sculptures can be released, dragged and reassembled, with touch controls and light/dark appearance. A real missing URL uses the custom 404 page; reusable error-code views are also included for application-controlled errors. Hosting-level failures may still use the provider's own pages.
+
 ### Security and privacy
 
 - Vercel enforces a restrictive Content Security Policy, clickjacking and MIME-sniffing protection, referrer and permissions policies, and HTTPS/HSTS. Production builds publish runtime assets rather than backend source, setup documentation or development scripts.
@@ -137,6 +139,7 @@ Open [http://localhost:8000](http://localhost:8000). On systems where Python 3 i
 ```text
 gearex/
 ├── index.html                  # Application views
+├── 404.html                    # Gravity error-page template
 ├── vercel.json                 # Production build and security headers
 ├── assets/
 │   ├── app.js                 # Navigation and learning state
@@ -164,7 +167,7 @@ node --test scripts/test-tracer.cjs scripts/test-compiler.cjs scripts/test-accou
 node --test scripts/test-motion.cjs scripts/test-certificate-layout.cjs scripts/test-shell.cjs scripts/test-url-cleanup.cjs
 node --test scripts/test-advanced-examples.cjs
 node scripts/build-site.cjs
-node --test scripts/test-security.cjs
+node --test scripts/test-security.cjs scripts/test-gravity.cjs
 node scripts/scan-secrets.cjs
 ```
 
