@@ -6,7 +6,7 @@ if(!button||!help||!offline||!update)return;
 const standalone=matchMedia('(display-mode: standalone)');
 let prompt=null,registration=null,reloadRequested=false,offlineReady=false;
 const installed=()=>standalone.matches||navigator.standalone===true;
-const secure=window.isSecureContext&&'serviceWorker'in navigator;
+const secure=window.isSecureContext&&'serviceWorker'in navigator&&document.querySelector('meta[name="gearex-pwa-build"]')?.content==='production';
 function syncInstall(){button.hidden=!secure||installed()||!offlineReady;}
 function status(){offline.hidden=navigator.onLine;offline.textContent=offlineReady?'Offline — your saved lessons and local visualizer are available. Remote compilation and cloud sync need internet.':'Offline — reconnect to finish preparing offline learning.';}
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();prompt=event;syncInstall();});
