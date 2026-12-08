@@ -76,3 +76,18 @@
 @media(max-width:900px){.account-hero{grid-template-columns:1fr}.account-profile-settings{padding-top:13px;border-top:1px solid var(--gx-rule,var(--border,#cbd5e1))}}
 @media(max-width:620px){.account-launch-label{display:none}.account-launch{padding:4px;border-radius:50%}.account-identity{gap:14px}.profile-avatar-button{width:82px;height:82px;border-radius:22px}.profile-initials{font-size:35px}.account-hero{padding:19px;border-radius:18px}.dashboard-continue{flex-direction:column;align-items:flex-start;padding:20px}.saved-programs .between{flex-direction:column;align-items:flex-start}.saved-program{flex-wrap:wrap}.auth-dialog-inner{padding:26px}.privacy-content{grid-template-columns:1fr}.account-identity-text h3{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.account-hero,.dashboard-tile,.auth-dialog[open]{animation:none!important}.account-launch,.profile-avatar-button,.saved-program,.dashboard-continue{transition:none!important}}
+
+/* Google sign-in uses Google's light/neutral palette, independent of GearEx copper. */
+.auth-dialog #authGoogle{
+  appearance:none;display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:44px;padding:10px 12px;border:1px solid #747775;border-radius:8px;
+  background:#fff;color:#1f1f1f;font-family:"Google Sans",Roboto,Arial,sans-serif;
+  font-size:14px;font-weight:500;line-height:20px;letter-spacing:.1px;
+  box-shadow:none;cursor:pointer;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.auth-dialog #authGoogle .gx-google-icon{width:18px;height:18px;flex:none;display:block}
+.auth-dialog #authGoogle:hover:not(:disabled){background:#f8faff;border-color:#747775;box-shadow:0 1px 2px #1f1f1f18}
+.auth-dialog #authGoogle:active:not(:disabled){background:#eef2fc}
+.auth-dialog #authGoogle:focus-visible{outline:2px solid #4285f4!important;outline-offset:3px}
+.auth-dialog #authGoogle:disabled{cursor:default;opacity:.6}
+@media(prefers-reduced-motion:reduce){.auth-dialog #authGoogle{transition:none!important}}
