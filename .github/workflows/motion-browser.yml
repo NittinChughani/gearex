@@ -32,3 +32,5 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           if [ "${{ github.head_ref }}" = "feat/landing-editorial-refinement" ]; then node scripts/capture-landing-review.cjs; fi
           node scripts/test-motion-browser.cjs
+          node scripts/build-site.cjs
+          node scripts/test-gravity-browser.cjs
