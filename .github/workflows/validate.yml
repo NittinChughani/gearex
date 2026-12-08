@@ -1,4 +1,4 @@
-name: Validate GearEx
+name: Build and test
 on:
   push:
   pull_request:
@@ -13,9 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Scan committed history for high-confidence credential patterns
+      - name: Scan commit history for credentials
         run: node scripts/scan-secrets.cjs
-      - name: Build and validate runtime-only deployment
+      - name: Validate deployment build
         run: |
           node scripts/build-site.cjs
           node --test scripts/test-security.cjs scripts/test-gravity.cjs scripts/test-pwa.cjs scripts/test-analytics.cjs
@@ -41,7 +41,7 @@ jobs:
           node --check assets/gearex-accounts.js
       - name: Validate educational content
         run: node scripts/check-content.cjs
-      - name: Native advanced example execution across seven languages
+      - name: Run language examples
         run: node --test scripts/test-advanced-examples.cjs
       - name: Certificate layout and brand regression tests
         run: node --test scripts/test-certificate-layout.cjs

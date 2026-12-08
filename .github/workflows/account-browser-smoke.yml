@@ -1,4 +1,4 @@
-name: GearEx final account and mobile browser smoke
+name: Account tests
 on:
   push:
     branches:
@@ -16,6 +16,7 @@ permissions:
   contents: read
 jobs:
   guest-and-profile:
+    name: Account tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -33,7 +34,7 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gearex-site.log 2>&1 &
           sleep 2
-      - name: Test guest dashboard, avatar upload, save code and mobile layout
+      - name: Test guest and account features
         env:
           GEAREX_TEST_URL: http://127.0.0.1:8765/
         run: node scripts/test-account-browser.cjs

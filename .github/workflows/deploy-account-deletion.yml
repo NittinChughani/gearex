@@ -1,6 +1,6 @@
 # Read-only health checks for the ALREADY deployed GearEx deletion function.
 # Deployment is managed in Supabase; this workflow never needs an expiring PAT.
-name: Verify GearEx account deletion
+name: Account deletion tests
 
 on:
   push:
