@@ -16,4 +16,7 @@ fs.rmSync(out,{recursive:true,force:true});
 fs.mkdirSync(out,{recursive:true});
 for(const name of ['index.html','robots.txt','sitemap.xml'])fs.copyFileSync(path.join(root,name),path.join(out,name));
 copyAssets(path.join(root,'assets'),path.join(out,'assets'));
+const {errors,renderError}=require('./error-pages.cjs');
+const errorTemplate=fs.readFileSync(path.join(root,'404.html'),'utf8');
+for(const status of Object.keys(errors))fs.writeFileSync(path.join(out,status+'.html'),renderError(errorTemplate,status));
 console.log('Runtime-only GearEx build ready.');
