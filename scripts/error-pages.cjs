@@ -20,7 +20,7 @@ function renderError(template,status){
  const page=template.replace(/<svg class="gravity-poster"[\s\S]*?<\/svg>/,()=>artwork);
  if(Number(status)===404)return page;
  return page
-  .replace('<title>404 — Page not found · GearEx</title>','<title>'+status+' — '+copy.label+' · GearEx</title>')
+  .replace(/<title>[^<]*<\/title>/,'<title>'+status+' | '+copy.label+' · GearEx</title>')
   .replace('data-error-code="404"','data-error-code="'+status+'"')
   .replace('HTTP 404 / NOT FOUND','HTTP '+status+' / '+copy.label.toUpperCase())
   .replace('Things fall<br>apart.',copy.heading)
