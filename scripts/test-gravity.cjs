@@ -8,6 +8,7 @@ test('every supported error gets correctly labelled, noindex static content and 
  for(const code of Object.keys(errors)){
   const html=renderError(template,code);
   assert.match(html,new RegExp('data-error-code="'+code+'"'));
+  assert.ok(html.includes('<title>'+code+' | '+(code==='404'?'Page not found':errors[code].label)+' · GearEx</title>'),'Generated browser title must match error status');
   assert.ok(html.includes('HTTP '+code+' / '+errors[code].label.toUpperCase()));
   assert.ok(html.includes('OBJECT / '+code));
   assert.ok(html.includes('data-poster-code="'+code+'"'));

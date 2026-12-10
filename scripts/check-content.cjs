@@ -93,7 +93,7 @@ assert.ok(engine.includes('function run('),'Native execution engine is missing')
 assert.ok(engine.includes('frames:copy('),'Stack snapshots are missing');
 assert.ok(engine.includes('heap:copy('),'Heap snapshots are missing');
 assert.ok(traceUI.includes('GearExEngine'),'Trace UI must use the local engine');
-assert.ok(html.includes('<title>GearEx | Free Programming Lessons, Online Compiler & Code Visualizer</title>'),'Browser tab title outdated');
+assert.ok(html.includes('<title>GearEx | Learn to Code</title>'),'Browser tab title outdated');
 for(const pathName of ['assets/studio.css','assets/editorial-system.css','assets/navigation-shell.css','assets/studio-motion.js','assets/gearex-engine.js','assets/gearex-trace-ui.js'])
  assert.ok(fs.existsSync(path.join(root,pathName)),pathName+' missing');
 assert.ok(html.includes('assets/studio.css'),'Missing GearEx studio styles');
