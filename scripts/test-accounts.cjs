@@ -76,3 +76,110 @@ test('profile, login, save-code and privacy view are present in markup',()=>{
  assert.match(html,/gearex-account-data\.js/);
  assert.match(html,/gearex-accounts\.js/);
 });
+
+
+// Deterministic mocked transport: exercise the real browser account controller without
+// real credentials, database writes, network calls or arbitrary sleep-based assertions.
+const vm=require('node:vm');
+const defer=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
+const flush=async()=>{for(let i=0;i<4;i++)await new Promise(setImmediate);};
+function controller({progress,profile,avatar,initialOwner='user:alpha'}={}){
+ const initial=Account.clean({core:{completed:['alpha-lesson']}});
+ const guest=Account.clean({core:{completed:['guest-lesson']}});
+ const storage=new Map([
+  ['gearex-active-progress-owner-v1',initialOwner],
+  ['codelab-academy-complete-v2',JSON.stringify(initial.core)],
+  ['gearex-lesson-checks-v1',JSON.stringify(initial.checks)],
+  ['gearex-certificates-v2',JSON.stringify(initial.certificates)],
+  ['gearex-guest-snapshot-v1',JSON.stringify(guest)]
+ ]);
+ const events=new Map(),timers=new Map(),calls=[],writes=[];
+ let authChange,reloads=0,seq=0;
+ const account={id:'alpha',email:'alpha@example.test'};
+ const document={readyState:'complete',getElementById:()=>null};
+ const location={hash:'',reload:()=>{reloads++;}};
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
+ const sdk={
+  auth:{onAuthStateChange:fn=>{authChange=fn;},getSession:async()=>({data:{session:{user:account}}})},
+  from:table=>({
+   select:()=>({eq:(_field,id)=>({maybeSingle:()=>{
+    calls.push([table,id]);
+    return table==='gearex_progress'?(progress?progress(id):Promise.resolve({data:{payload:initial}})):(profile?profile(id):Promise.resolve({data:{display_name:'Alpha',avatar_path:null}}));
+   }})}),
+   upsert:async row=>{writes.push({table,row});return {error:null};}
+  }),
+  storage:{from:()=>({createSignedUrl:p=>{calls.push(['avatar',p]);return avatar?avatar(p):Promise.resolve({data:{signedUrl:'https://example.test/photo'}});}})}
+ };
+ const window={GearExAccountData:Account,GearExSupabaseConfig:{url:'https://example.supabase.co',publishableKey:'sb_publishable_test'},supabase:{createClient:()=>sdk},
+  addEventListener:(name,fn)=>events.set(name,fn),confirm:()=>false};
+ vm.runInNewContext(at('assets/gearex-accounts.js'),{window,document,location,localStorage,Blob,
+  setTimeout:(fn,ms)=>{const id=++seq;if(ms===0)queueMicrotask(fn);else timers.set(id,fn);return id;},
+  clearTimeout:id=>timers.delete(id)});
+ return {window,storage,calls,writes,initial,events,get reloads(){return reloads;},
+  change:(event,user)=>authChange(event,user?{user}:null),
+  runTimers:()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}}};
+}
+test('progress and profile start together, and photo follows profile without waiting for progress',async()=>{
+ const p=defer(),q=defer(),a=defer();
+ const h=controller({progress:()=>p.promise,profile:()=>q.promise,avatar:()=>a.promise});
+ await flush();
+ assert.deepEqual(h.calls,[['gearex_progress','alpha'],['gearex_profiles','alpha']]);
+ q.resolve({data:{display_name:'Alpha',avatar_path:'alpha/avatar.webp'}});
+ await flush();
+ assert.deepEqual(h.calls[2],['avatar','alpha/avatar.webp']);
+ a.resolve({data:{signedUrl:'https://example.test/avatar'}});
+ p.resolve({data:{payload:h.initial}});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ assert.equal(h.reloads,0);
+});
+test('profile failure does not prevent learning progress from loading',async()=>{
+ const h=controller({profile:async()=>({error:new Error('offline profile')})});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ assert.equal(h.reloads,0);
+ assert.equal(h.writes.length,0);
+});
+test('avatar failure preserves the loaded account and progress',async()=>{
+ const h=controller({profile:async()=>({data:{display_name:'Alpha',avatar_path:'alpha/avatar.webp'}}),avatar:async()=>({error:new Error('photo unavailable')})});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ assert.equal(h.reloads,0);
+});
+test('sign-out during parallel loading discards stale reads and restores guest workspace',async()=>{
+ const p=defer(),q=defer();
+ const h=controller({progress:()=>p.promise,profile:()=>q.promise});
+ await flush();
+ h.change('SIGNED_OUT');
+ await flush();
+ p.resolve({data:{payload:h.initial}});q.resolve({data:{display_name:'Alpha',avatar_path:'alpha/avatar.webp'}});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser(),null);
+ assert.equal(h.storage.get('gearex-active-progress-owner-v1'),'guest');
+ assert.deepEqual(JSON.parse(h.storage.get('codelab-academy-complete-v2')).completed,['guest-lesson']);
+ assert.equal(h.calls.some(c=>c[0]==='avatar'),false);
+ assert.equal(h.writes.length,0);
+});
+test('sign-out invalidates a pending sync before its old response can trigger a write',async()=>{
+ const p=defer();let n=0;
+ const h=controller({progress:()=>++n===1?Promise.resolve({data:{payload:Account.clean({core:{completed:['alpha-lesson']}})}}):p.promise});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ h.events.get('gearex:progresschange')();h.runTimers();
+ await flush();
+ assert.equal(n,2);
+ h.change('SIGNED_OUT');
+ await flush();
+ p.resolve({data:{payload:h.initial}});
+ await flush();
+ assert.equal(h.writes.length,0);
+ assert.equal(h.storage.get('gearex-active-progress-owner-v1'),'guest');
+});
+test('failed progress read never treats a previous account workspace as guest data',async()=>{
+ const h=controller({progress:async()=>({error:new Error('offline')})});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser(),null);
+ assert.equal(h.storage.get('gearex-active-progress-owner-v1'),'guest');
+ assert.deepEqual(JSON.parse(h.storage.get('codelab-academy-complete-v2')).completed,['guest-lesson']);
+ assert.deepEqual(JSON.parse(h.storage.get('gearex-account-cache:alpha')).core.completed,['alpha-lesson']);
+});
