@@ -45,14 +45,39 @@ let client=null,user=null,profile=null,transitioning=false,avatarUrl=null;
 let dirty=false,reset=false,uploadTimer=null,syncing=false,authReady=false;
 let deletingAccount=false;
 let generation=0,pendingId=null,syncTask=null,profileReady=false,signingOut=false;
+let progressState='idle',profileState='idle',photoState='idle',authTask=null,profileTask=null,photoRequest=0;
+const optionalTimeout=12000;
+function boundedRead(promise){
+ let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Request timed out. Try again.')),optionalTimeout);})]).finally(()=>clearTimeout(timer));
+}
+function paintLoading(){
+ const active=!!user&&authReady;
+ const profileLabels={loading:'Loading profile…',error:'Profile unavailable. Learning progress is unaffected.',ready:'',idle:''};
+ const photoLabels={loading:'Loading profile picture…',error:'Photo unavailable. Your initials are shown instead.',ready:'',idle:''};
+ for(const [id,state,labels] of [['profileLoadStatus',profileState,profileLabels],['photoLoadStatus',photoState,photoLabels]]){
+  const node=$(id);if(node){node.hidden=!active||!labels[state];node.textContent=active?labels[state]||'':'';node.dataset.state=active?state:'idle';}
+ }
+ if($('profileLoading'))$('profileLoading').hidden=!active||profileState!=='loading';
+ if($('photoLoading'))$('photoLoading').hidden=!active||photoState!=='loading';
+ if($('retryProfile'))$('retryProfile').hidden=!active||profileState!=='error';
+ if($('retryPhoto'))$('retryPhoto').hidden=!active||photoState!=='error';
+ if($('retryProgress'))$('retryProgress').hidden=progressState!=='error';
+ for(const id of ['profileName','saveProfile'])if($(id))$(id).disabled=!writableProfile();
+ for(const id of ['profileAvatarButton','clearAvatar'])if($(id))$(id).disabled=!writablePhoto();
+ if($('cloudStatus'))$('cloudStatus').dataset.state=progressState;
+}
+function setProgress(state,message){progressState=state;if(message)announce(message);paintLoading();}
+
 const current=(id,epoch)=>generation===epoch&&(pendingId===id||user?.id===id);
 function invalidateAccount(){
  generation++;pendingId=null;transitioning=false;authReady=false;profileReady=false;
  clearTimeout(uploadTimer);dirty=false;reset=false;syncTask=null;syncing=false;
- user=null;profile=null;avatarUrl=null;
+ user=null;profile=null;avatarUrl=null;profileTask=null;photoRequest++;progressState=profileState=photoState='idle';
+ paintLoading();
 }
 function owned(id){return owner()==='user:'+id;}
 function writableProfile(){return !transitioning&&!signingOut&&!deletingAccount&&(!user?owner()==='guest':(authReady&&profileReady&&owned(user.id)));}
+function writablePhoto(){return writableProfile()&&photoState!=='loading';}
 
 function displayName(){
  if(user)return String(profile?.display_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Learner').slice(0,60);
@@ -86,7 +111,7 @@ function refreshIdentity(){
  if($('accountPhotoHint'))$('accountPhotoHint').textContent=user?
   'Private photo · stored securely with your account':'Photo stays on this device until you sign in';
  if($('clearAvatar'))$('clearAvatar').hidden=!!(!user&&!get(GUEST_PHOTO))||!!(user&&!profile?.avatar_path);
- updateAvatar(user?avatarUrl:get(GUEST_PHOTO));
+ updateAvatar(user?avatarUrl:get(GUEST_PHOTO));paintLoading();
 }
 function setDialog(open){
  const dialog=$('authDialog');
@@ -108,7 +133,7 @@ function loadSdk(){
  });
 }
 async function fetchCloud(id){
- const {data,error}=await client.from('gearex_progress').select('payload').eq('user_id',id).maybeSingle();
+ const {data,error}=await boundedRead(client.from('gearex_progress').select('payload').eq('user_id',id).maybeSingle());
  if(error)throw error;
  return data?.payload?Data.clean(data.payload):null;
 }
@@ -125,7 +150,7 @@ function syncNow(){
  if(syncTask)return syncTask;
  if(!user||!authReady||deletingAccount||!owned(user.id))return Promise.resolve();
  const id=user.id,epoch=generation;
- syncing=true;clearTimeout(uploadTimer);
+ syncing=true;clearTimeout(uploadTimer);setProgress('loading','Saving securely…');
  const task=(async()=>{
  try{
   do{
@@ -138,12 +163,12 @@ function syncNow(){
    await saveCloud(id,combined);
    if(!current(id,epoch)||!owned(id))return;
    put('gearex-account-cache:'+id,JSON.stringify(combined));
-   announce('All changes saved to your account');
+   setProgress('ready','All changes saved to your account');
   }while(current(id,epoch)&&owned(id)&&(dirty||reset));
  }catch(err){
   if(!current(id,epoch)||!owned(id))return;
   dirty=true;
-  announce('Saved on this device · Cloud sync unavailable: '+String(err.message||'Please retry').slice(0,130));
+  setProgress('error','Saved on this device · Cloud sync unavailable: '+String(err.message||'Please retry').slice(0,130));
  }finally{if(current(id,epoch))syncing=false;}
  })();
  syncTask=task;
@@ -157,33 +182,50 @@ function scheduleSync(){
  if(!authReady)return;
  clearTimeout(uploadTimer);
  uploadTimer=setTimeout(syncNow,1600);
- announce('Saving securely…');
+ setProgress('loading','Saving securely…');
 }
 async function fetchAvatar(id,path){
  if(!path)return null;
  if(path!==id+'/avatar.webp')throw new Error('Invalid profile photo path');
- const {data,error}=await client.storage.from('gearex-avatars').createSignedUrl(path,1800);
+ const {data,error}=await boundedRead(client.storage.from('gearex-avatars').createSignedUrl(path,1800));
  if(error)throw error;
  return data?.signedUrl||null;
 }
-async function refreshAvatar(){
- if(!user)return;
- const id=user.id,epoch=generation,path=profile?.avatar_path;
+async function loadPhoto(id,epoch,path){
+ const request=++photoRequest;
+ const valid=()=>current(id,epoch)&&request===photoRequest&&profile?.avatar_path===path;
+ photoState=path?'loading':'ready';avatarUrl=null;paintLoading();
+ if(!path){if(valid()&&authReady)refreshIdentity();return;}
  try{
   const src=await fetchAvatar(id,path);
-  if(current(id,epoch)&&profile?.avatar_path===path)updateAvatar(src);
- }catch(error){if(current(id,epoch))announce('Profile photo could not be loaded: '+error.message);}
+  if(!valid())return;
+  if(!src)throw Error('Photo unavailable.');
+  avatarUrl=src;photoState='ready';
+ }catch(error){if(!valid())return;avatarUrl=null;photoState='error';}
+ finally{if(valid()){if(authReady)refreshIdentity();else paintLoading();}}
 }
-async function fetchIdentity(id,epoch){
- const {data,error}=await client.from('gearex_profiles')
-   .select('display_name,avatar_path').eq('user_id',id).maybeSingle();
- if(error)throw error;
- if(!current(id,epoch))return null;
- const value=data||{display_name:'',avatar_path:null};
- // The photo depends on the profile, but this entire branch is independent of progress.
- let photo=null,photoError=null;
- try{photo=await fetchAvatar(id,value.avatar_path);}catch(error){photoError=error;}
- return {value,photo,photoError};
+async function refreshAvatar(){
+ if(!user)return;
+ return loadPhoto(user.id,generation,profile?.avatar_path);
+}
+function loadIdentity(id,epoch){
+ if(profileTask)return profileTask;
+ profileState='loading';profileReady=false;paintLoading();
+ const task=(async()=>{
+  try{
+   const {data,error}=await boundedRead(client.from('gearex_profiles').select('display_name,avatar_path').eq('user_id',id).maybeSingle());
+   if(error)throw error;
+   if(!current(id,epoch))return;
+   profile=data||{display_name:'',avatar_path:null};profileReady=true;profileState='ready';
+   if(authReady)refreshIdentity();
+   // Photo retrieval begins immediately after profile metadata; it cannot block
+   // either profile-name rendering or the critical progress initialization.
+   void loadPhoto(id,epoch,profile.avatar_path);
+  }catch(error){if(current(id,epoch)){profile=null;profileReady=false;profileState='error';photoState='idle';avatarUrl=null;if(authReady)refreshIdentity();else paintLoading();}}
+ })();
+ profileTask=task;
+ task.finally(()=>{if(profileTask===task)profileTask=null;});
+ return task;
 }
 async function startUser(account){
  const id=account.id;
@@ -192,13 +234,14 @@ async function startUser(account){
  if(owner().startsWith('user:')&&!owned(id)){restoreGuest();return;}
  invalidateAccount();
  const epoch=generation;
- pendingId=id;transitioning=true;refreshIdentity();
+ pendingId=id;transitioning=true;setProgress('loading','Loading your learning progress…');refreshIdentity();
  const endLoading=window.GearExFeedback?.loading('#accountLoading');
  try{
-  const [progress,identity]=await Promise.allSettled([fetchCloud(id),fetchIdentity(id,epoch)]);
+  // Both requests start immediately, but only progress gates account activation.
+  const progress=fetchCloud(id);
+  void loadIdentity(id,epoch);
+  const cloud=await progress;
   if(!current(id,epoch))return;
-  if(progress.status==='rejected')throw progress.reason;
-  const cloud=progress.value;
   const ownerBefore=owner(),guestCopy=snapshot();
   // Capture the latest local edits only after the reads finish.
   if(ownerBefore==='guest')put(GUEST,JSON.stringify(guestCopy));
@@ -227,23 +270,18 @@ async function startUser(account){
    location.hash='dashboard';location.reload();return;
   }
   user=account;authReady=true;
-  if(identity.status==='fulfilled'&&identity.value){
-   profile=identity.value.value;avatarUrl=identity.value.photo;profileReady=true;
-  }
-  refreshIdentity();
+  transitioning=false;refreshIdentity();
   if(dirty) scheduleSync();
-  else if(identity.status==='rejected')announce('Progress synced · Profile unavailable. Refresh to retry.');
-  else if(identity.value?.photoError)announce('Progress synced · Profile photo unavailable.');
-  else announce('All changes saved to your account');
+  else setProgress('ready','All changes saved to your account');
   setDialog(false);
  }catch(err){
   if(!current(id,epoch))return;
   // Do not expose a previous account's workspace as a guest on a failed read.
   if(owned(id)){restoreGuest();return;}
   invalidateAccount();refreshIdentity();
-  announce('Cloud account setup needs attention: '+String(err.message||err).slice(0,190));
+  setProgress('error','Cloud account setup needs attention: '+String(err.message||err).slice(0,190));
  }finally{
-  if(generation===epoch){transitioning=false;pendingId=null;}
+  if(generation===epoch){transitioning=false;pendingId=null;paintLoading();}
   endLoading?.();
  }
 }
@@ -257,7 +295,7 @@ function restoreGuest(){
   return;
  }
  user=null;profile=null;avatarUrl=null;authReady=false;refreshIdentity();
- announce(available?'Guest mode · Progress saved on this device':'Guest mode · Cloud account setup pending');
+ setProgress('idle',available?'Guest mode · Progress saved on this device':'Guest mode · Cloud account setup pending');
 }
 async function signOut(){
  if(!client||!user||signingOut||deletingAccount)return;
@@ -282,24 +320,30 @@ function onChange(event,session){
   if(!deletingAccount&&(!user||user.id!==session.user.id))startUser(session.user);
  }else if(event==='SIGNED_OUT'&&!deletingAccount)restoreGuest();
 }
-async function startAuth(){
+function startAuth(){
+ if(authTask)return authTask;
+ const task=connectAuth();authTask=task;task.finally(()=>{if(authTask===task)authTask=null;});return task;
+}
+async function connectAuth(){
  if(!available){if(owner().startsWith('user:')){restoreGuest();return;}announce('Cloud accounts are not yet connected. Guest learning and local profiles work now.');return;}
- announce('Connecting account services…');
+ setProgress('loading','Connecting account services…');
  const endLoading=window.GearExFeedback?.loading('#accountLoading');
  try{
+  if(!client){
   const sdk=await loadSdk();
   client=sdk.createClient(cfg.url.replace(/\/$/,''),cfg.publishableKey,{
    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}
   });
   client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>onChange(event,session),0);});
+  }
   const epoch=generation;
-  const {data,error}=await client.auth.getSession();
+  const {data,error}=await boundedRead(client.auth.getSession());
   if(generation!==epoch)return;
   if(error)throw error;
   if(data.session?.user)await startUser(data.session.user);
   else if(owner().startsWith('user:'))restoreGuest();
-  else{announce('Guest mode · Sign in anytime to sync progress');refreshIdentity();}
- }catch(err){if(owner().startsWith('user:')){restoreGuest();return;}announce('Account connection unavailable · Guest mode works: '+String(err.message||err).slice(0,130));}
+  else{setProgress('idle','Guest mode · Sign in anytime to sync progress');refreshIdentity();}
+ }catch(err){if(owner().startsWith('user:')){restoreGuest();return;}setProgress('error','Account connection unavailable · Guest mode works: '+String(err.message||err).slice(0,130));}
  finally{endLoading?.();}
 }
 function transformPhoto(file){
@@ -326,7 +370,7 @@ function transformPhoto(file){
  });
 }
 async function changePhoto(file){
- if(!file||!writableProfile())return;
+ if(!file||!writablePhoto())return;
  const id=user?.id||null,epoch=generation;
  announce('Preparing your new profile picture…');
  window.GearExFeedback?.busy('Saving profile picture…','Preparing and uploading your photo securely.');
@@ -355,7 +399,7 @@ async function changePhoto(file){
  finally{window.GearExFeedback?.idle();if($('profileAvatarInput'))$('profileAvatarInput').value='';}
 }
 async function removePhoto(){
- if(!writableProfile())return;
+ if(!writablePhoto())return;
  const id=user?.id||null,epoch=generation;
  window.GearExFeedback?.busy('Removing profile picture…','Updating your private profile.');
  try{
@@ -364,7 +408,7 @@ async function removePhoto(){
    const {error}=await client.storage.from('gearex-avatars').remove([profile.avatar_path]);
    if(error)throw error;
    if(!current(id,epoch)||!owned(id)||!writableProfile())return;
-   profile.avatar_path=null;
+   photoRequest++;photoState='ready';profile.avatar_path=null;
    const saved=await client.from('gearex_profiles').upsert({
     user_id:id,display_name:profile.display_name||'',avatar_path:null,
     updated_at:new Date().toISOString()
@@ -488,6 +532,9 @@ function initialize(){
  $('authGoogle')?.addEventListener('click',googleSignIn);
  $('authEmailForm')?.addEventListener('submit',requestMagicLink);
  $('saveProfile')?.addEventListener('click',saveName);
+ $('retryProfile')?.addEventListener('click',()=>{if(user&&authReady&&profileState==='error')void loadIdentity(user.id,generation);});
+ $('retryPhoto')?.addEventListener('click',()=>{if(user&&authReady&&photoState==='error')void refreshAvatar();});
+ $('retryProgress')?.addEventListener('click',()=>{if(progressState!=='error')return;if(user&&authReady&&owned(user.id))void syncNow();else void startAuth();});
  $('profileAvatarButton')?.addEventListener('click',()=>$('profileAvatarInput')?.click());
  $('profileAvatarInput')?.addEventListener('change',e=>changePhoto(e.target.files?.[0]));
  $('clearAvatar')?.addEventListener('click',removePhoto);
