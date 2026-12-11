@@ -41,6 +41,7 @@ function announce(msg,type){
  if($('authMessage'))$('authMessage').textContent=msg;
  if(type)window.GearExFeedback?.toast(msg,type);
 }
+function profileNotice(message,type){if($('profileActionStatus')){$('profileActionStatus').textContent=message;$('profileActionStatus').hidden=false;}if(type)window.GearExFeedback?.toast(message,type);}
 let client=null,user=null,profile=null,transitioning=false,avatarUrl=null;
 let dirty=false,reset=false,uploadTimer=null,syncing=false,authReady=false;
 let deletingAccount=false;
@@ -73,7 +74,7 @@ function invalidateAccount(){
  generation++;pendingId=null;transitioning=false;authReady=false;profileReady=false;
  clearTimeout(uploadTimer);dirty=false;reset=false;syncTask=null;syncing=false;
  user=null;profile=null;avatarUrl=null;profileTask=null;photoRequest++;progressState=profileState=photoState='idle';
- paintLoading();
+ if($('profileActionStatus')){$('profileActionStatus').hidden=true;$('profileActionStatus').textContent='';}paintLoading();
 }
 function owned(id){return owner()==='user:'+id;}
 function writableProfile(){return !transitioning&&!signingOut&&!deletingAccount&&(!user?owner()==='guest':(authReady&&profileReady&&owned(user.id)));}
@@ -312,7 +313,7 @@ async function signOut(){
    restoreGuest();
   }
  }catch(error){if(current(id,epoch))announce('Could not sign out: '+String(error.message||error).slice(0,150),'error');}
- finally{signingOut=false;window.GearExFeedback?.idle();}
+ finally{signingOut=false;paintLoading();window.GearExFeedback?.idle();}
 }
 function onChange(event,session){
  if(event==='INITIAL_SESSION')return;
@@ -372,14 +373,14 @@ function transformPhoto(file){
 async function changePhoto(file){
  if(!file||!writablePhoto())return;
  const id=user?.id||null,epoch=generation;
- announce('Preparing your new profile picture…');
+ profileNotice('Preparing your new profile picture…');
  window.GearExFeedback?.busy('Saving profile picture…','Preparing and uploading your photo securely.');
  try{
   const {blob,preview}=await transformPhoto(file);
   if(generation!==epoch||!writableProfile())return;
   if(!id){
    if(!put(GUEST_PHOTO,preview))throw Error('Device storage is full. Use a smaller image.');
-   updateAvatar(preview);refreshIdentity();announce('Profile picture saved successfully on this device.','success');
+   updateAvatar(preview);refreshIdentity();profileNotice('Profile picture saved successfully on this device.','success');
   }else{
    const path=id+'/avatar.webp';
    const {error}=await client.storage.from('gearex-avatars').upload(path,blob,
@@ -393,9 +394,9 @@ async function changePhoto(file){
    },{onConflict:'user_id'});
    if(saved.error)throw saved.error;
    if(!current(id,epoch))return;
-   await refreshAvatar();if(current(id,epoch)){refreshIdentity();announce('Profile picture changed successfully.','success');}
+   await refreshAvatar();if(current(id,epoch)){refreshIdentity();profileNotice('Profile picture changed successfully.','success');}
   }
- }catch(err){announce('Could not update photo: '+String(err.message||err).slice(0,150),'error');}
+ }catch(err){if(generation===epoch)profileNotice('Could not update photo: '+String(err.message||err).slice(0,150),'error');}
  finally{window.GearExFeedback?.idle();if($('profileAvatarInput'))$('profileAvatarInput').value='';}
 }
 async function removePhoto(){
@@ -415,17 +416,17 @@ async function removePhoto(){
    },{onConflict:'user_id'});
    if(saved.error)throw saved.error;
   }else put(GUEST_PHOTO,'');
-  if(generation===epoch){updateAvatar(null);refreshIdentity();announce('Profile picture removed successfully.','success');}
- }catch(error){announce('Could not remove profile picture: '+String(error.message||error).slice(0,140),'error');}
+  if(generation===epoch){updateAvatar(null);refreshIdentity();profileNotice('Profile picture removed successfully.','success');}
+ }catch(error){if(generation===epoch)profileNotice('Could not remove profile picture: '+String(error.message||error).slice(0,140),'error');}
  finally{window.GearExFeedback?.idle();}
 }
 async function saveName(){
  if(!writableProfile())return;
  const id=user?.id||null,epoch=generation;
  const name=String($('profileName')?.value||'').trim().replace(/\s+/g,' ').slice(0,60);
- if(!name){announce('Enter a display name first.','error');return;}
+ if(!name){profileNotice('Enter a display name first.','error');return;}
  if(!user){
-  put(GUEST_NAME,name);refreshIdentity();announce('Profile name changed successfully on this device.','success');return;
+  put(GUEST_NAME,name);refreshIdentity();profileNotice('Profile name changed successfully on this device.','success');return;
  }
  const button=$('saveProfile');if(button)button.disabled=true;
  window.GearExFeedback?.busy('Saving profile name…','Syncing this change to your account.');
@@ -437,8 +438,8 @@ async function saveName(){
   if(saved.error)throw saved.error;
   if(!current(id,epoch))return;
   profile={...(profile||{}),display_name:name};refreshIdentity();
-  announce('Profile name changed successfully.','success');
- }catch(error){announce('Profile name could not be saved: '+String(error.message||error).slice(0,150),'error');}
+  profileNotice('Profile name changed successfully.','success');
+ }catch(error){if(generation===epoch)profileNotice('Profile name could not be saved: '+String(error.message||error).slice(0,150),'error');}
  finally{window.GearExFeedback?.idle();if(button)button.disabled=false;}
 }
 async function requestMagicLink(event){
@@ -520,7 +521,7 @@ async function deleteAccount(){
   else announce('Your account was deleted, but local cleanup needs a page refresh.','error');
  }finally{
   window.GearExFeedback?.idle();
-  if(!deleted){deletingAccount=false;if(button)button.disabled=false;}
+  if(!deleted){deletingAccount=false;if(button)button.disabled=false;paintLoading();}
  }
 }
 function initialize(){
