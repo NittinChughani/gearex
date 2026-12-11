@@ -44,6 +44,16 @@ function announce(msg,type){
 let client=null,user=null,profile=null,transitioning=false,avatarUrl=null;
 let dirty=false,reset=false,uploadTimer=null,syncing=false,authReady=false;
 let deletingAccount=false;
+let generation=0,pendingId=null,syncTask=null,profileReady=false,signingOut=false;
+const current=(id,epoch)=>generation===epoch&&(pendingId===id||user?.id===id);
+function invalidateAccount(){
+ generation++;pendingId=null;transitioning=false;authReady=false;profileReady=false;
+ clearTimeout(uploadTimer);dirty=false;reset=false;syncTask=null;syncing=false;
+ user=null;profile=null;avatarUrl=null;
+}
+function owned(id){return owner()==='user:'+id;}
+function writableProfile(){return !transitioning&&!signingOut&&!deletingAccount&&(!user||(authReady&&profileReady&&owned(user.id)));}
+
 function displayName(){
  if(user)return String(profile?.display_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Learner').slice(0,60);
  return get(GUEST_NAME,'Guest learner');
@@ -111,58 +121,87 @@ async function saveCloud(id,payload){
  },{onConflict:'user_id'});
  if(error)throw error;
 }
-async function syncNow(){
- if(!user||!authReady||syncing)return;
+function syncNow(){
+ if(syncTask)return syncTask;
+ if(!user||!authReady||deletingAccount||!owned(user.id))return Promise.resolve();
+ const id=user.id,epoch=generation;
  syncing=true;clearTimeout(uploadTimer);
+ const task=(async()=>{
  try{
   do{
    const replacing=reset;reset=false;dirty=false;
    const local=snapshot();
-   const remote=replacing?null:await fetchCloud(user.id);
+   const remote=replacing?null:await fetchCloud(id);
+   if(!current(id,epoch)||!owned(id))return;
    // Union merges completed work; a deliberate reset is a replacement.
    const combined=replacing?local:remote?Data.merge(remote,local):local;
-   await saveCloud(user.id,combined);
-   put('gearex-account-cache:'+user.id,JSON.stringify(combined));
+   await saveCloud(id,combined);
+   if(!current(id,epoch)||!owned(id))return;
+   put('gearex-account-cache:'+id,JSON.stringify(combined));
    announce('All changes saved to your account');
-  }while(dirty||reset);
+  }while(current(id,epoch)&&owned(id)&&(dirty||reset));
  }catch(err){
+  if(!current(id,epoch)||!owned(id))return;
   dirty=true;
   announce('Saved on this device · Cloud sync unavailable: '+String(err.message||'Please retry').slice(0,130));
- }finally{syncing=false;}
+ }finally{if(current(id,epoch))syncing=false;}
+ })();
+ syncTask=task;
+ // The promise is scoped to this account; old completions cannot clear a new task.
+ task.then(()=>{if(syncTask===task)syncTask=null;},()=>{if(syncTask===task)syncTask=null;});
+ return task;
 }
 function scheduleSync(){
- if(!user)return;
+ if(!user||!authReady||signingOut||deletingAccount||!owned(user.id))return;
  dirty=true;
  if(!authReady)return;
  clearTimeout(uploadTimer);
  uploadTimer=setTimeout(syncNow,1600);
  announce('Saving securely…');
 }
-async function refreshAvatar(){
- if(!user||!profile?.avatar_path){updateAvatar(null);return;}
- const {data,error}=await client.storage.from('gearex-avatars').createSignedUrl(profile.avatar_path,1800);
- if(error)announce('Profile photo could not be loaded: '+error.message);
- updateAvatar(data?.signedUrl||null);
+async function fetchAvatar(id,path){
+ if(!path)return null;
+ if(path!==id+'/avatar.webp')throw new Error('Invalid profile photo path');
+ const {data,error}=await client.storage.from('gearex-avatars').createSignedUrl(path,1800);
+ if(error)throw error;
+ return data?.signedUrl||null;
 }
-async function loadProfile(){
+async function refreshAvatar(){
  if(!user)return;
+ const id=user.id,epoch=generation,path=profile?.avatar_path;
+ try{
+  const src=await fetchAvatar(id,path);
+  if(current(id,epoch)&&profile?.avatar_path===path)updateAvatar(src);
+ }catch(error){if(current(id,epoch))announce('Profile photo could not be loaded: '+error.message);}
+}
+async function fetchIdentity(id,epoch){
  const {data,error}=await client.from('gearex_profiles')
-   .select('display_name,avatar_path').eq('user_id',user.id).maybeSingle();
- if(error){announce('Profile not available: '+error.message);return;}
- profile=data||{display_name:'',avatar_path:null};
- refreshIdentity();await refreshAvatar();
+   .select('display_name,avatar_path').eq('user_id',id).maybeSingle();
+ if(error)throw error;
+ if(!current(id,epoch))return null;
+ const value=data||{display_name:'',avatar_path:null};
+ // The photo depends on the profile, but this entire branch is independent of progress.
+ let photo=null,photoError=null;
+ try{photo=await fetchAvatar(id,value.avatar_path);}catch(error){photoError=error;}
+ return {value,photo,photoError};
 }
 async function startUser(account){
- if(transitioning)return;
- if(user?.id===account.id&&authReady)return;
- transitioning=true;
+ const id=account.id;
+ if(deletingAccount||pendingId===id||(user?.id===id&&authReady))return;
+ // Never display or merge another account's active workspace during a transition.
+ if(owner().startsWith('user:')&&!owned(id)){restoreGuest();return;}
+ invalidateAccount();
+ const epoch=generation;
+ pendingId=id;transitioning=true;refreshIdentity();
  const endLoading=window.GearExFeedback?.loading('#accountLoading');
  try{
+  const [progress,identity]=await Promise.allSettled([fetchCloud(id),fetchIdentity(id,epoch)]);
+  if(!current(id,epoch))return;
+  if(progress.status==='rejected')throw progress.reason;
+  const cloud=progress.value;
   const ownerBefore=owner(),guestCopy=snapshot();
-  // Do not erase existing guest work during a sign-in transition.
+  // Capture the latest local edits only after the reads finish.
   if(ownerBefore==='guest')put(GUEST,JSON.stringify(guestCopy));
-  user=account;
-  const cloud=await fetchCloud(account.id);
   const cache=parse(get('gearex-account-cache:'+account.id),null);
   const previous=ownerBefore==='user:'+account.id?guestCopy:cache;
   let next=cloud||previous||blank(),shouldPush=!cloud;
@@ -177,7 +216,8 @@ async function startUser(account){
    next=merged;
   }
   // Upload before switching local workspace so a failed setup never destroys guest data.
-  if(shouldPush)await saveCloud(account.id,next);
+  if(shouldPush)await saveCloud(id,next);
+  if(!current(id,epoch))return;
   const oldOwner=owner();
   const needsReload=oldOwner!=='user:'+account.id||
     JSON.stringify(snapshot())!==JSON.stringify(Data.clean(next));
@@ -186,17 +226,29 @@ async function startUser(account){
    put('gearex-account-cache:'+account.id,JSON.stringify(next));
    location.hash='dashboard';location.reload();return;
   }
-  authReady=true;await loadProfile();
+  user=account;authReady=true;
+  if(identity.status==='fulfilled'&&identity.value){
+   profile=identity.value.value;avatarUrl=identity.value.photo;profileReady=true;
+  }
+  refreshIdentity();
   if(dirty) scheduleSync();
+  else if(identity.status==='rejected')announce('Progress synced · Profile unavailable. Refresh to retry.');
+  else if(identity.value?.photoError)announce('Progress synced · Profile photo unavailable.');
   else announce('All changes saved to your account');
   setDialog(false);
  }catch(err){
-  // The visible guest workspace remains untouched when the provider isn't ready.
-  user=null;authReady=false;
+  if(!current(id,epoch))return;
+  // Do not expose a previous account's workspace as a guest on a failed read.
+  if(owned(id)){restoreGuest();return;}
+  invalidateAccount();refreshIdentity();
   announce('Cloud account setup needs attention: '+String(err.message||err).slice(0,190));
- }finally{transitioning=false;endLoading?.();}
+ }finally{
+  if(generation===epoch){transitioning=false;pendingId=null;}
+  endLoading?.();
+ }
 }
 function restoreGuest(){
+ invalidateAccount();
  if(owner().startsWith('user:')){
   const id=owner().slice(5);
   put('gearex-account-cache:'+id,JSON.stringify(snapshot()));
@@ -208,21 +260,26 @@ function restoreGuest(){
  announce(available?'Guest mode · Progress saved on this device':'Guest mode · Cloud account setup pending');
 }
 async function signOut(){
- if(!client||!user)return;
+ if(!client||!user||signingOut||deletingAccount)return;
+ const id=user.id,epoch=generation;
+ signingOut=true;
  window.GearExFeedback?.busy('Signing out…','Switching back to your private guest workspace.');
  try{
   if(dirty||syncing)await syncNow();
+  if(!current(id,epoch))return;
   const {error}=await client.auth.signOut();
   if(error)throw error;
-  window.GearExFeedback?.flash('Signed out successfully.');
-  restoreGuest();
- }catch(error){announce('Could not sign out: '+String(error.message||error).slice(0,150),'error');}
- finally{window.GearExFeedback?.idle();}
+  if(current(id,epoch)){
+   window.GearExFeedback?.flash('Signed out successfully.');
+   restoreGuest();
+  }
+ }catch(error){if(current(id,epoch))announce('Could not sign out: '+String(error.message||error).slice(0,150),'error');}
+ finally{signingOut=false;window.GearExFeedback?.idle();}
 }
 function onChange(event,session){
  if(event==='INITIAL_SESSION')return;
  if(session?.user&&['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
-  if(!user||user.id!==session.user.id)startUser(session.user);
+  if(!deletingAccount&&(!user||user.id!==session.user.id))startUser(session.user);
  }else if(event==='SIGNED_OUT'&&!deletingAccount)restoreGuest();
 }
 async function startAuth(){
@@ -235,7 +292,9 @@ async function startAuth(){
    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}
   });
   client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>onChange(event,session),0);});
+  const epoch=generation;
   const {data,error}=await client.auth.getSession();
+  if(generation!==epoch)return;
   if(error)throw error;
   if(data.session?.user)await startUser(data.session.user);
   else if(owner().startsWith('user:'))restoreGuest();
@@ -267,49 +326,58 @@ function transformPhoto(file){
  });
 }
 async function changePhoto(file){
- if(!file)return;
+ if(!file||!writableProfile())return;
+ const id=user?.id||null,epoch=generation;
  announce('Preparing your new profile picture…');
  window.GearExFeedback?.busy('Saving profile picture…','Preparing and uploading your photo securely.');
  try{
   const {blob,preview}=await transformPhoto(file);
-  if(!user){
+  if(generation!==epoch||!writableProfile())return;
+  if(!id){
    if(!put(GUEST_PHOTO,preview))throw Error('Device storage is full. Use a smaller image.');
    updateAvatar(preview);refreshIdentity();announce('Profile picture saved successfully on this device.','success');
   }else{
-   const path=user.id+'/avatar.webp';
+   const path=id+'/avatar.webp';
    const {error}=await client.storage.from('gearex-avatars').upload(path,blob,
     {upsert:true,contentType:'image/webp',cacheControl:'60'});
    if(error)throw error;
+   if(!current(id,epoch)||!owned(id)||!writableProfile())return;
    profile={...(profile||{}),avatar_path:path};
    const saved=await client.from('gearex_profiles').upsert({
-    user_id:user.id,display_name:String(profile.display_name||'').slice(0,60),
+    user_id:id,display_name:String(profile.display_name||'').slice(0,60),
     avatar_path:path,updated_at:new Date().toISOString()
    },{onConflict:'user_id'});
    if(saved.error)throw saved.error;
-   await refreshAvatar();refreshIdentity();announce('Profile picture changed successfully.','success');
+   if(!current(id,epoch))return;
+   await refreshAvatar();if(current(id,epoch)){refreshIdentity();announce('Profile picture changed successfully.','success');}
   }
  }catch(err){announce('Could not update photo: '+String(err.message||err).slice(0,150),'error');}
  finally{window.GearExFeedback?.idle();if($('profileAvatarInput'))$('profileAvatarInput').value='';}
 }
 async function removePhoto(){
+ if(!writableProfile())return;
+ const id=user?.id||null,epoch=generation;
  window.GearExFeedback?.busy('Removing profile picture…','Updating your private profile.');
  try{
   if(user){
    if(!profile?.avatar_path)return;
    const {error}=await client.storage.from('gearex-avatars').remove([profile.avatar_path]);
    if(error)throw error;
+   if(!current(id,epoch)||!owned(id)||!writableProfile())return;
    profile.avatar_path=null;
    const saved=await client.from('gearex_profiles').upsert({
-    user_id:user.id,display_name:profile.display_name||'',avatar_path:null,
+    user_id:id,display_name:profile.display_name||'',avatar_path:null,
     updated_at:new Date().toISOString()
    },{onConflict:'user_id'});
    if(saved.error)throw saved.error;
   }else put(GUEST_PHOTO,'');
-  updateAvatar(null);refreshIdentity();announce('Profile picture removed successfully.','success');
+  if(generation===epoch){updateAvatar(null);refreshIdentity();announce('Profile picture removed successfully.','success');}
  }catch(error){announce('Could not remove profile picture: '+String(error.message||error).slice(0,140),'error');}
  finally{window.GearExFeedback?.idle();}
 }
 async function saveName(){
+ if(!writableProfile())return;
+ const id=user?.id||null,epoch=generation;
  const name=String($('profileName')?.value||'').trim().replace(/\s+/g,' ').slice(0,60);
  if(!name){announce('Enter a display name first.','error');return;}
  if(!user){
@@ -319,10 +387,11 @@ async function saveName(){
  window.GearExFeedback?.busy('Saving profile name…','Syncing this change to your account.');
  try{
   const saved=await client.from('gearex_profiles').upsert({
-   user_id:user.id,display_name:name,avatar_path:profile?.avatar_path||null,
+   user_id:id,display_name:name,avatar_path:profile?.avatar_path||null,
    updated_at:new Date().toISOString()
   },{onConflict:'user_id'});
   if(saved.error)throw saved.error;
+  if(!current(id,epoch))return;
   profile={...(profile||{}),display_name:name};refreshIdentity();
   announce('Profile name changed successfully.','success');
  }catch(error){announce('Profile name could not be saved: '+String(error.message||error).slice(0,150),'error');}
@@ -355,16 +424,18 @@ async function googleSignIn(){
  finally{window.GearExFeedback?.idle();}
 }
 async function deleteAccount(){
- if(!client||!user||deletingAccount)return;
+ if(!client||!user||deletingAccount||signingOut||!authReady||!owned(user.id))return;
  if(window.prompt('Permanently delete your GearEx account, cloud progress and photo? Type DELETE to confirm:')!=='DELETE')return;
  deletingAccount=true;
- const accountId=user.id;
+ const accountId=user.id,epoch=generation;
  const button=$('accountDelete');
  if(button)button.disabled=true;
  announce('Deleting account and private data…');
  window.GearExFeedback?.busy('Deleting your GearEx account…','Removing your cloud profile, progress and private photo. Please keep this page open.');
  let deleted=false;
  try{
+  if(syncTask)await syncTask;
+  if(!current(accountId,epoch))return;
   const {data,error}=await client.functions.invoke('delete-account',{body:{confirmation:'DELETE'}});
   if(error){
    let reason=String(error.message||'The request failed');
@@ -385,10 +456,9 @@ async function deleteAccount(){
   // A deleted account must not leave its private progress in an account cache.
   // Preserve ONLY the separate guest workspace, not the deleted account data.
   clearTimeout(uploadTimer);
-  dirty=false;reset=false;authReady=false;
+  invalidateAccount();
   try{await client.auth.signOut({scope:'local'});}catch{}
   try{localStorage.removeItem('gearex-account-cache:'+accountId);}catch{}
-  user=null;profile=null;avatarUrl=null;
   try{writeSnapshot(parse(get(GUEST),blank()));put(OWNER,'guest');}
   catch{try{localStorage.removeItem(OWNER);}catch{}}
   announce('Account deleted. Returning to guest mode…');
@@ -418,9 +488,9 @@ function initialize(){
  $('accountLogout')?.addEventListener('click',signOut);
  $('accountDelete')?.addEventListener('click',deleteAccount);
  window.addEventListener('gearex:progresschange',scheduleSync);
- window.addEventListener('gearex:reset-progress',()=>{reset=true;scheduleSync();});
+ window.addEventListener('gearex:reset-progress',()=>{if(user&&authReady&&owned(user.id)){reset=true;scheduleSync();}});
  window.addEventListener('online',()=>{if(dirty)scheduleSync();});
- window.addEventListener('beforeunload',()=>{if(user)put('gearex-account-cache:'+user.id,JSON.stringify(snapshot()));});
+ window.addEventListener('beforeunload',()=>{if(user&&authReady&&owned(user.id))put('gearex-account-cache:'+user.id,JSON.stringify(snapshot()));});
  startAuth();
 }
 window.GearExAccounts=Object.freeze({isConfigured:()=>available,getUser:()=>user,
