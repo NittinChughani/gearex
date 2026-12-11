@@ -52,7 +52,7 @@ function invalidateAccount(){
  user=null;profile=null;avatarUrl=null;
 }
 function owned(id){return owner()==='user:'+id;}
-function writableProfile(){return !transitioning&&!signingOut&&!deletingAccount&&(!user||(authReady&&profileReady&&owned(user.id)));}
+function writableProfile(){return !transitioning&&!signingOut&&!deletingAccount&&(!user?owner()==='guest':(authReady&&profileReady&&owned(user.id)));}
 
 function displayName(){
  if(user)return String(profile?.display_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Learner').slice(0,60);
@@ -436,7 +436,13 @@ async function deleteAccount(){
  try{
   if(syncTask)await syncTask;
   if(!current(accountId,epoch))return;
-  const {data,error}=await client.functions.invoke('delete-account',{body:{confirmation:'DELETE'}});
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  if(sessionError||sessionData?.session?.user?.id!==accountId||!sessionData.session.access_token)
+   throw new Error('Your session changed. Sign in again before deleting your account.');
+  if(!current(accountId,epoch))return;
+  const {data,error}=await client.functions.invoke('delete-account',{
+   headers:{Authorization:'Bearer '+sessionData.session.access_token},body:{confirmation:'DELETE'}
+  });
   if(error){
    let reason=String(error.message||'The request failed');
    try{
