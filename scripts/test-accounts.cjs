@@ -96,7 +96,12 @@ function controller({progress,profile,avatar,initialOwner='user:alpha'}={}){
  const events=new Map(),timers=new Map(),calls=[],writes=[];
  let authChange,reloads=0,seq=0;
  const account={id:'alpha',email:'alpha@example.test'};
- const document={readyState:'complete',getElementById:()=>null};
+ const nodes=new Map(),controls=['cloudStatus','profileLoadStatus','photoLoadStatus','profileLoading','photoLoading','retryProfile','retryPhoto','retryProgress','profileName','saveProfile','profileAvatarButton','clearAvatar','welcomeName'];
+ const document={readyState:'complete',getElementById:id=>{
+  if(!controls.includes(id))return null;
+  if(!nodes.has(id)){const handlers=new Map();nodes.set(id,{hidden:true,disabled:false,dataset:{},textContent:'',value:'',addEventListener:(name,fn)=>handlers.set(name,fn),click(){if(!this.disabled)handlers.get('click')?.();}});}
+  return nodes.get(id);
+ }};
  const location={hash:'',reload:()=>{reloads++;}};
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
  const sdk={
@@ -115,7 +120,7 @@ function controller({progress,profile,avatar,initialOwner='user:alpha'}={}){
  vm.runInNewContext(at('assets/gearex-accounts.js'),{window,document,location,localStorage,Blob,
   setTimeout:(fn,ms)=>{const id=++seq;if(ms===0)queueMicrotask(fn);else timers.set(id,fn);return id;},
   clearTimeout:id=>timers.delete(id)});
- return {window,storage,calls,writes,initial,events,get reloads(){return reloads;},
+ return {window,storage,calls,writes,initial,events,node:id=>document.getElementById(id),get reloads(){return reloads;},
   change:(event,user)=>authChange(event,user?{user}:null),
   runTimers:()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}}};
 }
@@ -182,4 +187,76 @@ test('failed progress read never treats a previous account workspace as guest da
  assert.equal(h.storage.get('gearex-active-progress-owner-v1'),'guest');
  assert.deepEqual(JSON.parse(h.storage.get('codelab-academy-complete-v2')).completed,['guest-lesson']);
  assert.deepEqual(JSON.parse(h.storage.get('gearex-account-cache:alpha')).core.completed,['alpha-lesson']);
+});
+
+test('learning progress becomes available while profile metadata remains pending',async()=>{
+ const profile=defer(),h=controller({profile:()=>profile.promise});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ assert.equal(h.node('cloudStatus').dataset.state,'ready');
+ assert.equal(h.node('profileLoading').hidden,false);
+ assert.equal(h.node('saveProfile').disabled,true);
+ assert.equal(h.reloads,0);
+ profile.resolve({data:{display_name:'Personal name',avatar_path:null}});
+ await flush();
+ assert.equal(h.node('profileLoading').hidden,true);
+ assert.equal(h.node('profileName').value,'Personal name');
+ assert.equal(h.node('saveProfile').disabled,false);
+ assert.equal(h.node('cloudStatus').dataset.state,'ready');
+});
+test('profile name and learning become ready before a slow avatar; only the photo is retried',async()=>{
+ const avatar=defer();let attempts=0;
+ const h=controller({profile:async()=>({data:{display_name:'Personal name',avatar_path:'alpha/avatar.webp'}}),avatar:()=>++attempts===1?avatar.promise:Promise.resolve({data:{signedUrl:'https://example.test/recovered'}})});
+ await flush();
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ assert.equal(h.node('profileName').value,'Personal name');
+ assert.equal(h.node('saveProfile').disabled,false);
+ assert.equal(h.node('profileAvatarButton').disabled,true);
+ assert.equal(h.node('photoLoading').hidden,false);
+ avatar.resolve({error:Error('photo offline')});await flush();
+ assert.equal(h.node('retryPhoto').hidden,false);
+ assert.equal(h.node('cloudStatus').dataset.state,'ready');
+ h.node('retryPhoto').click();await flush();
+ assert.equal(h.node('retryPhoto').hidden,true);
+ assert.equal(h.node('photoLoadStatus').dataset.state,'ready');
+ assert.equal(h.calls.filter(c=>c[0]==='gearex_progress').length,1);
+ assert.equal(h.calls.filter(c=>c[0]==='gearex_profiles').length,1);
+ assert.equal(attempts,2);
+});
+test('profile failure supports targeted recovery without restarting progress',async()=>{
+ let attempts=0;
+ const h=controller({profile:async()=>++attempts===1?{error:Error('profile offline')}:{data:{display_name:'Recovered',avatar_path:null}}});
+ await flush();
+ assert.equal(h.node('retryProfile').hidden,false);
+ assert.equal(h.node('saveProfile').disabled,true);
+ h.node('retryProfile').click();await flush();
+ assert.equal(h.node('profileName').value,'Recovered');
+ assert.equal(h.node('retryProfile').hidden,true);
+ assert.equal(h.node('saveProfile').disabled,false);
+ assert.equal(h.calls.filter(c=>c[0]==='gearex_progress').length,1);
+});
+test('failed synchronization retains local progress and can be retried separately',async()=>{
+ let attempts=0;
+ const initial=Account.clean({core:{completed:['alpha-lesson']}});
+ const h=controller({progress:async()=>++attempts===2?{error:Error('offline')}:{data:{payload:initial}}});
+ await flush();h.events.get('gearex:progresschange')();h.runTimers();await flush();
+ assert.equal(h.node('retryProgress').hidden,false);
+ assert.equal(h.node('cloudStatus').dataset.state,'error');
+ assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ h.node('retryProgress').click();await flush();
+ assert.equal(h.node('retryProgress').hidden,true);
+ assert.equal(h.node('cloudStatus').dataset.state,'ready');
+ assert.equal(h.writes.length,1);
+ assert.equal(h.calls.filter(c=>c[0]==='gearex_profiles').length,1);
+});
+test('sign-out after progress readiness invalidates the still-pending avatar',async()=>{
+ const avatar=defer();
+ const h=controller({profile:async()=>({data:{display_name:'Private account',avatar_path:'alpha/avatar.webp'}}),avatar:()=>avatar.promise});
+ await flush();assert.equal(h.window.GearExAccounts.getUser()?.id,'alpha');
+ h.change('SIGNED_OUT');await flush();
+ avatar.resolve({data:{signedUrl:'https://example.test/stale'}});await flush();
+ assert.equal(h.window.GearExAccounts.getUser(),null);
+ assert.equal(h.node('photoLoading').hidden,true);
+ assert.equal(h.node('retryPhoto').hidden,true);
+ assert.equal(h.storage.get('gearex-active-progress-owner-v1'),'guest');
 });
