@@ -234,17 +234,24 @@
       <h3 id="welcomeName">Your learning journey, your pace</h3>
       <p id="accountState">Guest mode · No account required</p>
       <p id="accountPhotoHint" class="account-photo-hint">Photo stays on this device until you sign in</p>
+      <p id="photoLoadStatus" class="account-sync-status" role="status" aria-live="polite" hidden></p>
+      <div id="photoLoading" class="gx-skeleton gx-account-loading" aria-hidden="true" hidden><span class="gx-skeleton-bar"></span></div>
+      <button id="retryPhoto" type="button" class="text-button" hidden>Retry profile photo</button>
     </div>
   </div>
   <div class="account-profile-settings">
     <label class="field-label" for="profileName">Display name</label>
     <div class="profile-name-row"><input id="profileName" type="text" maxlength="60" autocomplete="nickname" placeholder="What should we call you?"><button id="saveProfile" type="button" class="button secondary compact">Save</button></div>
+    <p id="profileLoadStatus" class="account-sync-status" role="status" aria-live="polite" hidden></p>
+    <div id="profileLoading" class="gx-skeleton gx-account-loading" aria-hidden="true" hidden><span class="gx-skeleton-bar"></span></div>
+    <button id="retryProfile" type="button" class="text-button" hidden>Retry profile</button>
+    <p id="profileActionStatus" class="account-sync-status" role="status" aria-live="polite" hidden></p>
     <div class="account-quick-actions">
       <button id="accountSignIn" type="button" class="button primary compact">Sign in to sync</button>
       <button id="accountLogout" type="button" class="button secondary compact" hidden>Sign out</button>
       <button id="accountDelete" type="button" class="text-button account-delete" hidden>Delete account</button>
     </div>
-    <p id="cloudStatus" class="account-sync-status" role="status" aria-live="polite">Guest mode · Progress is saved on this device</p><div id="accountLoading" class="gx-skeleton gx-account-loading" aria-hidden="true" hidden><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div>
+    <p id="cloudStatus" class="account-sync-status" role="status" aria-live="polite">Guest mode · Progress is saved on this device</p><button id="retryProgress" class="text-button" type="button" hidden>Retry cloud progress</button><div id="accountLoading" class="gx-skeleton gx-account-loading" aria-hidden="true" hidden><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span><span class="gx-skeleton-bar"></span></div>
   </div>
 </div>
 <div class="dashboard-continue"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h3>Continue learning</h3><p id="nextLessonDescription">Your next lesson is ready.</p></div><a id="nextLesson" href="#learn" class="button primary compact">Explore lessons ↗</a></div>
@@ -322,7 +329,7 @@
 <script src="assets/landing-editorial.js?v=4"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="assets/gearex-account-data.js"></script>
-<script src="assets/gearex-accounts.js?v=2"></script>
+<script src="assets/gearex-accounts.js?v=3"></script>
 <script src="assets/gearex-pwa.js"></script>
 <script src="assets/gearex-analytics.js"></script>
 </body></html>
