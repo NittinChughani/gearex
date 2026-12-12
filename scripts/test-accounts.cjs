@@ -311,3 +311,46 @@ test('both login methods await the server gate before starting Supabase authenti
  assert.match(html,/id="loginCaptcha"/);assert.match(html,/id="authGoogle" disabled/);assert.match(html,/id="authEmailSubmit"[^>]*disabled/);
  assert.match(csp,/frame-src https:\/\/challenges.cloudflare.com/);
 });
+
+function warmupHarness({desktop=true,saveData=false,online=true,user=null}={}){
+ const nodes=new Map(),scripts=[],idle=[];
+ const make=()=>{const events=new Map();return {open:false,disabled:false,textContent:'',addEventListener:(name,fn)=>events.set(name,fn),fire:name=>events.get(name)?.()};};
+ for(const id of ['authDialog','authGoogle','authEmailSubmit','loginCaptcha','loginCaptchaStatus','retryLoginCaptcha','accountLaunch','accountSignIn'])nodes.set(id,make());
+ let renders=0,verifies=0,callbacks;
+ const api={render:(_host,opts)=>{renders++;callbacks=opts;return 'widget';},remove(){},reset(){}};
+ const window={navigator:{onLine:online,connection:{saveData}},matchMedia:()=>({matches:desktop}),requestIdleCallback:fn=>idle.push(fn),GearExAccounts:{getUser:()=>user}};
+ const document={readyState:'complete',getElementById:id=>nodes.get(id),createElement:()=>({remove(){this.removed=true;}}),head:{append:script=>scripts.push(script)}};
+ vm.runInNewContext(at('assets/gearex-login-verification.js'),{window,document,AbortSignal,setTimeout:()=>1,clearTimeout(){},fetch:async()=>{verifies++;return {ok:true,json:async()=>({ok:true})};}});
+ return {window,nodes,scripts,idle,complete(){window.turnstile=api;scripts.at(-1).onload();},get renders(){return renders;},get verifies(){return verifies;},get callbacks(){return callbacks;}};
+}
+test('desktop idle and login intent warm one SDK request without rendering or solving before opening',async()=>{
+ const h=warmupHarness();assert.equal(h.idle.length,1);assert.equal(h.scripts.length,0);
+ h.nodes.get('accountLaunch').fire('pointerenter');
+ h.idle[0]();h.nodes.get('accountSignIn').fire('focus');
+ assert.equal(h.scripts.length,1);assert.equal(h.renders,0);assert.equal(h.verifies,0);
+ h.nodes.get('authDialog').open=true;
+ const mount=h.window.GearExLoginVerification.mount();assert.equal(h.scripts.length,1);
+ h.complete();await mount;
+ assert.equal(h.renders,1);assert.equal(h.nodes.get('authGoogle').disabled,true);
+ h.callbacks.callback('fresh-token');assert.equal(h.nodes.get('authGoogle').disabled,false);
+ await h.window.GearExLoginVerification.verify();assert.equal(h.verifies,1);
+});
+test('mobile and data-saving connections preserve login-only SDK loading',async()=>{
+ for(const options of [{desktop:false},{saveData:true}]){
+  const h=warmupHarness(options);
+  assert.equal(h.idle.length,0);h.nodes.get('accountLaunch').fire('pointerenter');assert.equal(h.scripts.length,0);
+  h.nodes.get('authDialog').open=true;const mount=h.window.GearExLoginVerification.mount();
+  assert.equal(h.scripts.length,1);h.complete();await mount;assert.equal(h.renders,1);
+ }
+});
+test('a failed speculative load is retried on opening the login dialog',async()=>{
+ const h=warmupHarness();h.idle[0]();h.scripts[0].onerror();await flush();
+ assert.equal(h.scripts[0].removed,true);
+ h.nodes.get('authDialog').open=true;const mount=h.window.GearExLoginVerification.mount();
+ assert.equal(h.scripts.length,2);h.complete();await mount;assert.equal(h.renders,1);
+});
+test('signed-in and offline desktop visitors skip speculative SDK loading',()=>{
+ for(const options of [{user:{id:'alpha'}},{online:false}]){
+  const h=warmupHarness(options);h.idle[0]();assert.equal(h.scripts.length,0);
+ }
+});
