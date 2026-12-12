@@ -34,7 +34,8 @@ function prepareOnDesktop(){
   for(const event of ['pointerenter','focus','pointerdown'])button?.addEventListener(event,prepare,{passive:true});
  }
  const warm=()=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(prepare,{timeout:1500});else setTimeout(prepare,0);};
- if(document.readyState==='complete')warm();else window.addEventListener('load',warm,{once:true});
+ // DOM is already initialized here; do not wait for unrelated images or account APIs.
+ warm();
 }
 function close(){
  generation++;mounting=false;token='';verifying=false;
