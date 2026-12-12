@@ -9,13 +9,13 @@ function paint(message){
  for(const b of [$('authGoogle'),$('authEmailSubmit')])if(b)b.disabled=verifying||!token;
 }
 function sdk(){
- if(window.turnstile)return Promise.resolve(window.turnstile);
  if(loader)return loader;
+ if(typeof window.turnstile?.render==='function')return Promise.resolve(window.turnstile);
  const task=new Promise((resolve,reject)=>{
   const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
   const fail=()=>{clearTimeout(timer);s.remove();reject(Error('Security verification unavailable. Retry verification.'));};
   const timer=setTimeout(fail,15000);
-  s.onload=()=>{clearTimeout(timer);window.turnstile?resolve(window.turnstile):fail();};s.onerror=fail;document.head.append(s);
+  s.onload=()=>{clearTimeout(timer);typeof window.turnstile?.render==='function'?resolve(window.turnstile):fail();};s.onerror=fail;document.head.append(s);
  });
  loader=task;task.catch(()=>{if(loader===task)loader=null;});return task;
 }
@@ -47,7 +47,7 @@ async function mount(){
  mounting=true;const epoch=++generation;
  paint('Connecting to Cloudflare…');
  try{
-  const api=window.turnstile||await sdk();if(epoch!==generation||!$('authDialog')?.open)return;
+  const api=await sdk();if(epoch!==generation||!$('authDialog')?.open)return;
   paint('Running security verification…');
   widget=api.render($('loginCaptcha'),{sitekey:SITEKEY,action:ACTION,theme:'auto',size:'flexible','response-field':false,
    callback:value=>{if(epoch===generation){token=typeof value==='string'?value:'';paint(token?'Security verification complete.':'Complete security verification.');}},
