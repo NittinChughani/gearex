@@ -260,3 +260,54 @@ test('sign-out after progress readiness invalidates the still-pending avatar',as
  assert.equal(h.node('retryPhoto').hidden,true);
  assert.equal(h.storage.get('gearex-active-progress-owner-v1'),'guest');
 });
+
+test('login verification rejects invalid origins, methods, payloads and missing server configuration',async()=>{
+ const {verify}=require('../api/login-check.js');
+ const req={method:'POST',headers:{origin:'https://gearex.vercel.app','content-type':'application/json'},body:{captcha:'test-token'}};
+ const env={GEAREX_TURNSTILE_SECRET:'test-only'};
+ const fetcher=()=>{throw Error('unexpected outbound request');};
+ for(const [input,status] of [[{...req,method:'GET'},405],[{...req,headers:{...req.headers,origin:'https://other.vercel.app'}},403],[{...req,body:{captcha:''}},400],[{...req,body:{captcha:'x'.repeat(2049)}},400],[{...req,body:{captcha:'token',password:'not allowed'}},400]]){
+  assert.equal((await verify(input,{env,fetcher})).status,status);
+ }
+ assert.equal((await verify(req,{env:{},fetcher})).status,503);
+});
+test('login gate validates server-side action, hostname, success and single-use token response',async()=>{
+ const {verify}=require('../api/login-check.js');
+ const req={method:'POST',headers:{origin:'https://gearex.vercel.app','content-type':'application/json'},body:{captcha:'test-token'}};
+ const env={GEAREX_TURNSTILE_SECRET:'test-only'};
+ let calls=0;
+ const result=await verify(req,{env,fetcher:async(url,opts)=>{
+  calls++;assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  assert.equal(opts.method,'POST');assert.deepEqual(JSON.parse(opts.body),{secret:'test-only',response:'test-token'});
+  return {ok:true,json:async()=>({success:true,action:'gearex-login',hostname:'gearex.vercel.app',secret:'must-not-return'})};
+ }});
+ assert.deepEqual(result,{status:200,body:{ok:true}});assert.equal(calls,1);
+ for(const response of [{success:false,'error-codes':['timeout-or-duplicate']},{success:true,action:'other',hostname:'gearex.vercel.app'},{success:true,action:'gearex-login',hostname:'other.vercel.app'}]){
+  const denied=await verify(req,{env,fetcher:async()=>({ok:true,json:async()=>response})});assert.equal(denied.status,403);
+ }
+ assert.equal((await verify(req,{env,fetcher:async()=>{throw Error('network');}})).status,503);
+});
+test('login verification lifecycle requires a fresh challenge and clears closed dialog requests',async()=>{
+ const nodes=new Map(),make=id=>{const listeners={};return {id,open:true,disabled:false,textContent:'',addEventListener:(n,fn)=>listeners[n]=fn,fire:n=>listeners[n]?.()};};
+ for(const id of ['authDialog','authGoogle','authEmailSubmit','loginCaptcha','loginCaptchaStatus','retryLoginCaptcha'])nodes.set(id,make(id));
+ let callbacks,requests=0,removed=0;const gate=defer();
+ const window={turnstile:{render:(_host,opts)=>{callbacks=opts;return 'widget';},reset:()=>{},remove:()=>removed++}};
+ vm.runInNewContext(at('assets/gearex-login-verification.js'),{window,document:{readyState:'complete',getElementById:id=>nodes.get(id)},AbortSignal,fetch:async(_url,opts)=>{requests++;assert.equal(JSON.parse(opts.body).captcha,'fresh');return gate.promise;}});
+ const v=window.GearExLoginVerification;
+ await v.mount();assert.equal(nodes.get('authGoogle').disabled,true);
+ await assert.rejects(v.verify(),/Complete security verification/);assert.equal(requests,0);
+ callbacks.callback('fresh');assert.equal(nodes.get('authGoogle').disabled,false);
+ const attempt=v.verify();assert.equal(nodes.get('authGoogle').disabled,true);assert.equal(requests,1);
+ nodes.get('authDialog').open=false;nodes.get('authDialog').fire('close');gate.resolve({ok:true,json:async()=>({ok:true})});
+ await assert.rejects(attempt,/closed/);assert.equal(removed,1);
+ callbacks.callback('stale');assert.equal(nodes.get('authGoogle').disabled,true);
+});
+test('both login methods await the server gate before starting Supabase authentication',()=>{
+ const source=at('assets/gearex-accounts.js'),html=at('index.html'),csp=JSON.parse(at('vercel.json')).headers[0].headers.find(h=>h.key==='Content-Security-Policy').value;
+ for(const method of ['signInWithOtp','signInWithOAuth']){
+  const i=source.indexOf('client.auth.'+method);assert.ok(i>0);
+  assert.ok(source.slice(i-250,i).includes('await window.GearExLoginVerification.verify()'));
+ }
+ assert.match(html,/id="loginCaptcha"/);assert.match(html,/id="authGoogle" disabled/);assert.match(html,/id="authEmailSubmit"[^>]*disabled/);
+ assert.match(csp,/frame-src https:\/\/challenges.cloudflare.com/);
+});
