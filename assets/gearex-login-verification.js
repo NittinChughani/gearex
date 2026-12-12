@@ -19,6 +19,23 @@ function sdk(){
  });
  loader=task;task.catch(()=>{if(loader===task)loader=null;});return task;
 }
+// Warm only the SDK, not a challenge/token. Desktop login intent and idle
+// time share the same in-flight request. No polling or blocking page startup.
+function prepare(){
+ if(window.GearExAccounts?.getUser?.()||window.navigator?.onLine===false)return;
+ return sdk().catch(()=>{}); // a failed speculative request is retriable on open
+}
+function prepareOnDesktop(){
+ if(!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)return;
+ const connection=window.navigator?.connection;
+ if(connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||''))return;
+ for(const id of ['accountLaunch','accountSignIn']){
+  const button=$(id);
+  for(const event of ['pointerenter','focus','pointerdown'])button?.addEventListener(event,prepare,{passive:true});
+ }
+ const warm=()=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(prepare,{timeout:1500});else setTimeout(prepare,0);};
+ if(document.readyState==='complete')warm();else window.addEventListener('load',warm,{once:true});
+}
 function close(){
  generation++;mounting=false;token='';verifying=false;
  if(widget!==null){try{window.turnstile?.remove(widget);}catch{}widget=null;}
@@ -29,7 +46,8 @@ async function mount(){
  mounting=true;const epoch=++generation;
  paint('Connecting to Cloudflare…');
  try{
-  const api=await sdk();if(epoch!==generation||!$('authDialog')?.open)return;
+  const api=window.turnstile||await sdk();if(epoch!==generation||!$('authDialog')?.open)return;
+  paint('Running security verification…');
   widget=api.render($('loginCaptcha'),{sitekey:SITEKEY,action:ACTION,theme:'auto',size:'flexible','response-field':false,
    callback:value=>{if(epoch===generation){token=typeof value==='string'?value:'';paint(token?'Security verification complete.':'Complete security verification.');}},
    'expired-callback':()=>{if(epoch===generation){token='';paint('Verification expired. Retry verification.');}},
@@ -59,6 +77,7 @@ function init(){
  $('authDialog')?.addEventListener('close',close);
  $('retryLoginCaptcha')?.addEventListener('click',()=>{if(!verifying){close();void mount();}});
  paint('Complete security verification to sign in.');
+ prepareOnDesktop();
 }
 window.GearExLoginVerification=Object.freeze({mount,verify,reset});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
