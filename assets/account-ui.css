@@ -91,3 +91,11 @@
 .auth-dialog #authGoogle:focus-visible{outline:2px solid #4285f4!important;outline-offset:3px}
 .auth-dialog #authGoogle:disabled{cursor:default;opacity:.6}
 @media(prefers-reduced-motion:reduce){.auth-dialog #authGoogle{transition:none!important}}
+
+/* The verification challenge is confined to the login dialog, including small screens. */
+.auth-dialog{max-height:calc(100dvh - 24px);overflow:auto}
+.gx-login-captcha{width:100%;min-height:65px;display:flex;justify-content:center;align-items:center}
+#retryLoginCaptcha{align-self:flex-start;margin:0;font-size:12px}
+#loginCaptchaStatus{min-height:1em}
+.auth-dialog button:disabled{cursor:not-allowed}
+@media(max-width:380px){.auth-dialog-inner{padding:16px}}
