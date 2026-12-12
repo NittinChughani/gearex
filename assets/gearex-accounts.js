@@ -443,11 +443,14 @@ async function saveName(){
  }catch(error){if(generation===epoch)profileNotice('Profile name could not be saved: '+String(error.message||error).slice(0,150),'error');}
  finally{window.GearExFeedback?.idle();if(button)button.disabled=false;}
 }
+let loginSubmitting=false;
 async function requestMagicLink(event){
  event.preventDefault();
+ if(loginSubmitting)return;
  if(!client){announce('Sign-in service is not configured yet.','error');return;}
  const email=String($('authEmail')?.value||'').trim();
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){announce('Enter a valid email address.','error');return;}
+ loginSubmitting=true;
  window.GearExFeedback?.busy('Sending sign-in link…','Checking your email login request.');
  try{
   if(!window.GearExLoginVerification)throw Error('Security verification unavailable.');
@@ -458,10 +461,12 @@ async function requestMagicLink(event){
   if(error)throw error;
   announce('Sign-in link requested. Check your email.','success');
  }catch(error){announce('Email sign-in failed: '+String(error.message||error).slice(0,160),'error');}
- finally{window.GearExLoginVerification?.reset();window.GearExFeedback?.idle();}
+ finally{loginSubmitting=false;window.GearExLoginVerification?.reset();window.GearExFeedback?.idle();}
 }
 async function googleSignIn(){
+ if(loginSubmitting)return;
  if(!client){announce('Google sign-in needs the Supabase project configured first.','error');return;}
+ loginSubmitting=true;
  window.GearExFeedback?.busy('Connecting to Google…','Opening the secure Google sign-in page.');
  try{
   if(!window.GearExLoginVerification)throw Error('Security verification unavailable.');
@@ -471,7 +476,7 @@ async function googleSignIn(){
   });
   if(error)throw error;
  }catch(error){announce('Google sign-in failed: '+String(error.message||error).slice(0,150),'error');}
- finally{window.GearExLoginVerification?.reset();window.GearExFeedback?.idle();}
+ finally{loginSubmitting=false;window.GearExLoginVerification?.reset();window.GearExFeedback?.idle();}
 }
 async function deleteAccount(){
  if(!client||!user||deletingAccount||signingOut||!authReady||!owned(user.id))return;
