@@ -8,7 +8,7 @@
     <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/LICENSE-MIT-34312F?style=for-the-badge"></a>
     <img alt="7 languages" src="https://img.shields.io/badge/LANGUAGES-7-34312F?style=for-the-badge">
   </p>
-  <p><a href="https://gearex.vercel.app/#learn">Start learning</a> · <a href="https://gearex.vercel.app/#playground">Try the compiler</a> · <a href="https://gearex.vercel.app/#trace">Explore the visualizer</a></p>
+  <p><a href="https://gearex.vercel.app/#learn">Start learning</a> · <a href="https://gearex.vercel.app/#playground">Try the compiler</a> · <a href="https://gearex.vercel.app/#trace">Explore the Visualizer</a></p>
 </div>
 
 ---
